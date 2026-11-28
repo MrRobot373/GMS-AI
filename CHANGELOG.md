@@ -22,6 +22,7 @@ without one.
   failed. Pictures go to the model as PNG, and one a server still can't read is replaced by a note.
 - **Agent AI asks in its reply.** Its question dialog, which no one could see, is gone; the agent asks in its answer.
   It's also told Aatmiq's tools by the names it sees (`aatmiq_web_search`): told `web_search`, the model server failed.
+  And opencode's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored), is now refused.
 - **Super AI uses Git Bash on Windows** where Git is installed: in Windows PowerShell 5.1 working commands came back as
   "Exit code 1" with no output, and it retried them for half an hour.
 - **A file you attach isn't one to make.** "Summarize the attached sales.xlsx" with nothing attached: Work AI said so,

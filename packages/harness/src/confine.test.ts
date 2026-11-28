@@ -85,6 +85,17 @@ describe("where a task may go", () => {
       expect(checkPlace({ name: "bash", args: { command } }, confine), command).toBeNull();
   });
 
+  it.skipIf(process.platform !== "win32")("Git Bash drive paths (/e/…) are the Windows paths they name (Super AI listed the server's folder this way)", () => {
+    const msys = (p: string) => `/${p[0]!.toLowerCase()}${p.slice(2).replace(/\\/g, "/")}`;
+    const env = msys(join(base, "app", ".env"));
+    expect(checkPlace({ name: "bash", args: { command: `ls "${msys(join(base, "app"))}" 2>/dev/null | head` } }, confine)).toMatchObject({ deny: PROTECTED_DENIAL });
+    expect(checkPlace({ name: "bash", args: { command: `cat ${env.replace(/ /g, "\\ ")}` } }, confine)).toMatchObject({ deny: PROTECTED_DENIAL });
+    expect(checkPlace({ name: "bash", args: { command: `cat /cygdrive${env}` } }, confine)).toMatchObject({ deny: PROTECTED_DENIAL });
+    expect(checkPlace({ name: "read", args: { file_path: env } }, confine)).toMatchObject({ deny: PROTECTED_DENIAL });
+    expect(checkPlace({ name: "bash", args: { command: `ls ${msys(join(base, "app/.data/work/t1/files"))}` } }, confine)).toBeNull();
+    for (const command of ["cmd /c dir", "rd /s /q build", "echo a/b"]) expect(checkPlace({ name: "bash", args: { command } }, confine), command).toBeNull();
+  });
+
   it("finds quoted, bare and climbing paths in a command", () => {
     expect(commandPaths('Get-Content "E:\\GEM AI\\.env"; type C:\\Users\\me\\a.txt')).toEqual(expect.arrayContaining(["E:\\GEM AI\\.env", "C:\\Users\\me\\a.txt"]));
     expect(commandPaths("cat ../../x/y.txt")).toEqual(["../../x/y.txt"]);
@@ -136,6 +147,12 @@ describe("Agent AI's tools", () => {
     const cfg = opencodeConfig(spec, {}) as { tools: Record<string, boolean>; permission: Record<string, string> };
     expect(cfg.tools).toMatchObject({ question: false, webfetch: false, websearch: false, codesearch: false });
     expect(cfg.permission.question).toBe("deny");
+  });
+  it("refuses opencode's own web tools when it asks anyway (its config can't turn them off), pointing at Aatmiq's", () => {
+    const fetch = permissionCall({ permission: "webfetch", patterns: ["https://x.test"], metadata: { url: "https://x.test" } }, "/w");
+    expect(fetch.refused).toMatch(/aatmiq_web_fetch/);
+    expect(permissionCall({ permission: "websearch", patterns: ["*"] }, "/w").refused).toMatch(/aatmiq_web_search/);
+    expect(permissionCall({ permission: "bash", metadata: { command: "ls" } }, "/w").refused).toBeUndefined();
   });
   it("is told Aatmiq's tools by the names opencode gives them (a model server that holds calls to a grammar fails on web_search)", () => {
     expect(opencodeNames("Use web_search, then web_fetch; browser_open and documents_search; calculators_run.")).toBe(

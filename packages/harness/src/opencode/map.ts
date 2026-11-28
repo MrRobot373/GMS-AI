@@ -164,10 +164,22 @@ export function mapOpencodeEvent(ev: OpencodeEvent, st: OpencodeState): HarnessE
   return out;
 }
 
-/** What an opencode permission request is, in Work AI's terms (for the approval rules). */
-export function permissionCall(p: Record<string, any>, workdir: string, connectors: string[] = []): { name: string; args: Record<string, unknown>; outside: boolean; loop: boolean } {
+/**
+ * opencode's own tools that Aatmiq's replace. Its config can't turn them off: `tools: { webfetch: false }` is ignored
+ * and its `"*": "ask"` rule is applied last, over `webfetch: "deny"` (opencode 1.19), so the request reaches Aatmiq.
+ */
+const REPLACED: Record<string, string> = {
+  webfetch: "Use aatmiq_web_fetch to read a web page.",
+  websearch: "Use aatmiq_web_search to search the web.",
+  codesearch: "Use aatmiq_web_search to search the web.",
+  question: "Ask in your reply; the person answers in the next message.",
+};
+
+/** What an opencode permission request is, in Work AI's terms (for the approval rules). `refused`: never allowed, and why. */
+export function permissionCall(p: Record<string, any>, workdir: string, connectors: string[] = []): { name: string; args: Record<string, unknown>; outside: boolean; loop: boolean; refused?: string } {
   const kind = String(p.permission ?? p.type ?? "");
   const meta = (p.metadata ?? {}) as Record<string, any>;
+  if (REPLACED[kind]) return { name: kind, args: {}, outside: false, loop: false, refused: `${kind} isn't available here. ${REPLACED[kind]}` };
   const patterns: string[] = Array.isArray(p.patterns) ? p.patterns : p.pattern ? [].concat(p.pattern) : [];
   if (kind === "bash") return { name: "bash", args: { command: String(meta.command ?? patterns.join(" ")) }, outside: false, loop: false };
   if (kind === "external_directory") {

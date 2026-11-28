@@ -153,6 +153,16 @@ const norm = (p) => {
   const r = join(real ?? dir, ...tail);
   return IS_WIN ? r.toLowerCase() : r;
 };
+/**
+ * Git Bash's (and Cygwin's, WSL's) way of writing a Windows drive: /e/GEM AI, /cygdrive/e/…, /mnt/e/… is E:\GEM AI.
+ * Super AI runs commands in Git Bash on Windows, so a path written that way must be checked as the drive path it is.
+ */
+const MSYS_DRIVE = /^\/(?:cygdrive\/|mnt\/)?([a-zA-Z])(?:\/|$)/;
+const fromMsys = (p) => {
+  if (!IS_WIN) return p;
+  const m = MSYS_DRIVE.exec(p);
+  return m ? `${m[1].toUpperCase()}:\\${p.slice(m[0].length).replace(/\//g, "\\")}` : p;
+};
 const within = (p, root) => p === root || p.startsWith(root.endsWith(sep) ? root : root + sep);
 const rootsCache = new WeakMap();
 function prepared(confine) {
@@ -168,6 +178,7 @@ function prepared(confine) {
 /** Where a path is: the task's own ("own"), Aatmiq's own data ("protected"), a system or program folder ("system"), or elsewhere. */
 export function placeOf(path, confine) {
   const r = prepared(confine);
+  path = fromMsys(path);
   const p = norm(isAbsolute(path) ? path : resolve(confine.roots[0] ?? ".", path));
   if (r.own.some((x) => within(p, x))) return { place: "own", path: p };
   if (r.protected.some((x) => within(p, x))) return { place: "protected", path: p };
@@ -184,10 +195,14 @@ export function commandPaths(cmd) {
   };
   for (const m of cmd.matchAll(/"([^"\n]*)"|'([^'\n]*)'/g)) {
     const s = (m[1] ?? m[2] ?? "").trim();
-    if (/^[A-Za-z]:[\\/]|^\\\\[^\\]/.test(s) || (!IS_WIN && /^\/[\w.-]/.test(s) && existsSync(`/${s.split("/")[1]}`)) || /(^|[\\/])\.\.([\\/]|$)/.test(s)) add(s);
+    if (/^[A-Za-z]:[\\/]|^\\\\[^\\]/.test(s) || (IS_WIN && MSYS_DRIVE.test(s) && s.length > 2) || (!IS_WIN && /^\/[\w.-]/.test(s) && existsSync(`/${s.split("/")[1]}`)) || /(^|[\\/])\.\.([\\/]|$)/.test(s)) add(s);
   }
   const bare = cmd.replace(/"[^"\n]*"|'[^'\n]*'/g, " ");
-  for (const m of bare.matchAll(/(?:^|[\s=(,;|&>])([A-Za-z]:[\\/][^\s"'`|;&<>]*|\\\\[^\\\s][^\s"'`|;&<>]*)/g)) add(m[1]);
+  // PowerShell escapes a space with a backtick (E:\GEM` AI\.env).
+  for (const m of bare.matchAll(/(?:^|[\s=(,;|&>])([A-Za-z]:[\\/](?:` |[^\s"'`|;&<>])*|\\\\[^\\\s](?:` |[^\s"'`|;&<>])*)/g)) add(m[1].replace(/` /g, " "));
+  // Git Bash drive paths: /e/data, /cygdrive/c/x (a slash after the letter, so "cmd /c dir" isn't one).
+  // A space can be escaped in Git Bash (/e/GEM\ AI/.env).
+  if (IS_WIN) for (const m of bare.matchAll(/(?:^|[\s=(,;|&>])(\/(?:cygdrive\/|mnt\/)?[a-zA-Z]\/(?:\\ |[^\s"'`|;&<>])*)/g)) add(m[1].replace(/\\ /g, " "));
   if (!IS_WIN)
     for (const m of bare.matchAll(/(?:^|[\s=(,;|&>])(\/[\w.-][^\s"'`|;&<>]*)/g)) {
       // Only a path whose first folder exists: "a /b" in a calculation is not a path.
