@@ -230,7 +230,10 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         if (spec.review && reason) reason = null;
         let reply: "once" | "reject" = "once";
         let message: string | undefined;
-        if (place && "deny" in place) {
+        if (call.refused) {
+          reply = "reject";
+          message = call.refused;
+        } else if (place && "deny" in place) {
           reply = "reject";
           message = place.deny;
         } else if (reason) {
