@@ -1,0 +1,25 @@
+[
+  {
+    "id": "cmt_ea447ea7ddc4774a",
+    "planId": "local-multi-user-live-test",
+    "parentCommentId": null,
+    "sectionId": null,
+    "kind": "comment",
+    "status": "resolved",
+    "anchor": null,
+    "message": "Use these question answers to revise the plan:\nQuestion block: open-questions\n- Run Computer AI on this desktop at the end of the campaign?: No, leave Computer AI Blocked\n- Disable main and medgemma in Admin for the test window?: Disable them until the campaign ends",
+    "createdBy": "human",
+    "authorEmail": "local@agent-native.local",
+    "authorName": null,
+    "resolutionTarget": "agent",
+    "mentions": [],
+    "mentionsJson": null,
+    "resolvedBy": "agent",
+    "resolvedAt": "2026-11-24T04:50:00.000Z",
+    "consumedAt": "2026-11-24T04:50:00.000Z",
+    "deletedAt": null,
+    "deletedBy": null,
+    "createdAt": "2026-11-24T04:47:49.966Z",
+    "updatedAt": "2026-11-24T04:47:49.966Z"
+  }
+]

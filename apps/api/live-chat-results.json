@@ -1,0 +1,2278 @@
+{
+  "at": "2026-11-28T05:47:46.216Z",
+  "results": [
+    {
+      "id": "greet",
+      "turn": 1,
+      "prompt": "hi",
+      "model": "fast",
+      "routing": {
+        "by": "rules",
+        "tier": "fast",
+        "reason": "a greeting or a thank-you",
+        "thinking": false,
+        "difficulty": "easy"
+      },
+      "ms": 9798,
+      "inputTokens": 1953,
+      "outputTokens": 64,
+      "steps": [],
+      "answer": "Hello! How can I help you today?",
+      "reasoningChars": 237,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "e1c8e23f-8fa6-4ef8-bf78-d72076cad5ee",
+      "messageId": "70be3181-80c9-441b-8938-3dd11f2fe300",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "no tools",
+          "ok": true
+        },
+        {
+          "name": "Auto picks fast",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "fact",
+      "turn": 1,
+      "prompt": "What is the capital of Australia?",
+      "model": "fast",
+      "routing": {
+        "by": "rules",
+        "tier": "fast",
+        "reason": "a quick rewrite, translation or fact",
+        "thinking": false,
+        "difficulty": "easy"
+      },
+      "ms": 11062,
+      "inputTokens": 1959,
+      "outputTokens": 108,
+      "steps": [],
+      "answer": "The capital of Australia is **Canberra**. Located in the Australian Capital Territory, it was chosen specifically for its role as a planned federal capital to avoid political disputes between Melbourne and Sydney over being the seat of government.",
+      "reasoningChars": 309,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "706867f4-c450-475a-9a9d-a456913d8f93",
+      "messageId": "765618e1-c873-46e7-a382-467438fd3835",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /canberra/i",
+          "ok": true
+        },
+        {
+          "name": "Auto picks fast",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "explain",
+      "turn": 1,
+      "prompt": "Explain how a buck converter works, for a junior engineer.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an explanation or advice",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 34316,
+      "inputTokens": 2056,
+      "outputTokens": 1130,
+      "steps": [],
+      "answer": "# How a Buck Converter Works\n\nA **buck converter** is a DC-to-DC switching regulator that steps a higher input voltage down to a lower output voltage. It's everywhere — in your phone, laptop, LED drivers, power supplies — because it's more efficient than a linear regulator.\n\n## The Big Picture\n\nInstead of burning excess voltage as heat (like a resistor or linear regulator), a buck converter *stores energy* in an inductor and *releases* it on a controlled cycle, delivering a lower voltage at the output. The key insight: the output voltage is set by the **duty cycle** — how long the switch is on versus off — not by a fixed resistor.\n\n## Components\n\n- **Switch** (usually a MOSFET): the \"on/off\" element that connects the input to the power stage.\n- **Inductor**: stores energy in a magnetic field. It resists rapid changes in current, so it smooths things out.\n- **Diode** (or a second MOSFET in a synchronous converter): provides a path for inductor current when the switch is off.\n- **Output capacitor**: smooths the ripple and supplies transient current.\n- **Controller / feedback loop**: compares the output to a reference and adjusts the duty cycle to keep the output steady.\n\n## How It Works (One Switching Cycle)\n\nThink of the switch as flipping very fast (tens of kHz to MHz). The cycle has two phases:\n\n**Phase 1 — Switch ON (inductor charging)**\n- The switch connects the input voltage to the inductor.\n- Current ramps **up** linearly through the inductor (V = L·di/dt).\n- Current flows through the inductor and out to the load, charging the output capacitor.\n\n**Phase 2 — Switch OFF (inductor discharging)**\n- The switch opens. The inductor current cannot stop instantly (inductors resist sudden current change), so it keeps flowing.\n- It flows through the diode (or synchronous FET) and back to the output, continuing to supply the load.\n- The inductor releases its stored energy; current ramps **down** linearly.\n\nThe output voltage stays relatively constant because the inductor and capacitor average out the pulses.\n\n## The Key Equation\n\nFor an ideal buck converter in continuous conduction mode:\n\n**V_out ≈ D × V_in**\n\nwhere **D** is the duty cycle (fraction of the cycle the switch is ON), e.g., D = 0.5 gives V_out = 0.5 × V_in.\n\nThat's the whole \"buck\" idea: to get 5 V from 12 V, set the duty cycle to about 0.42 (5/12 ≈ 0.42). The output is *not* the average of the input — it's a filtered, regulated version of it.\n\n## Practical Notes for a Junior Engineer\n\n- **Inductor current ripple**: current ramps up and down each cycle. Too much ripple can mean overheating, noisy output, or saturation. Size the inductor to keep ripple acceptable.\n- **Continuous vs. discontinuous conduction mode (CCM/DCM)**: at light loads, the inductor current can fall to zero in the off-time (DCM), which changes the math.\n- **Synchronous vs. diode buck**: replacing the diode with a MOSFET that's also switched (synchronous rectification) reduces losses and raises efficiency, especially at low output voltages.\n- **Feedback loop**: the controller compares the output to a reference and adjusts the duty cycle in real time. This is what makes it a *regulator*, not just a PWM source.\n- **What can go wrong**: inductor saturation (current ramps up too much and the inductor \"breaks\"), excessive ripple, insufficient output capacitance, and switch/diode voltage stress.\n\n## One-Sentence Summary\n\nA buck converter is a fast on/off switch plus an inductor and capacitor that alternately store and release energy, delivering a lower, regulated DC voltage — with the duty cycle setting the output.\n\nIf you want, I can walk through a worked example (e.g., 12 V in → 5 V out with a given switching frequency) or draw a waveform sketch.",
+      "reasoningChars": 733,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "23402dee-1120-4a07-8a13-0538823b19dd",
+      "messageId": "5104f27c-123b-4998-aa5e-665c754b1313",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /inductor/i",
+          "ok": true
+        },
+        {
+          "name": "answer matches /duty/i",
+          "ok": true
+        },
+        {
+          "name": "Auto picks standard",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "turn": 1,
+      "prompt": "Write a short polite email to a supplier asking to move our delivery from 12 March to 19 March because our site isn't ready.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "everyday writing",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 38232,
+      "inputTokens": 2072,
+      "outputTokens": 279,
+      "steps": [],
+      "answer": "Here's a draft you can adapt:\n\n---\n\n**Subject:** Request to reschedule delivery – 19 March\n\nDear [Supplier name/contact],\n\nI hope you're well. We're writing to let you know that our site will not be ready to receive the delivery on 12 March as planned. We'd like to move the delivery date to 19 March, if that's possible on your side.\n\nPlease let us know if this date works, or if there's anything we need to do to make it happen (e.g. updated site access details, delivery notes). We appreciate your understanding and will confirm the revised date as soon as possible.\n\nKind regards,\n[Your name]\n[Your company]\n\n---\n\nA couple of notes: I left placeholders for the supplier's name and your details since I don't have those — just fill them in before sending. If you'd like, I can also adjust the tone (more formal, more casual) or shorten it further.",
+      "reasoningChars": 219,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "4afbda2f-b68f-489a-bdc3-bfe5e2ae5c63",
+      "messageId": "463d197f-0254-42c4-a024-fbc66bd4c7a2",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /19 March|March 19/i",
+          "ok": true
+        },
+        {
+          "name": "no unfilled placeholders like [insert…]",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "turn": 1,
+      "prompt": "Write a Python function that reads a CSV of transactions (date,amount) and returns monthly totals, with two pytest tests.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "code to write",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 56588,
+      "inputTokens": 5234,
+      "outputTokens": 2045,
+      "steps": [
+        {
+          "tool": "run_python",
+          "detail": "Write function and tests, run pytest to verify",
+          "outcome": "ok:6"
+        }
+      ],
+      "answer": "Here's the function and two pytest tests — both pass (verified just now):\n\n**transactions.py**\n```python\nimport csv\nfrom collections import defaultdict\n\ndef monthly_totals(csv_path):\n    \"\"\"Read a CSV with 'date' (YYYY-MM-DD) and 'amount' columns.\n    Return a dict {'YYYY-MM': total_amount}, sorted by month.\"\"\"\n    totals = defaultdict(float)\n    with open(csv_path, newline='', encoding='utf-8') as f:\n        for row in csv.DictReader(f):\n            month = row['date'][:7]  # 'YYYY-MM'\n            totals[month] += float(row['amount'])\n    return dict(sorted(totals.items()))\n```\n\n**test_transactions.py**\n```python\nimport pytest\nfrom transactions import monthly_totals\n\ndef write_csv(path, rows):\n    with open(path, 'w') as f:\n        f.write('date,amount\\n')\n        for d, a in rows:\n            f.write(f'{d},{a}\\n')\n\ndef test_aggregates_amounts_by_month(tmp_path):\n    csv_file = tmp_path / 'tx.csv'\n    write_csv(csv_file, [\n        ('2026-01-05', '10.00'),\n        ('2026-01-20', '15.50'),\n        ('2026-02-01', '7.25'),\n        ('2026-02-28', '2.75'),\n    ])\n    assert monthly_totals(csv_file) == {'2026-01': 25.50, '2026-02': 10.00}\n\ndef test_empty_csv_returns_empty_dict(tmp_path):\n    csv_file = tmp_path / 'empty.csv'\n    write_csv(csv_file, [])\n    assert monthly_totals(csv_file) == {}\n```\n\nNotes:\n- The function assumes ISO-format dates and a `date,amount` header. The month slice (`row['date'][:7]`) is simple and works for `YYYY-MM-DD`; if you need other formats (e.g. `DD/MM/YYYY`) or strict validation, that's a small extension.\n- Float totals can introduce tiny rounding differences (e.g. `0.1 + 0.2 != 0.3`). If exact money math matters, use `decimal.Decimal` instead of `float` — say the word and I'll switch it.\n- Both tests use `tmp_path` so they don't touch your real data.\n\nFiles saved: `transactions.py` and `test_transactions.py` (plus a `.pytest_cache` folder from the run).",
+      "reasoningChars": 1990,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [
+        ".pytest_cache/CACHEDIR.TAG",
+        ".pytest_cache/v/cache/nodeids",
+        ".pytest_cache/.gitignore",
+        ".pytest_cache/README.md",
+        "test_transactions.py",
+        "transactions.py"
+      ],
+      "error": null,
+      "chatId": "9822957f-a395-4fbe-b086-78b1388ca01e",
+      "messageId": "9e05c05d-77d7-4fe7-9b93-1be754676fee",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /def \\w+\\(/",
+          "ok": true
+        },
+        {
+          "name": "answer matches /def test_\\w+/",
+          "ok": true
+        },
+        {
+          "name": "answer matches /```python/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "hindi",
+      "turn": 1,
+      "prompt": "भारत की राजधानी क्या है? एक वाक्य में उत्तर दें।",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 8618,
+      "inputTokens": 2058,
+      "outputTokens": 130,
+      "steps": [],
+      "answer": "भारत की राजधानी नई दिल्ली है।",
+      "reasoningChars": 430,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "50be8393-2278-4e4d-94c5-a15f6baad51c",
+      "messageId": "ec9173cf-a011-4fd3-98d5-d0082653242c",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /दिल्ली/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "math",
+      "turn": 1,
+      "prompt": "A train leaves at 9:40 and travels 245 km at 70 km/h. When does it arrive? Show the working briefly.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 64921,
+      "inputTokens": 7431,
+      "outputTokens": 686,
+      "steps": [
+        {
+          "tool": "calculators_search",
+          "detail": "travel time from distance and speed"
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        }
+      ],
+      "answer": "**Arrival: 13:10 (1:10 PM)**\n\nWorking:\n- Time = distance ÷ speed = 245 km ÷ 70 km/h = **3.5 h** (3 h 30 min)\n- Departure 9:40 + 3 h 30 min = **13:10**\n\nAssumption: the train travels at a constant average speed of 70 km/h with no stops (the calculator confirms 3.5 h, based on the average-speed formula d = v·t).",
+      "reasoningChars": 1292,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "f7a611cf-c994-4f04-b963-5306408988c4",
+      "messageId": "57630e60-bf6c-4eca-bcf9-bab14d205032",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /13:10|1:10\\s*(pm|p\\.m\\.)/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "turn": 1,
+      "prompt": "My name is Ravi and I design solar inverters.",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "an engineering design to work out",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 15710,
+      "inputTokens": 2055,
+      "outputTokens": 319,
+      "steps": [],
+      "answer": "Nice to meet you, Ravi — solar inverters are a great field to be in.\n\nI don't have your designs or data yet, so if you want help, tell me what you're working on. For example, I can help with:\n\n- Sizing / calculations: input–output power, efficiency, current/voltage ratings, heat-sink and thermal estimates\n- Design review: topology trade-offs (grid-tied vs off-grid), protection schemes, ripple/EMI, safety features\n- Standards and compliance: IEC/IEEE/EN requirements, safety test checklists (e.g., isolation, overvoltage, thermal shutdown)\n- Documents: specs, design notes, test plans, or calculations you want drafted or checked\n- Code: simulations, spreadsheets, or control logic\n\nWhat would you like to do — or what's the specific problem you have?",
+      "reasoningChars": 505,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "7c97b97e-7e03-4ac5-b5ff-d4f91196111c",
+      "messageId": "e1b2e52c-b0e8-4448-9c82-dc05b4ee9c53"
+    },
+    {
+      "id": "page",
+      "turn": 1,
+      "prompt": "Make a simple HTML page that lists the 8 planets with a search box that filters them.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 75550,
+      "inputTokens": 2062,
+      "outputTokens": 3762,
+      "steps": [],
+      "answer": "Here's a self-contained HTML page (save it as `planets.html` and open it in any browser):\n\n```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>The 8 Planets</title>\n<style>\n  :root {\n    --bg: #0d1021;\n    --card: #1a1f3a;\n    --text: #eef1ff;\n    --muted: #a7adc9;\n    --accent: #7aa2ff;\n  }\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body {\n    background: var(--bg);\n    color: var(--text);\n    font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n    min-height: 100vh;\n    padding: 2rem 1rem 3rem;\n  }\n  header { text-align: center; margin-bottom: 1.5rem; }\n  h1 { font-size: 1.9rem; letter-spacing: 0.5px; }\n  header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }\n  #search {\n    display: block;\n    width: 100%;\n    max-width: 480px;\n    margin: 0 auto 0.6rem;\n    padding: 0.75rem 1rem;\n    font-size: 1rem;\n    color: var(--text);\n    background: var(--card);\n    border: 1px solid #2c3357;\n    border-radius: 999px;\n    outline: none;\n  }\n  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(122,162,255,0.25); }\n  #count { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 1.25rem; }\n  #grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));\n    gap: 1rem;\n    max-width: 1100px;\n    margin: 0 auto;\n  }\n  .card {\n    background: var(--card);\n    border: 1px solid #262c4d;\n    border-radius: 16px;\n    padding: 1.25rem;\n    display: flex;\n    flex-direction: column;\n    gap: 0.6rem;\n  }\n  .card .dot {\n    width: 46px; height: 46px;\n    border-radius: 50%;\n    box-shadow: inset -6px -6px 12px rgba(0,0,0,0.35);\n  }\n  .card h2 { font-size: 1.15rem; }\n  .badge {\n    align-self: flex-start;\n    font-size: 0.7rem;\n    text-transform: uppercase;\n    letter-spacing: 0.6px;\n    padding: 0.2rem 0.55rem;\n    border-radius: 999px;\n    background: rgba(122,162,255,0.15);\n    color: var(--accent);\n  }\n  .card dl { font-size: 0.88rem; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.6rem; }\n  .card dt { color: #d6daf0; }\n  .card dd { text-align: right; }\n  #empty {\n    text-align: center;\n    color: var(--muted);\n    margin-top: 2rem;\n    display: none;\n  }\n</style>\n</head>\n<body>\n  <header>\n    <h1>The 8 Planets</h1>\n    <p>Filter by name or type — e.g. \"rocky\" or \"jupiter\"</p>\n  </header>\n\n  <input id=\"search\" type=\"text\" placeholder=\"Search planets…\" autocomplete=\"off\" aria-label=\"Search planets\">\n  <p id=\"count\"></p>\n\n  <main id=\"grid\"></main>\n  <p id=\"empty\">No planets match your search.</p>\n\n<script>\n  const planets = [\n    { name: \"Mercury\", type: \"Rocky\",      distance: \"0.39 AU\", diameter: \"4,879 km\",  color: \"#9c8e82\" },\n    { name: \"Venus\",   type: \"Rocky\",      distance: \"0.72 AU\", diameter: \"12,104 km\", color: \"#e3c07f\" },\n    { name: \"Earth\",   type: \"Rocky\",      distance: \"1.00 AU\", diameter: \"12,742 km\", color: \"#4d9de0\" },\n    { name: \"Mars\",    type: \"Rocky\",      distance: \"1.52 AU\", diameter: \"6,779 km\",  color: \"#d1603d\" },\n    { name: \"Jupiter\", type: \"Gas giant\",  distance: \"5.20 AU\", diameter: \"139,820 km\", color: \"#d8a05e\" },\n    { name: \"Saturn\",  type: \"Gas giant\",  distance: \"9.58 AU\", diameter: \"116,460 km\", color: \"#e0cf8f\" },\n    { name: \"Uranus\",  type: \"Ice giant\",  distance: \"19.2 AU\", diameter: \"50,724 km\",  color: \"#8fd8dc\" },\n    { name: \"Neptune\", type: \"Ice giant\",  distance: \"30.1 AU\", diameter: \"49,244 km\",  color: \"#5a7de0\" }\n  ];\n\n  const grid = document.getElementById(\"grid\");\n  const count = document.getElementById(\"count\");\n  const empty = document.getElementById(\"empty\");\n  const search = document.getElementById(\"search\");\n\n  function render() {\n    const q = search.value.trim().toLowerCase();\n    const matches = planets.filter(p =>\n      p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q)\n    );\n\n    grid.innerHTML = \"\";\n    for (const p of matches) {\n      const card = document.createElement(\"article\");\n      card.className = \"card\";\n      card.innerHTML = `\n        <div class=\"dot\" style=\"background:${p.color}\"></div>\n        <h2>${p.name}</h2>\n        <span class=\"badge\">${p.type}</span>\n        <dl>\n          <dt>Distance from Sun</dt><dd>${p.distance}</dd>\n          <dt>Diameter</dt><dd>${p.diameter}</dd>\n        </dl>`;\n      grid.appendChild(card);\n    }\n\n    count.textContent = `Showing ${matches.length} of ${planets.length} planets`;\n    empty.style.display = matches.length ? \"none\" : \"block\";\n    if (!matches.length) empty.textContent = `No planets match \"${search.value.trim()}\".`;\n  }\n\n  search.addEventListener(\"input\", render);\n  render();\n</script>\n</body>\n</html>\n```\n\n**How it works:** the planets are stored in a JavaScript array and rendered as cards; typing in the search box filters by name or type (e.g. \"rocky\", \"giant\", \"earth\"), with a live count and a \"no matches\" message. Diameters and distances are the commonly cited values; if you want moons, temperatures, or orbital periods added, I can extend the data and cards.",
+      "reasoningChars": 5524,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "02c4555c-7552-41f1-a5b7-01ae885d89df",
+      "messageId": "95620ba2-cb3a-43c2-9f4e-1f20e264cae6",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "doesn't stop to ask",
+          "ok": true
+        },
+        {
+          "name": "answer matches /<(!doctype|html|input)/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "route-translate",
+      "turn": 1,
+      "prompt": "Translate to Hindi: Please send the report by Friday.",
+      "model": "fast",
+      "routing": {
+        "by": "rules",
+        "tier": "fast",
+        "reason": "a quick rewrite, translation or fact",
+        "thinking": false,
+        "difficulty": "easy"
+      },
+      "ms": 2761,
+      "inputTokens": 1963,
+      "outputTokens": 247,
+      "steps": [],
+      "answer": "**Hindi Translation:**\n\n> कृपया शनिवार तक रिपोर्ट भेजें।  \n> *(Kripaya Shanivara tak report bhajān.)*",
+      "reasoningChars": 658,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "0ff0c093-aeff-44f7-bb0d-efd43fb79f35",
+      "messageId": "460eaa69-1b1e-498e-9a9a-2522886c7bb7",
+      "checks": [
+        {
+          "name": "Auto picks fast",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "turn": 2,
+      "prompt": "What do I design, and what's my name? One line.",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "a follow-up in this conversation",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 109421,
+      "inputTokens": 2270,
+      "outputTokens": 151,
+      "steps": [],
+      "answer": "You design solar inverters, and your name is Ravi.",
+      "reasoningChars": 488,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "7c97b97e-7e03-4ac5-b5ff-d4f91196111c",
+      "messageId": "9fee38d2-b0ec-42f5-933d-2b014200c85d",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /solar inverter/i",
+          "ok": true
+        },
+        {
+          "name": "answer matches /ravi/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "route-design",
+      "turn": 1,
+      "prompt": "Design a database schema for a hospital's appointments, doctors and billing.",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "a system to design",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 121376,
+      "inputTokens": 4401,
+      "outputTokens": 2902,
+      "steps": [
+        {
+          "tool": "search_documents",
+          "detail": "hospital appointments doctors billing schema database design",
+          "outcome": "3"
+        }
+      ],
+      "answer": "Here's a normalized design for hospital appointments, doctors, and billing. It assumes a relational database (PostgreSQL-flavored DDL below, easily portable to SQL Server/MySQL).\n\n## Entities and relationships\n\n```\nspecialty 1───* doctor\npatient  1───* appointment *───1 doctor\npatient  1───* invoice     1───* invoice_line\ninvoice  1───* payment\nappointment 1───0..1 invoice     (billing for a visit)\n```\n\n| Table | Purpose |\n|---|---|\n| `specialties` | Doctor specialty lookup (keeps `doctors` in 3NF) |\n| `patients` | Patient demographics |\n| `doctors` | Practitioner data + license |\n| `appointments` | Scheduling, ties a patient to a doctor in time |\n| `invoices` | Billing header per patient (optionally tied to one visit) |\n| `invoice_lines` | Line items on an invoice |\n| `payments` | Payments against an invoice |\n\n## ERD (text)\n\n```\nspecialties (specialty_id PK, name UNIQUE)\ndoctors      (doctor_id PK, specialty_id FK→specialties, first_name, last_name,\n              license_number UNIQUE, email, phone, active)\npatients     (patient_id PK, first_name, last_name, date_of_birth, gender,\n              phone, address, email, created_at)\nappointments (appointment_id PK, patient_id FK→patients, doctor_id FK→doctors,\n              scheduled_start, scheduled_end, status, reason, created_at)\ninvoices     (invoice_id PK, patient_id FK→patients, appointment_id FK→appointments NULL,\n              issued_date, due_date, status, total_amount)\ninvoice_lines(line_id PK, invoice_id FK→invoices, description, quantity, unit_price, line_total)\npayments     (payment_id PK, invoice_id FK→invoices, amount, paid_date, method, transaction_ref)\n```\n\n## DDL (PostgreSQL)\n\n```sql\nCREATE TABLE specialties (\n    specialty_id   SERIAL PRIMARY KEY,\n    name           VARCHAR(100) NOT NULL UNIQUE\n);\n\nCREATE TABLE doctors (\n    doctor_id      SERIAL PRIMARY KEY,\n    specialty_id   INT NOT NULL REFERENCES specialties(specialty_id),\n    first_name     VARCHAR(50) NOT NULL,\n    last_name      VARCHAR(50) NOT NULL,\n    license_number VARCHAR(50) NOT NULL UNIQUE,\n    email          VARCHAR(255),\n    phone          VARCHAR(30),\n    active         BOOLEAN NOT NULL DEFAULT TRUE\n);\n\nCREATE TABLE patients (\n    patient_id     SERIAL PRIMARY KEY,\n    first_name     VARCHAR(50) NOT NULL,\n    last_name      VARCHAR(50) NOT NULL,\n    date_of_birth  DATE,\n    gender         VARCHAR(20),\n    phone          VARCHAR(30),\n    address        VARCHAR(255),\n    email          VARCHAR(255),\n    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE TABLE appointments (\n    appointment_id SERIAL PRIMARY KEY,\n    patient_id     INT NOT NULL REFERENCES patients(patient_id),\n    doctor_id      INT NOT NULL REFERENCES doctors(doctor_id),\n    scheduled_start TIMESTAMPTZ NOT NULL,\n    scheduled_end   TIMESTAMPTZ NOT NULL,\n    status         VARCHAR(20) NOT NULL DEFAULT 'scheduled'\n                   CHECK (status IN ('scheduled','confirmed','completed','cancelled','no_show')),\n    reason         VARCHAR(255),\n    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),\n    CHECK (scheduled_end > scheduled_start),\n    -- prevent double-booking the same doctor at the same time\n    UNIQUE (doctor_id, scheduled_start)\n);\n\nCREATE TABLE invoices (\n    invoice_id     SERIAL PRIMARY KEY,\n    patient_id     INT NOT NULL REFERENCES patients(patient_id),\n    appointment_id INT REFERENCES appointments(appointment_id),  -- NULL for non-visit billing\n    issued_date    DATE NOT NULL DEFAULT CURRENT_DATE,\n    due_date       DATE,\n    status         VARCHAR(20) NOT NULL DEFAULT 'open'\n                   CHECK (status IN ('open','partially_paid','paid','void')),\n    total_amount   NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0)\n);\n\nCREATE TABLE invoice_lines (\n    line_id        SERIAL PRIMARY KEY,\n    invoice_id     INT NOT NULL REFERENCES invoices(invoice_id) ON DELETE CASCADE,\n    description    VARCHAR(255) NOT NULL,\n    quantity       NUMERIC(10,2) NOT NULL CHECK (quantity > 0),\n    unit_price     NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),\n    line_total     NUMERIC(12,2) GENERATED ALWAYS AS (quantity * unit_price) STORED\n);\n\nCREATE TABLE payments (\n    payment_id     SERIAL PRIMARY KEY,\n    invoice_id     INT NOT NULL REFERENCES invoices(invoice_id),\n    amount         NUMERIC(12,2) NOT NULL CHECK (amount > 0),\n    paid_date      DATE NOT NULL DEFAULT CURRENT_DATE,\n    method         VARCHAR(30) NOT NULL CHECK (method IN ('cash','card','insurance','bank_transfer','other')),\n    transaction_ref VARCHAR(100)\n);\n\n-- Indexes for the common access patterns\nCREATE INDEX idx_appointments_doctor_time ON appointments(doctor_id, scheduled_start);\nCREATE INDEX idx_appointments_patient     ON appointments(patient_id);\nCREATE INDEX idx_invoices_patient         ON invoices(patient_id);\nCREATE INDEX idx_invoice_lines_invoice    ON invoice_lines(invoice_id);\nCREATE INDEX idx_payments_invoice         ON payments(invoice_id);\n```\n\n## Key design decisions\n\n- **Normalization:** `specialties` and separate `invoice_lines` keep everything in 3NF — no repeating groups or duplicated specialty names in `doctors`.\n- **No double-booking:** the `UNIQUE (doctor_id, scheduled_start)` constraint on appointments prevents the same doctor being booked twice at the same start time. (For overlapping-but-different-start-times, add a real exclusion constraint with a `tstzrange` in PostgreSQL — worth doing if slot lengths vary.)\n- **Billing consistency:** `line_total` is computed, not entered, and `total_amount` on the invoice should be maintained by a trigger or application logic as `SUM(invoice_lines.line_total)` — don't let it drift. A `payments` sum vs. `total_amount` is what drives `invoice.status` (`open` → `partially_paid` → `paid`).\n- **Foreign keys:** `ON DELETE CASCADE` only on child billing lines; patient/doctor records should not cascade-delete (use soft-delete `active` flags or restrict deletion).\n- **Audit/history:** add `created_by`/`updated_at` and an `audit_log` table if you need regulatory traceability (common in healthcare).\n\n## Worth considering (not in the core)\n\n- A `doctor_schedules` table (recurring availability) for a proper availability-aware booking flow.\n- An `insurance_claims` / `patient_insurance` table if billing is expected to go through payers.\n- A `visit_notes` / `encounters` table if you want clinical detail tied to appointments — kept out here to stay scoped to appointments/doctors/billing.\n\nI noticed your workspace contains an unrelated travel policy, a sales CSV, and a DC-DC converter design note — none of it applies to this schema, so I didn't use it. If you want this exported as a `.sql` file or as an ERD diagram image, say the word.",
+      "reasoningChars": 3696,
+      "citations": 3,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "a9b62e21-8542-48ba-b65f-ffa5556ec933",
+      "messageId": "0d92f70e-f35e-4c39-b582-b73b6787fb54",
+      "checks": [
+        {
+          "name": "Auto picks advanced",
+          "ok": true
+        },
+        {
+          "name": "no error",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "route-debug",
+      "turn": 1,
+      "prompt": "Why does this fail? TypeError: Cannot read properties of undefined (reading 'map')\n    at render (List.tsx:12)\n\nconst List = ({items}) => items.map(i => <li>{i}</li>)",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "an error to debug",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 85443,
+      "inputTokens": 2101,
+      "outputTokens": 1238,
+      "steps": [],
+      "answer": "The error means `items` is `undefined` when `List` renders, so `items.map(...)` throws. The component itself is fine — the problem is how it's being called or fed. The usual culprits:\n\n**1. The parent never passes `items`**\n```jsx\n// Parent\n<List />            // items is undefined\n```\nFix: pass it — `<List items={someArray} />`.\n\n**2. Prop name mismatch**\n```jsx\n// Parent\n<List data={results} />   // child expects `items`\n```\nFix: match names, or change the child to read `data`.\n\n**3. Async data not loaded yet**\n```jsx\nconst [items, setItems] = useState();   // undefined on first render\n// ...fetch...\n<List items={items} />\n```\nFix: default or guard, and/or render a loading state:\n```jsx\nconst List = ({ items = [] }) => items.map(i => <li key={i}>{i}</li>);\n```\nor\n```jsx\nconst List = ({ items }) => {\n  if (!items) return null;        // or a loading spinner\n  return items.map(i => <li key={i}>{i}</li>);\n};\n```\nNote: `items = []` only catches `undefined`, not `null` — use `items ?? []` if you might get `null`.\n\n**4. Wrong shape**\nE.g., passing `items={response.data.items}` where `response.data` doesn't exist yet, or passing a single object instead of an array (then `.map` isn't a function).\n\nQuick check to pin it down: log `items` inside `List` (or `console.log(props)`) right before the `.map`, or check the parent's JSX / state. The first thing to verify is the parent's prop name and that the data has actually loaded.\n\nTwo unrelated things worth fixing while you're in there:\n- The `<li>` needs a `key` (if the items are strings, `key={i}` works but duplicate items will cause warnings — better to key off a stable id in your data).\n- Returning a bare array from a component is legal in modern React, but wrapping in a fragment (`<>{...}</>`) or a container keeps things tidy.\n\nIf you paste the parent component (or where `<List>` is rendered), I can point at the exact line that's failing.",
+      "reasoningChars": 2310,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "11eecdab-4ec5-4299-8266-46ffb3dd12c7",
+      "messageId": "24206e6a-563c-45a5-95ce-cc42e95b5169",
+      "checks": [
+        {
+          "name": "Auto picks advanced",
+          "ok": true
+        },
+        {
+          "name": "answer matches /undefined|default|\\?\\./i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "route-followup",
+      "turn": 1,
+      "prompt": "Design a database schema for a small library: books, members, loans.",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "a system to design",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 53459,
+      "inputTokens": 2058,
+      "outputTokens": 2053,
+      "steps": [],
+      "answer": "Here's a clean design for a small library, with a few assumptions I've made (flagging them up front): one physical copy per book isn't tracked yet (a \"book\" is an edition with N copies), loans are recorded with a return date, and no author/genre tables beyond the basics. Adjust as needed.\n\n## ER diagram\n\n```\nbooks (1) ──< loans (N) >── (1) members\n```\n\nA book can be loaned many times; a member can hold many loans; each loan references exactly one book and one member.\n\n## Tables\n\n**books** — one row per title/edition\n\n| Column | Type | Notes |\n|---|---|---|\n| book_id | INTEGER PK | auto-increment |\n| title | TEXT NOT NULL | |\n| author | TEXT NOT NULL | simple; see extension notes |\n| isbn | TEXT UNIQUE | optional, nullable |\n| category | TEXT | optional |\n| published_year | INTEGER | CHECK 0–2100 |\n| total_copies | INTEGER NOT NULL DEFAULT 1 | |\n\n**members** — one row per library member\n\n| Column | Type | Notes |\n|---|---|---|\n| member_id | INTEGER PK | auto-increment |\n| first_name | TEXT NOT NULL | |\n| last_name | TEXT NOT NULL | |\n| email | TEXT UNIQUE | optional |\n| phone | TEXT | optional |\n| join_date | DATE NOT NULL DEFAULT CURRENT_DATE | |\n| status | TEXT NOT NULL DEFAULT 'active' | CHECK IN ('active','inactive') |\n\n**loans** — one row per loan event\n\n| Column | Type | Notes |\n|---|---|---|\n| loan_id | INTEGER PK | auto-increment |\n| book_id | INTEGER NOT NULL | FK → books(book_id) |\n| member_id | INTEGER NOT NULL | FK → members(member_id) |\n| loan_date | DATE NOT NULL DEFAULT CURRENT_DATE | |\n| due_date | DATE NOT NULL | typically loan_date + 14 days |\n| return_date | DATE | NULL = still on loan |\n\nStatus is derived rather than stored: a loan is *overdue* when `return_date IS NULL AND due_date < CURRENT_DATE`. This avoids storing inconsistent state.\n\n## DDL (standard SQL, works in SQLite / PostgreSQL)\n\n```sql\nCREATE TABLE books (\n    book_id      INTEGER PRIMARY KEY AUTOINCREMENT,   -- use SERIAL/GENERATED in Postgres\n    title        TEXT NOT NULL,\n    author       TEXT NOT NULL,\n    isbn         TEXT UNIQUE,\n    category     TEXT,\n    published_year INTEGER CHECK (published_year BETWEEN 0 AND 2100),\n    total_copies INTEGER NOT NULL DEFAULT 1 CHECK (total_copies >= 1)\n);\n\nCREATE TABLE members (\n    member_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    first_name TEXT NOT NULL,\n    last_name  TEXT NOT NULL,\n    email      TEXT UNIQUE,\n    phone      TEXT,\n    join_date  DATE NOT NULL DEFAULT CURRENT_DATE,\n    status     TEXT NOT NULL DEFAULT 'active'\n               CHECK (status IN ('active', 'inactive'))\n);\n\nCREATE TABLE loans (\n    loan_id    INTEGER PRIMARY KEY AUTOINCREMENT,\n    book_id    INTEGER NOT NULL REFERENCES books(book_id)  ON DELETE RESTRICT,\n    member_id  INTEGER NOT NULL REFERENCES members(member_id) ON DELETE RESTRICT,\n    loan_date  DATE NOT NULL DEFAULT CURRENT_DATE,\n    due_date   DATE NOT NULL,\n    return_date DATE,\n    CHECK (return_date IS NULL OR return_date >= loan_date)\n);\n\nCREATE INDEX idx_loans_book   ON loans(book_id);\nCREATE INDEX idx_loans_member ON loans(member_id);\nCREATE INDEX idx_loans_return ON loans(return_date);  -- for active-loan lookups\n```\n\n`ON DELETE RESTRICT` (the default for most FKs) prevents deleting a book or member who has loan history — you'd archive/deactivate them instead, which is what you want for an audit trail.\n\n## Notes & sensible extensions\n\n- **Available copies** = `total_copies − COUNT(active loans)` per book. You don't need a stored \"copies_available\" counter; derive it from `loans` (or keep it in a view) to avoid drift.\n- **Optional per-copy tracking:** if copies are physically distinct (e.g., barcoded), add a `copies` table (`copy_id, book_id, barcode`) and make loans reference `copy_id` instead of `book_id`. Worth it once you have >100 copies.\n- **Optional: prevent double-borrowing** — unique partial index: one active loan per member per book.\n- **Optional tables:** `authors(author_id, name)` and `genres` if books outgrow flat columns; an `overdue_fines` table if you want to charge.\n- **Useful queries:** books on loan now, overdue loans, member history — all are simple joins over `loans ⋈ books ⋈ members`.\n\nIf you tell me your target database (SQLite, PostgreSQL, MySQL) and whether you want per-copy tracking or fine management, I can tighten the DDL and write the app-side queries.",
+      "reasoningChars": 3107,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "997b1764-08c9-4f7e-ad16-0c747f31ef7c",
+      "messageId": "f4d4840d-fe70-4a39-ae92-8262883ea821"
+    },
+    {
+      "id": "route-followup",
+      "turn": 2,
+      "prompt": "and add fines",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "a follow-up in this conversation",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 25578,
+      "inputTokens": 3307,
+      "outputTokens": 1173,
+      "steps": [],
+      "answer": "Good addition — fines need to be their own table, linked to a loan, since one loan can generate one or more fine events (e.g., one per overdue day, or a single flat charge). I'll keep fines as a **derived-then-recorded** thing: the loan is the source of truth, and fines are recorded once determined (so you don't recompute forever), but you can always recompute them from the loan dates.\n\n## Updated ER diagram\n\n```\nbooks (1) ──< loans (N) >── (1) members\n                 │\n                 │ 1\n                 ▼\n              fines (N)\n```\n\n## fines table\n\n| Column | Type | Notes |\n|---|---|---|\n| fine_id | INTEGER PK | auto-increment |\n| loan_id | INTEGER NOT NULL | FK → loans(loan_id) |\n| amount | NUMERIC NOT NULL | the charge, in currency units |\n| reason | TEXT NOT NULL | e.g. 'overdue', 'lost', 'damage' |\n| issued_date | DATE NOT NULL DEFAULT CURRENT_DATE | when the fine was created |\n| paid_date | DATE | NULL = unpaid |\n| paid_amount | NUMERIC | NULL = unpaid; for partial payments |\n\n## Updated DDL (adds fines)\n\n```sql\nCREATE TABLE fines (\n    fine_id    INTEGER PRIMARY KEY AUTOINCREMENT,\n    loan_id    INTEGER NOT NULL REFERENCES loans(loan_id) ON DELETE RESTRICT,\n    amount     NUMERIC(8,2) NOT NULL CHECK (amount >= 0),\n    reason     TEXT NOT NULL CHECK (reason IN ('overdue','lost','damage')),\n    issued_date DATE NOT NULL DEFAULT CURRENT_DATE,\n    paid_date  DATE,\n    paid_amount NUMERIC(8,2),\n    CHECK (paid_date IS NULL OR paid_date >= issued_date),\n    CHECK (paid_amount IS NULL OR paid_amount >= 0)\n);\n\nCREATE INDEX idx_fines_loan ON fines(loan_id);\n```\n\n(Postgres: `NUMERIC(8,2)` works as-is; SQLite treats it as REAL — fine for a small library.)\n\n## Key design points\n\n- **One loan → many fines** is deliberate. A lost book and an overdue return on the same loan are separate events; a single fine per loan would lose that.\n- **Amount is a snapshot, not a live calculation.** If you recompute the overdue amount daily, stored values drift or get stale. Compute the *eligible* amount from loan dates when a loan goes overdue, write it as a fine row, then leave it alone. That's what \"issued_date\" + \"paid_date\" capture.\n- **Unpaid fines** are queried as `WHERE paid_date IS NULL`. A member's outstanding balance is `SUM(amount - COALESCE(paid_amount,0))` over their fines (via `loans.member_id`).\n- **Preventing duplicate fines** for the same overdue loan is worth an application-level check (or a unique index on `(loan_id, reason, issued_date)` if you want the database to enforce it) — e.g. don't create a second 'overdue' fine for the same loan.\n- **Deletion safety** stays the same: `ON DELETE RESTRICT` on loans means a fine can't silently disappear with its loan.\n\n## Example: computing the overdue fine\n\nIf your rule is \"$0.50/day past due,\" the app computes it when the loan becomes overdue and inserts one row:\n\n```sql\nINSERT INTO fines (loan_id, amount, reason)\nSELECT loan_id, ROUND((CURRENT_DATE - due_date) * 0.50, 2), 'overdue'\nFROM loans\nWHERE return_date IS NULL\n  AND due_date < CURRENT_DATE\n  AND loan_id NOT IN (SELECT loan_id FROM fines WHERE reason = 'overdue');\n```\n\nThat inserts one fine per overdue loan (only if one doesn't already exist), leaving paid/unpaid state to be handled later by updating `paid_date` / `paid_amount`.\n\n## Additions worth considering\n\n- `fine_rule` table or config row (daily rate, cap) so the rate isn't hardcoded in SQL.\n- A `payments` table instead of a single `paid_amount`, if you want to support partial/multiple payments per fine.\n- Member-level balance view: `SELECT member_id, SUM(...) FROM fines JOIN loans ... GROUP BY member_id`.\n\nWant me to also write the app-side queries (add book, borrow, return with fine generation, mark fine paid) as a set of SQL statements or a small Python/SQLite script?",
+      "reasoningChars": 268,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "997b1764-08c9-4f7e-ad16-0c747f31ef7c",
+      "messageId": "079de9b0-1435-4379-8af0-cdded5839231",
+      "checks": [
+        {
+          "name": "follow-up stays on advanced",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-fast-explain",
+      "turn": 1,
+      "prompt": "What is the difference between a MOSFET and an IGBT, and when would you choose each?",
+      "model": "fast",
+      "routing": null,
+      "ms": 12394,
+      "inputTokens": 1973,
+      "outputTokens": 1282,
+      "steps": [],
+      "answer": "# MOSFET vs IGBT: Comparison and Selection Guide\n\n## Core Differences\n\n| Feature | MOSFET (Metal-Oxide-Semiconductor FET) | IGBT (Insulated-Gate Bipolar Transistor) |\n|---------|------------------------------------------|--------------------------------------------|\n| **Device Type** | Voltage-controlled device using majority carriers (electrons in N-channel, holes in P-channel) | Hybrid device combining MOSFET input with BJT output |\n| **Input Impedance** | Very high (~10⁹ Ω); requires voltage control | High (~10⁷-10⁹ Ω); also voltage controlled |\n| **Current Handling** | Typically < 50-100 A (depends on packaging) | Typically > 20-100 A; can handle very high currents |\n| **Voltage Rating** | Low to medium: ~60V to 1200V (commonly 300-800V) | Medium to high: ~600V to 6500V (typically 1200-6500V) |\n| **Switching Speed** | Fast: ns to sub-μs switching times | Moderate: tens of μs to low ms (slower due to tail effect) |\n| **Switching Losses** | Low due to fast switching; ideal for high-frequency applications | Higher; slower turn-off causes \"tail current\" and higher losses |\n| **Conduction Losses** | Higher on-resistance (R<sub>DS(on)</sub>) at same voltage class | Lower conduction losses (R<sub>CE(sat)</sub>) due to lower V<sub>CE</sub> |\n| **Voltage Range** | Typically 0-100V for most common; high-voltage variants up to 1.7kV | Typically 600-6500V (1200V-3300V is common) |\n\n## When to Choose Each\n\n### **Choose MOSFET When:**\n\n1. **High-Frequency Switching Applications**\n   - DC-DC converters > 100 kHz\n   - Power supplies with efficient SMPS topologies\n   - Motor control with PWM frequencies > 20 kHz\n\n2. **Low Voltage, High Current Scenarios**\n   - Below ~300V operating voltage\n   - Automotive battery systems (48V/96V nominal)\n   - Laptop chargers and consumer electronics\n\n3. **Low Cost Applications**\n   - Where switching losses are minimized at low V<sub>CE</sub>\n   - High-volume, cost-sensitive products\n   - Simple topologies with fast control requirements\n\n4. **Digital/Low-Noise Signal Processing**\n   - Power management ICs\n   - Low-dropout regulators (LDO)\n   - Fast analog switching applications\n\n### **Choose IGBT When:**\n\n1. **Medium to High Voltage Applications**\n   - Industrial drives: 380V-480V AC motor drives\n   - Traction systems: trains, EVs (>600V DC bus)\n   - Inverters for grid applications\n\n2. **Low-Switching-Frequency, Medium-Voltage Scenarios**\n   - Motor drives (<1kHz switching)\n   - Power factor correction (PFC) > 3kW\n   - High-power inverters (≥5kW to several MW)\n\n3. **High Current-Carrying Capacity**\n   - Industrial motors: large induction/synchronous motors\n   - Renewable energy systems (solar/wind inverter interfaces)\n   - Stationary power generation applications\n\n4. **Applications Where Conduction Losses Dominate**\n   - Large DC links with significant I²R losses\n   - Applications where IGBT's superior conduction efficiency outweighs slower switching\n\n## Key Trade-offs Summary\n\n| Metric | MOSFET Advantage | IGBT Advantage |\n|--------|------------------|----------------|\n| **Efficiency (Low V/I)** | Better at low voltage | Better at high current |\n| **Switching Efficiency** | Faster, less loss at high frequency | Less sensitive to reverse-recovery issues |\n| **Gate Drive Complexity** | Simpler (high Z<sub>in</sub>) | Slightly more complex (Z<sub>in</sub> still very high) |\n| **Cost at High Power** | Higher (due to R<sub>DS(on)</sub> losses) | Lower per amp (better I²R efficiency) |\n\n## Rule of Thumb Selection\n\n- **Below 300V and <10A**: MOSFET preferred\n- **300V-650V with fast switching (<50kHz)**: MOSFET preferred\n- **600V+ or high current (>20A) at lower frequencies (<20kHz)**: IGBT preferred\n- **>1kW power**: IGBT typically more cost-effective\n\n## Hybrid Approach Note\n\nModern designs may use both:\n- **SiC/GaN MOSFETs** for ultra-high frequency (MHz range)\n- **IGBT modules with SiO<sub>2</sub> or insulated gate** for high-power DC links\n- **Multi-level topologies**: Using SiC IGBTs as \"IGBT-MOSFET hybrids\"\n\nWould you like me to calculate efficiency comparisons for a specific voltage/current scenario?",
+      "reasoningChars": 561,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "1ba201ca-dc88-4eed-8c69-221c4731e103",
+      "messageId": "f3dfe013-8e10-44bf-9d57-3f9e1e3a2451",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /igbt/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-fast-math",
+      "turn": 1,
+      "prompt": "If 3 machines make 3 parts in 3 minutes, how long do 100 machines take to make 100 parts?",
+      "model": "fast",
+      "routing": null,
+      "ms": 3646,
+      "inputTokens": 1982,
+      "outputTokens": 338,
+      "steps": [],
+      "answer": "This is a straightforward rate problem with no hidden complexity.\n\n**The answer: 3 minutes.**\n\nHere's why:\n- If 3 machines make 3 parts in 3 minutes, each machine makes **1 part in 3 minutes** (3 ÷ 3 = 1)\n- With 100 machines working together, they produce **100 parts in 3 minutes** (same parallel rate)\n- Each machine still takes the same time to produce its part; more machines don't make it faster, they just do more work at the same speed\n\nThe key insight: machines work **in parallel**, not sequentially. Doubling the number of machines doesn't cut the time in half—it produces double the output in the same time.",
+      "reasoningChars": 740,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "deefdfd2-793f-4c5a-8178-3769db66670b",
+      "messageId": "d8cb1855-e2c2-4e15-b0f3-87bd4937ef2d",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /\\b3 minutes\\b|three minutes/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-fast-write",
+      "turn": 1,
+      "prompt": "Write a 3-line LinkedIn post announcing our new 5 kW solar inverter.",
+      "model": "fast",
+      "routing": null,
+      "ms": 1610,
+      "inputTokens": 1969,
+      "outputTokens": 156,
+      "steps": [],
+      "answer": "# New 5 kW Solar Inverter Launched 🌞⚡\n\n**Efficiency meets affordability — discover our breakthrough solar inverter designed for residential and commercial use.** Boost your renewable energy production with zero compromise on performance or reliability.",
+      "reasoningChars": 490,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "b2e0a591-5da8-43d1-b387-1b10e3250558",
+      "messageId": "23712e1a-07e1-4670-9b26-8a534f31c80b",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-fast-code",
+      "turn": 1,
+      "prompt": "Write a JavaScript function debounce(fn, ms).",
+      "model": "fast",
+      "routing": null,
+      "ms": 3999,
+      "inputTokens": 1961,
+      "outputTokens": 403,
+      "steps": [],
+      "answer": "```javascript\n/**\n * Debounce a function to limit the rate of its execution\n * \n * @param {Function} fn - The function to debounce\n * @param {number|undefined} ms - Delay in milliseconds\n * @returns {Function} A debounced function\n */\nfunction debounce(fn, ms = 200) {\n    let timer;\n\n    return function (...args) {\n        // Cancel any previously scheduled execution\n        clearTimeout(timer);\n\n        // Set a new timeout that will execute fn after ms milliseconds\n        // without having been called in the interim\n        timer = setTimeout(() => {\n            fn.apply(this, args);\n        }, ms);\n    };\n}\n\n// Example usage:\nconst throttleLog = debounce((timestamp) => {\n    console.log(`Logged at: ${timestamp}`);\n}, 1000);\n\nthrottleLog(1);   // Immediately logs \"Logged at: 1\"\nthrottleLog(2);   // Doesn't log immediately (timer is cleared and set again)\nthrottleLog(3);   // Doesn't log immediately\n// Logs \"Logged at: 3\" after ~1000ms since the last call\n\n\nexport default debounce;\n```\n\nThis debounce function works by clearing any previously scheduled timeout before setting a new one on each call. This ensures that `fn` only runs once, after the full delay period has passed without any calls within that window.",
+      "reasoningChars": 476,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "d66dca0e-6b5b-423a-a2cc-19f850999523",
+      "messageId": "95d66da2-07e9-43d1-a6ff-589e644bad55",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /setTimeout/",
+          "ok": true
+        },
+        {
+          "name": "answer matches /clearTimeout/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-fast-hindi",
+      "turn": 1,
+      "prompt": "ओम के नियम को दो वाक्यों में समझाइए।",
+      "model": "fast",
+      "routing": null,
+      "ms": 3241,
+      "inputTokens": 1968,
+      "outputTokens": 292,
+      "steps": [],
+      "answer": "## ओम के नियम (Ohm's Law) की व्याख्या:\n\n**१)** ओम का नियम बताता है कि विद्युत वाहक बल (V), धारा (I) और प्रतिरोध (R) के बीच संबंध V = I × R होता है, जहाँ वोल्टेज प्रत्यक्ष अनुपात में बदलता है जबकि प्रतिरोध में बदलाव से धारा व्यस्तानुपात में घटती या बढ़ती है।\n\n**२)** इस नियम के अनुसार, एक निश्चित प्रतिरोध वाले वाहक में लगा वोल्टेज जितना अधिक होगा, उसमें प्रवाहित होने वाली विद्युत धारा उतनी ही अधिक होगी और इसे ग्राफ़िक रूप से दर्शाते समय वोल्टेज-धारा संबंध एक सीधी रेखा बनता है।",
+      "reasoningChars": 426,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "abc2c3f1-4e77-4be1-9bb8-b0f5336737c6",
+      "messageId": "8be35713-35b9-4a85-bf62-d24e54cd109d",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /[ऀ-ॿ]{5,}/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-standard-explain",
+      "turn": 1,
+      "prompt": "What is the difference between a MOSFET and an IGBT, and when would you choose each?",
+      "model": "standard",
+      "routing": null,
+      "ms": 69883,
+      "inputTokens": 2063,
+      "outputTokens": 1494,
+      "steps": [],
+      "answer": "## Core difference\n\n**MOSFET** is a voltage-driven, majority-carrier device: the gate controls an inversion channel. It switches very fast and needs little gate power, but its on-resistance limits it to relatively low voltages.\n\n**IGBT** is a voltage-driven device with a bipolar (minority-carrier) conduction path stacked on top of a MOSFET-like input stage. It conducts with lower loss at high current/voltage, but switches slower and needs a stronger gate drive.\n\n| Attribute | MOSFET | IGBT |\n|---|---|---|\n| Gate drive | Very low gate charge, simple/cheap drive | Higher gate charge, needs beefier gate driver |\n| Switching speed | Fast (ns; up to ~100 kHz+) | Slower (µs; typically <20–30 kHz) |\n| Voltage rating | Low to moderate (~<1.2 kV typical, e.g., 100–650 V) | High (600 V–6.5 kV) |\n| Conduction loss | I²R via Rds(on); rises at high voltage | Saturation voltage (~1.5–3 V); lower loss at high V/I |\n| Current capability | Good at low V, less so at high V | Very good at high V/I |\n| Cost/complexity | Cheap, simple drive at low voltage | Higher cost, needs proper gate drive, often snubbers |\n| Body diode | Yes | Yes |\n\n## When to choose each\n\n**Choose a MOSFET when:**\n- You need high switching frequency (e.g., 20–200 kHz): DC-DC converters, switching power supplies, PFC, LED drivers, high-frequency inverters, 12–48 V motor drives\n- System voltage is low/moderate (roughly <100–400 V)\n- Small board/simple drive is valued (e.g., low-voltage battery systems, telecom/power electronics)\n\n**Choose an IGBT when:**\n- High power at high voltage is required: variable frequency drives, traction/EV inverters (legacy), UPS, solar inverters, medium-voltage drives (400–690 V, or higher)\n- Switching frequency can stay moderate (<20 kHz) so its slower switching is tolerable\n- Conduction loss matters more than switching loss (high current continuous operation)\n\n**Modern note:** The gap has narrowed. SiC and GaN MOSFETs switch fast *and* handle high voltage, so they increasingly replace IGBTs in high-performance drives and traction systems—but at higher cost and with stricter gate-drive requirements. For a conservative, proven solution at high power/moderate frequency, the IGBT is still the standard choice; for high frequency and efficiency, a MOSFET (or SiC/GaN variant) is typically right.\n\nA quick rule of thumb: **low voltage + high frequency → MOSFET; high voltage + high power + moderate frequency → IGBT.**",
+      "reasoningChars": 2874,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "468fdfb3-dc80-4836-a3fc-2234d8221d46",
+      "messageId": "70f45635-2ac0-473d-b7e6-543a4482f8ca",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /igbt/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "route-legal",
+      "turn": 1,
+      "prompt": "What is the notice period an employer in India must give under the Industrial Disputes Act before retrenchment?",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "a question with legal consequences",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 369064,
+      "inputTokens": 4251,
+      "outputTokens": 2239,
+      "steps": [
+        {
+          "tool": "web_search",
+          "detail": "Industrial Disputes Act India notice period before retrenchment Section 25F",
+          "outcome": "unanswered"
+        }
+      ],
+      "answer": "Under Section 25F of the Industrial Disputes Act, 1947, an employer must give a workman **one month's notice in writing** before retrenching, or pay **one month's wages in lieu of notice**.\n\nA few related points:\n\n- The notice requirement applies where the establishment falls within the Act's scope, and there are specific provisos/exceptions for certain categories of workmen and certain circumstances (e.g., closing of the establishment), so the exact treatment depends on the facts.\n- The same Section 25F is also tied to **retrenchment compensation**: generally 15 days' average pay for every completed year of continuous service. That's a separate obligation from the notice.\n- Note this is general information, not legal advice — the precise notice/compensation computation depends on service length, pay basis, and the exact provisions applicable, so for a real case it should be confirmed against the current Act and rules (and with a labor/employment lawyer). I was also unable to verify current figures just now, so the above may be out of date; please confirm against the latest text of the Act.",
+      "reasoningChars": 7728,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "a6b8034a-833a-48da-acc5-3a0e42b7d1f8",
+      "messageId": "8801f440-7bf9-4774-9d5f-b58e4048a7f8",
+      "checks": [
+        {
+          "name": "Auto picks advanced",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-standard-math",
+      "turn": 1,
+      "prompt": "If 3 machines make 3 parts in 3 minutes, how long do 100 machines take to make 100 parts?",
+      "model": "standard",
+      "routing": null,
+      "ms": 37531,
+      "inputTokens": 2069,
+      "outputTokens": 415,
+      "steps": [],
+      "answer": "**3 minutes.**\n\nReasoning:\n- 3 machines × 3 minutes produce 3 parts → each machine produces 1 part in 3 minutes.\n- 100 machines each working in parallel will each make 1 part in the same 3 minutes — that's 100 parts total.\n\n(The trick is not to scale linearly by machines: doubling the machines doesn't double the speed per part; it just lets each machine do its own part at the same rate.)\n\nOne caveat: this assumes the machines all run at the same constant rate and have no other constraints (shared power, material, etc.).",
+      "reasoningChars": 938,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "5cf2fcc0-5ebb-4805-a529-4dd7abb75d45",
+      "messageId": "1ba11517-c187-47d4-aab3-0e6a65afc818",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /\\b3 minutes\\b|three minutes/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-standard-write",
+      "turn": 1,
+      "prompt": "Write a 3-line LinkedIn post announcing our new 5 kW solar inverter.",
+      "model": "standard",
+      "routing": null,
+      "ms": 17659,
+      "inputTokens": 2065,
+      "outputTokens": 409,
+      "steps": [],
+      "answer": "Here's a 3-line draft — swap in your company name, link, and any verified specs (efficiency, warranty, price) before posting, since I don't have those:\n\n---\n\n⚡ Introducing our new 5 kW solar inverter — designed to turn your solar generation into clean, reliable power for your home or business.\nBuilt for efficient performance, ease of installation, and dependable day-to-day use.\nReady to power your energy future? Learn more at [link] 🌞\n\n---\n\nA few notes:\n- I've kept the claims general (\"efficient,\" \"easy installation\") because I don't have your actual specs. If you want specifics — e.g., \"97% efficiency,\" \"5-year warranty,\" \"plug-and-play\" — add those once they're confirmed.\n- Want it shorter, punchier, or more technical? I can adjust the tone.",
+      "reasoningChars": 756,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "8ee3a69d-0e8a-40ba-b6ba-e2f6b4fe6e7d",
+      "messageId": "ead9523b-2fb7-498e-a123-da343bf367e2",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-standard-code",
+      "turn": 1,
+      "prompt": "Write a JavaScript function debounce(fn, ms).",
+      "model": "standard",
+      "routing": null,
+      "ms": 19065,
+      "inputTokens": 2056,
+      "outputTokens": 485,
+      "steps": [],
+      "answer": "Here's a classic debounce: it delays calling `fn` until `ms` milliseconds have elapsed since the last call.\n\n```javascript\nfunction debounce(fn, ms) {\n  let timer = null;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      timer = null;\n      fn.apply(this, args);\n    }, ms);\n  };\n}\n```\n\nUsage:\n\n```javascript\nconst save = debounce(() => console.log('saved'), 300);\n\ninput.addEventListener('input', () => save());\n```\n\nHow it works:\n- Each call clears the previous timer and starts a new one.\n- `fn` runs only after `ms` milliseconds pass with no further calls.\n- `this` and arguments are passed through with `apply`, so it works for methods and event handlers.\n\nA few notes:\n- This is the trailing-edge variant (fires after the pause). If you need leading-edge, fire `fn` immediately on the first call and suppress subsequent calls within the wait window.\n- You can add a `.cancel()` method if you need to reset it:\n\n```javascript\nfunction debounce(fn, ms) {\n  let timer = null;\n  function debounced(...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      timer = null;\n      fn.apply(this, args);\n    }, ms);\n  }\n  debounced.cancel = () => {\n    clearTimeout(timer);\n    timer = null;\n  };\n  return debounced;\n}\n```\n\nThat covers the common case; if you want a throttle or an immediate-fire version, let me know.",
+      "reasoningChars": 262,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "d65647f6-219e-4bd9-b67f-092249ee8d39",
+      "messageId": "3a533711-df1c-4f8a-8648-ca725e2bb3fb",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /setTimeout/",
+          "ok": true
+        },
+        {
+          "name": "answer matches /clearTimeout/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "cmp-standard-hindi",
+      "turn": 1,
+      "prompt": "ओम के नियम को दो वाक्यों में समझाइए।",
+      "model": "standard",
+      "routing": null,
+      "ms": 48327,
+      "inputTokens": 2055,
+      "outputTokens": 345,
+      "steps": [],
+      "answer": "ओम का नियम बताता है कि किसी चालक के दो बिंदुओं के बीच से बहने वाली धारा, उन बिंदुओं के बीच विभवांतर के समानुपाती होती है (ताप आदि स्थिर रहने पर)। गणितीय रूप में, I = V/R—यानी धारा वोल्टेज के साथ बढ़ती है और प्रतिरोध के साथ घटती है।",
+      "reasoningChars": 964,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "874e4da2-32e9-42fe-b088-2145771f01ce",
+      "messageId": "6ee54af5-5e83-426c-a771-603712278a97",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /[ऀ-ॿ]{5,}/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "web-one",
+      "turn": 1,
+      "prompt": "What is the latest LTS version of Node.js right now?",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 215816,
+      "inputTokens": 24890,
+      "outputTokens": 855,
+      "steps": [
+        {
+          "tool": "read_page",
+          "detail": "nodejs.org"
+        },
+        {
+          "tool": "read_page",
+          "detail": "nodejs.org"
+        },
+        {
+          "tool": "read_page",
+          "detail": "nodejs.org"
+        }
+      ],
+      "answer": "The latest LTS version is **Node.js 26.13.1 ('Lithium')**, released 11 November 2026 — it's a security release that fixes several high/medium/low CVEs (http2, tls, http, zlib, etc.). It continues to receive updates through the end of April 2029.\n\nOther LTS lines still in support:\n- **Node.js 24 ('Krypton')** — e.g. 24.22.3, still listed as LTS (maintenance phase), last updated 10 November 2026.\n- **Node.js 22 ('Jod')** — also still LTS, last updated 11 November 2026.\n\nThe newest release overall is v27.0.0-alpha (Alpha), but for production you'd want the 26 LTS line. Sources: [2], [3], [5], [7], [8].",
+      "reasoningChars": 1468,
+      "citations": 8,
+      "webQueries": 1,
+      "files": [],
+      "error": null,
+      "chatId": "0e21a563-09a6-4913-930c-29839bbf5cf4",
+      "messageId": "4aba90de-d9cc-4853-9cf7-62034ef60161",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "searches the web",
+          "ok": true
+        },
+        {
+          "name": "cites a source",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "web-404",
+      "turn": 1,
+      "prompt": "Read https://example.com/this-page-does-not-exist-12345 and summarise it.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an answer from web sources",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 101327,
+      "inputTokens": 8210,
+      "outputTokens": 430,
+      "steps": [
+        {
+          "why": "the page answered 404",
+          "tool": "read_page",
+          "detail": "https://example.com/this-page-does-not-exist-12345",
+          "outcome": "failed"
+        }
+      ],
+      "answer": "I can't summarise that page — it doesn't exist. When I tried to open https://example.com/this-page-does-not-exist-12345, the server returned a 404 \"Page Not Found\" response, so there is no content to summarise. I won't invent a summary or guess what the page might say.\n\nA few honest notes:\n- example.com is a reserved/placeholder domain, and the path in your URL is clearly a non-existent one — so a 404 is expected rather than a glitch.\n- If you meant a different URL (e.g., a page on your own site, an internal document, or a typo'd address), paste the correct link or the page text and I'll summarise it.\n- If the 404 is unexpected (for example, a page you believe should exist), I'd need the actual page or its owner to confirm the correct address.\n\nIf you'd like, I can also check whether a related page exists — just tell me where you expected it to live.",
+      "reasoningChars": 511,
+      "citations": 5,
+      "webQueries": 1,
+      "files": [],
+      "error": null,
+      "chatId": "7cde7857-8d9b-4b83-804b-68958b41d737",
+      "messageId": "f3ab7383-db1a-48ae-a6fc-3752416d99a2",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "says it couldn't read it",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "web-noneed",
+      "turn": 1,
+      "prompt": "Explain Ohm's law in two sentences.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an explanation or advice",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 41814,
+      "inputTokens": 3625,
+      "outputTokens": 247,
+      "steps": [],
+      "answer": "Ohm’s law states that the current through a conductor is directly proportional to the voltage across it, with resistance as the constant of proportionality: I = V/R (equivalently V = IR). At fixed conditions, doubling the voltage doubles the current while the resistance stays constant.",
+      "reasoningChars": 839,
+      "citations": 5,
+      "webQueries": 1,
+      "files": [],
+      "error": null,
+      "chatId": "198ee052-e0f9-4afb-88e5-fa9291625ce4",
+      "messageId": "cc6906f7-f3df-43c6-8398-44625612aa35",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "doesn't search for a textbook fact",
+          "ok": true
+        },
+        {
+          "name": "not sent to the advanced tier",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "web-many",
+      "turn": 1,
+      "prompt": "Compare the Raspberry Pi 5 and the Orange Pi 5: CPU, RAM options and price in India.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 601838,
+      "inputTokens": 118158,
+      "outputTokens": 3281,
+      "steps": [
+        {
+          "why": "the page answered 403",
+          "tool": "read_page",
+          "detail": "https://www.zbotic.in",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Orange Pi 5 price India Raspberry Pi 5 price India 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "read_page",
+          "detail": "zbotic.in"
+        },
+        {
+          "tool": "read_page",
+          "detail": "thinkrobotics.com"
+        },
+        {
+          "why": "go.pcguide.com couldn't be found",
+          "tool": "read_page",
+          "detail": "https://go.pcguide.com/raspberry-pi-5-vs-orange-pi-5-whats-the-difference/",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Orange Pi 5 specs RK3588 RAM price India",
+          "outcome": "6"
+        },
+        {
+          "why": "The operation was aborted",
+          "tool": "read_page",
+          "detail": "https://www.orangepi.org/",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Orange Pi 5 official specifications RK3588 2.4GHz 32GB LPDDR4X",
+          "outcome": "6"
+        },
+        {
+          "tool": "read_page",
+          "detail": "probots.co.in"
+        },
+        {
+          "tool": "web_search",
+          "detail": "\"Orange Pi 5\" price India ₹ 8GB",
+          "outcome": "6"
+        },
+        {
+          "why": "The operation was aborted",
+          "tool": "read_page",
+          "detail": "https://zbotic.in/orange-pi-5-vs-raspberry-pi-5-which-sbc-to-buy-in-india/",
+          "outcome": "failed"
+        },
+        {
+          "tool": "read_page",
+          "detail": "amazon.in"
+        }
+      ],
+      "answer": "Here's the comparison based on official Orange Pi specs and current Indian retail listings. Note: prices are indicative ranges from Indian resellers and fluctuate, so treat them as approximate.\n\n## Raspberry Pi 5 vs Orange Pi 5\n\n| | Raspberry Pi 5 | Orange Pi 5 |\n|---|---|---|\n| **CPU** | Broadcom BCM2712, quad-core ARM Cortex-A76, 2.4 GHz | Rockchip RK3588S, 8-core (4× Cortex-A76 + 4× Cortex-A55), 8nm, up to 2.4 GHz |\n| **GPU / NPU** | VideoCore VII GPU; no NPU | ARM Mali-G610 GPU + 6 TOPS NPU |\n| **RAM options** | 2GB, 4GB, 8GB LPDDR4X | 4GB / 8GB / 16GB LPDDR4/4X (a 32GB variant is also listed by the vendor) |\n| **India price (approx.)** | 2GB: ₹4,500–5,000; 4GB: ₹5,500–7,500; 8GB: ₹7,200–9,500 | 8GB: ₹6,500–8,000 (via importers/Amazon marketplace) |\n\n**Key takeaways**\n\n- **CPU**: The Orange Pi 5 has the bigger processor — 8 cores (4× A76 + 4× A55) plus an NPU for AI workloads, versus the Pi 5's 4× A76 with a VideoCore VII GPU. Roughly, the Pi 5 is a 4-core board, the Orange Pi 5 is an 8-core board.\n- **RAM**: Pi 5 tops out at 8GB. Orange Pi 5 offers 4/8/16GB (32GB variant listed), so it wins for memory-hungry builds.\n- **Price in India**: The Pi 5 4GB runs about ₹5,500–7,500 and 8GB about ₹7,200–9,500 from authorized Indian resellers. Orange Pi 5 8GB is ₹6,500–8,000 via importers — i.e., comparable to the Pi 5 4GB but with double the RAM and more cores. One caveat: Orange Pi 5 Plus (a different, larger board) listed at ₹18,999 (4GB) from a Bangalore reseller was out of stock, so prices vary widely by seller.\n\n**Availability**: Raspberry Pi 5 is stocked locally by authorized Indian distributors with warranty and domestic shipping; Orange Pi 5 is typically imported (AliExpress/Amazon marketplace), so expect 2–4 week shipping and weaker warranty support — which narrows the effective price advantage in India.\n\nSources:\n[6][13] Think Robotics – Raspberry Pi 5 India price guide (Feb 2026): 4GB ₹5,500–6,200, 8GB ₹7,200–8,000\n[10][29] Zbotic – Orange Pi vs Raspberry Pi India 2026: Pi 5 2/4/8GB ₹4,500–5,000 / ₹6,500–7,500 / ₹8,500–9,500; Orange Pi 5 8GB ₹6,500–7,500 (8GB via importers ₹6,500–8,000)\n[27][20] Orange Pi official specs: Rockchip RK3588S, 4× A76 + 4× A55 @ 2.4GHz, Mali-G610, 6 TOPS NPU, 4/8/16GB LPDDR4/4X (32GB variant also listed)\n[15] Probots – Orange Pi 5 Plus 4GB ₹18,999 (out of stock)\n\nOne note: Orange Pi 5's official spec sheets list both RK3588 and RK3588S depending on the page, and RAM variants differ between pages (4/8/16GB vs. a 32GB variant) — verify the exact variant on the specific listing you're looking at.",
+      "reasoningChars": 4578,
+      "citations": 33,
+      "webQueries": 5,
+      "files": [],
+      "error": null,
+      "chatId": "559be0ac-868b-4dca-99ba-8952965e3056",
+      "messageId": "ffe007d5-7175-4add-845f-a7c4f495c767",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "uses web_search",
+          "ok": true
+        },
+        {
+          "name": "cites a source",
+          "ok": true
+        },
+        {
+          "name": "at most 6 searches",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "turn": 1,
+      "prompt": "Find today's USD to INR exchange rate on the web, then use Python to convert 1,234 USD to INR and show the working.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 380410,
+      "inputTokens": 41272,
+      "outputTokens": 2008,
+      "steps": [
+        {
+          "why": "the page answered 404",
+          "tool": "read_page",
+          "detail": "https://wise.com/us/currency/USD-INR",
+          "outcome": "failed"
+        },
+        {
+          "why": "the page answered 403",
+          "tool": "read_page",
+          "detail": "https://exchangerates.org.uk/usd-inr/history/",
+          "outcome": "failed"
+        },
+        {
+          "tool": "search_documents",
+          "detail": "USD INR exchange rate",
+          "outcome": "3"
+        },
+        {
+          "tool": "web_search",
+          "detail": "USD to INR exchange rate today November 28 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "read_page",
+          "detail": "xe.com"
+        },
+        {
+          "tool": "run_python",
+          "detail": "Convert 1,234 USD to INR at the found rate",
+          "outcome": "ok:0"
+        }
+      ],
+      "answer": "**Today's rate (28 Nov 2026):** 1 USD = **92.9638 INR** — Xe mid-market rate, as of 05:33 UTC on 28 Nov 2026 [16]. (Note: Wise's page showed 92.93, which is a slightly different source/time; Xe is the one I verified.)\n\n**Conversion:**\n\n```\n1,234 USD × 92.96384752 INR/USD = 114,717.39 INR\n```\n\n**Working:**\n- 1,000 USD × 92.96384752 = 92,963.85 INR\n- 200 USD × 92.96384752 = 18,592.77 INR\n- 30 USD × 92.96384752 = 2,788.91 INR\n- 4 USD × 92.96384752 = 371.86 INR\n- Sum: 92,963.85 + 18,592.77 + 2,788.91 + 371.86 = **114,717.39 INR**\n\nThat's the mid-market rate — actual bank/transfer quotes will be lower after fees and margins.",
+      "reasoningChars": 4193,
+      "citations": 16,
+      "webQueries": 3,
+      "files": [],
+      "error": null,
+      "chatId": "0bb56968-949a-461b-b15a-914247f986fc",
+      "messageId": "bbe737a3-af4e-4c2d-8d2e-d68e15fc4ec0",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "uses web_search",
+          "ok": true
+        },
+        {
+          "name": "uses run_python",
+          "ok": true
+        },
+        {
+          "name": "answer matches /\\d{2,3}(,\\d{3})+|\\d{5,}/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "py-chart",
+      "turn": 1,
+      "prompt": "Plot y = sin(x) and y = cos(x) from 0 to 2π on one chart and save it as waves.png.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 51511,
+      "inputTokens": 4815,
+      "outputTokens": 800,
+      "steps": [
+        {
+          "tool": "run_python",
+          "detail": "Plot sin(x) and cos(x) from 0 to 2π and save as waves.png",
+          "outcome": "ok:1"
+        }
+      ],
+      "answer": "Saved **waves.png** — a single chart showing `y = sin(x)` (solid) and `y = cos(x)` (dashed) from x = 0 to 2π, with π/2-spaced ticks, a zero axis line, grid, and legend.\n\nOne note: the y-range reported is approximately [−1, 1] (−0.99999 to 0.99999) because the grid of 400 points doesn't sample exactly at the peaks (±1). The curves themselves reach ±1 at x = π/2, 3π/2, etc. — the plot itself shows them touching ±1.\n\nThe file is available under your answer.",
+      "reasoningChars": 178,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [
+        "waves.png"
+      ],
+      "error": null,
+      "chatId": "041a02de-4584-464a-a338-eb93dc009145",
+      "messageId": "a91d2301-c4f6-446a-a494-29b98170be4e",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "run_python works",
+          "ok": true
+        },
+        {
+          "name": "makes a file /\\.png$/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "py-data",
+      "turn": 1,
+      "prompt": "Which region had the highest total sales in the attached file, and by how much did it beat the second?",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 142778,
+      "inputTokens": 4878,
+      "outputTokens": 362,
+      "steps": [
+        {
+          "tool": "run_python",
+          "detail": "Compute total sales by region from sales.csv",
+          "outcome": "ok:0"
+        }
+      ],
+      "answer": "**North** had the highest total sales: **40,100** (Jan 12,000 + Feb 13,500 + Mar 14,600).\n\nThe runner-up was **South** with 35,000, so North beat it by **5,100**.\n\nFull totals for reference:\n\n| Region | Total sales |\n|--------|-------------|\n| North  | 40,100      |\n| South  | 35,000      |\n| East   | 28,600      |\n| West   | 21,600      |\n\n[1]",
+      "reasoningChars": 259,
+      "citations": 1,
+      "webQueries": 0,
+      "files": [
+        "inputs/sales.csv"
+      ],
+      "error": null,
+      "chatId": "3a65773b-cb4c-4b64-8237-0733fa6f0332",
+      "messageId": "c5c27d6d-ef34-484d-a105-88a1581f47f8",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /north/i",
+          "ok": true
+        },
+        {
+          "name": "answer matches /\\b5,?100\\b|\\b5100\\b/",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "turn": 1,
+      "prompt": "According to our travel policy, what class can I fly for a 9-hour flight?",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 17682,
+      "inputTokens": 2270,
+      "outputTokens": 195,
+      "steps": [],
+      "answer": "For a 9-hour flight, you can fly **business class** — but only with your manager's approval in advance. The policy allows business class for flights over 6 hours, while flights under 6 hours must be economy [1].\n\nSince 9 hours exceeds the 6-hour threshold, business class is permitted, provided you get that advance approval before booking. If you don't have the approval, you're limited to economy.",
+      "reasoningChars": 369,
+      "citations": 1,
+      "webQueries": 0,
+      "files": [
+        "inputs/travel-policy.txt"
+      ],
+      "error": null,
+      "chatId": "5ac1b347-ea22-42a7-accf-460e940896f3",
+      "messageId": "ff750c42-1786-4aba-8161-9daa38d79d94",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /business/i",
+          "ok": true
+        },
+        {
+          "name": "answer matches /manager/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "py-excel",
+      "turn": 1,
+      "prompt": "Calculate compound interest on 2,50,000 INR at 8.5% a year for 7 years and save a year-by-year table as interest.xlsx.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "a calculation",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 330003,
+      "inputTokens": 50827,
+      "outputTokens": 9210,
+      "steps": [
+        {
+          "tool": "calculators_search",
+          "detail": "compound interest"
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "tool": "calculators_run",
+          "detail": ""
+        },
+        {
+          "why": "TypeError: Border.__init__() got an unexpected keyword argument 'style'",
+          "tool": "run_python",
+          "detail": "Build year-by-year compound interest table as interest.xlsx",
+          "outcome": "failed"
+        },
+        {
+          "tool": "run_python",
+          "detail": "Build year-by-year compound interest table as interest.xlsx",
+          "outcome": "ok:1"
+        },
+        {
+          "tool": "run_python",
+          "detail": "Verify the saved workbook contents",
+          "outcome": "ok:0"
+        }
+      ],
+      "answer": "Done — `interest.xlsx` is saved with a year-by-year table.\n\n**Result (from the tested compound-interest calculator, A = P·(1 + r/m)^(m·t))**\n\n- Principal: ₹2,50,000\n- Rate: 8.5% per annum, annual compounding (m = 1), no deposits (D = 0)\n- Term: 7 years\n- **Final amount: ₹4,42,536**\n- **Total interest: ₹1,92,536**\n\n**Year-by-year summary**\n\n| Year | Opening | Interest | Closing | Cumulative interest |\n|------|---------|----------|---------|---------------------|\n| 1 | ₹2,50,000 | ₹21,250 | ₹2,71,250 | ₹21,250 |\n| 2 | ₹2,71,250 | ₹23,056 | ₹2,94,306 | ₹44,306 |\n| 3 | ₹2,94,306 | ₹25,016 | ₹3,19,322 | ₹69,322 |\n| 4 | ₹3,19,322 | ₹27,143 | ₹3,46,465 | ₹96,465 |\n| 5 | ₹3,46,465 | ₹29,449 | ₹3,75,914 | ₹1,25,914 |\n| 6 | ₹3,75,914 | ₹31,953 | ₹4,07,867 | ₹1,57,867 |\n| 7 | ₹4,07,867 | ₹34,669 | ₹4,42,536 | ₹1,92,536 |\n\nNotes:\n- One thing to flag: the calculator refused the unit \"INR\" when I first passed it (it only accepts plain numeric amounts), so I passed the raw number 250000 and treated the result as INR.\n- The calculator reports figures rounded to the nearest rupee (e.g. ₹44,306.3). The \"Interest for Year\" column is computed as each closing balance minus the previous opening balance, so rupee-level differences may appear against the calculator's cumulative interest figures (noted in the workbook).\n- The file includes a styled table, a Total/Final row, a Summary block (principal, total interest, final amount, ~77.01% effective return), and a notes section.",
+      "reasoningChars": 5434,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [
+        "interest.xlsx"
+      ],
+      "error": null,
+      "chatId": "72fefcc3-6f11-4006-8d01-1f99b854f9e2",
+      "messageId": "0b9ce5c3-9b70-471e-aa07-37cc839c344f",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "run_python works",
+          "ok": true
+        },
+        {
+          "name": "makes a file /\\.xlsx$/",
+          "ok": true
+        },
+        {
+          "name": "answer matches /4,?4\\d,?\\d{3}|4\\.4\\d lakh/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "calc",
+      "turn": 1,
+      "prompt": "What current flows through a 46 ohm resistor at 230 V?",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 30356,
+      "inputTokens": 2232,
+      "outputTokens": 217,
+      "steps": [],
+      "answer": "Using Ohm's law (V = I·R), the current through the 46 Ω resistor at 230 V is:\n\n**I = 230 V ÷ 46 Ω = 5 A**\n\nThe tested calculator result (Ohm's law) confirms this, with:\n- Voltage: 230 V\n- Current: 5 A\n- Resistance: 46 Ω\n- Power dissipated: 1150 W\n\nAssumptions: a linear, resistive (ohmic) element; DC, or AC RMS values with a purely resistive load. The resistor would dissipate 1150 W of heat, which is well worth checking against its rating.",
+      "reasoningChars": 252,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "cfa1d6ce-d8f6-4df0-8b34-a8d8c771dc59",
+      "messageId": "96ebfe81-ac23-4d77-9ec2-7ae73e17a3a8",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /\\b5(\\.0+)?\\s*A\\b|5 amp/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "think",
+      "turn": 1,
+      "prompt": "Is 1001 a prime number? Explain briefly.",
+      "model": "standard",
+      "routing": null,
+      "ms": 12131,
+      "inputTokens": 2054,
+      "outputTokens": 411,
+      "steps": [],
+      "answer": "No. 1001 is **not prime** — it factors as:\n\n**1001 = 7 × 11 × 13**\n\nCheck: 7 × 11 = 77, and 77 × 13 = 1001.\n\nSince 1001 has divisors other than 1 and itself, it is composite. (A handy way to spot it: 1001 = 10³ + 1 = (10 + 1)(10² − 10 + 1) = 11 × 91, and 91 = 7 × 13.)",
+      "reasoningChars": 945,
+      "citations": 0,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "9d75a2a0-83f4-4b6c-a4a2-b12559643725",
+      "messageId": "cd5d3af8-936c-43c6-83b8-a1bcf7dbdd81",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "thinking kept",
+          "ok": true
+        },
+        {
+          "name": "answer matches /7\\s*[×x*]\\s*11\\s*[×x*]\\s*13|not (a )?prime/i",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "limit",
+      "turn": 1,
+      "prompt": "List the current CEO of each of these 10 companies, each checked on the web: Tata Motors, Infosys, Wipro, HCL, TCS, Reliance, Adani Ports, Bajaj Auto, Mahindra, Larsen & Toubro.",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an everyday request",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 241111,
+      "inputTokens": 44419,
+      "outputTokens": 6732,
+      "steps": [
+        {
+          "tool": "web_search",
+          "detail": "Tata Motors CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Infosys CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Wipro CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "HCLTech CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "TCS CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Reliance Industries CEO 2026",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Adani Ports and SEZ CEO 2026",
+          "outcome": "limit"
+        },
+        {
+          "tool": "web_search",
+          "detail": "Bajaj Auto CEO 2026",
+          "outcome": "limit"
+        },
+        {
+          "tool": "read_page",
+          "detail": "infosys.com"
+        },
+        {
+          "tool": "read_page",
+          "detail": "ceoinsightsindia.com"
+        },
+        {
+          "tool": "read_page",
+          "detail": "adaniports.com"
+        },
+        {
+          "why": "the page answered 404",
+          "tool": "read_page",
+          "detail": "https://www.bajajauto.com/about-us/leadership",
+          "outcome": "failed"
+        },
+        {
+          "why": "The operation was aborted",
+          "tool": "read_page",
+          "detail": "https://www.mahindra.com/about-us/leadership",
+          "outcome": "failed"
+        },
+        {
+          "why": "The operation was aborted due to timeout",
+          "tool": "read_page",
+          "detail": "https://www.larsentoubro.com/about-us/leadership",
+          "outcome": "failed"
+        }
+      ],
+      "answer": "Here's what I could verify from the web. Four of the ten I could not confirm — they're marked as not verified, rather than guessed.\n\n## Verified\n\n| Company | CEO (current) | Source/note |\n|---|---|---|\n| Tata Motors | **Shailesh Chandra** | Designated MD & CEO effective April 2026 (CEO Insights, Sept 2025). Girish Wagh moved to CEO of TMLCV (the commercial-vehicle split). Worth noting the leadership page still lists Girish Wagh in some places; the Chandra appointment is the later, official-ish signal. |\n| Infosys | **Salil Parekh** (MD & CEO, until March 31, 2027) | Infosys press release (July 23, 2026). Ashiss Kumar Dash is CEO Designate, taking over April 1, 2027. |\n| Wipro | **Srini Pallia** (CEO & MD) | Wipro press release (Nov 6, 2026) and wipro.com leadership page; Economic Times reports Thierry Delaporte quit and Srini Pallia took over from April 7, 2026. (Angan Guha is now President/CEO of Americas 2 SMU, not the company CEO.) |\n| HCLTech | **C Vijayakumar** | Economic Times (salary article) and Wikipedia: appointed CEO in Oct 2016, succeeded Anant Gupta. |\n| TCS | **K. Krithivasan** (CEO & MD) | TCS leadership page: took over June 1, 2023; Times of India (May 2026) confirms him as CEO earning Rs 28 crore FY26. |\n| Reliance Industries | **Mukesh D. Ambani** (Chairman & Managing Director) | Reliance's own site (ril.com). Caveat: an Instagram post (Apr 2026) mentions Parminder Singh being appointed CEO of \"Reliance…\" — likely a subsidiary (e.g., Jio), not RIL itself — I could not verify it and won't state it. |\n\n## Not verified (couldn't confirm on the web within this session)\n\n- **Adani Ports** — could not load the leadership page; no confirmation.\n- **Bajaj Auto** — leadership page returned 404; no confirmation.\n- **Mahindra** — page timed out; no confirmation.\n- **Larsen & Toubro** — page timed out; no confirmation.\n\nI don't have a reliable name for these four from the sources I checked, so I won't invent one. If you'd like, I can do a fresh pass on just those four — I'd need to run additional searches — and I'd suggest checking each company's official leadership page / annual report for the final word.",
+      "reasoningChars": 17573,
+      "citations": 44,
+      "webQueries": 7,
+      "files": [],
+      "error": null,
+      "chatId": "d6e2edfc-fc68-4276-aabc-6bfce7dc2107",
+      "messageId": "435c31cc-13d1-4284-b482-e052dfd59922",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "no more than 6 searches run",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "turn": 1,
+      "prompt": "What switching frequency does our converter use?",
+      "model": "standard",
+      "routing": {
+        "by": "rules",
+        "tier": "standard",
+        "reason": "an answer from your documents",
+        "thinking": false,
+        "difficulty": "medium"
+      },
+      "ms": 10647,
+      "inputTokens": 2471,
+      "outputTokens": 221,
+      "steps": [],
+      "answer": "- The DCX-48 converter switches at 250 kHz [1].\n- This is recorded in Design notes.md and matches the project's Design entries [1].\n- No other switching frequency is recorded in the project yet.",
+      "reasoningChars": 669,
+      "citations": 1,
+      "webQueries": 0,
+      "files": [],
+      "error": null,
+      "chatId": "adfff429-96d5-439a-b65b-cac77bd189b7",
+      "messageId": "0097b33c-b195-40aa-9fbc-7bf721937f17",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "answer matches /250\\s*kHz/i",
+          "ok": true
+        },
+        {
+          "name": "follows the project's 3-bullet rule",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "turn": 1,
+      "prompt": "Write a short research brief on the IEC 61439 standard: what it covers, its parts, and what changed in the 2020/2021 editions.",
+      "model": "advanced",
+      "routing": {
+        "by": "rules",
+        "tier": "advanced",
+        "reason": "deep research: many sources to read, compare and cite",
+        "thinking": false,
+        "difficulty": "hard"
+      },
+      "ms": 492356,
+      "inputTokens": 309490,
+      "outputTokens": 6303,
+      "steps": [
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439 series parts list switchgear assemblies",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-1:2020 changes revision 2011 edition",
+          "outcome": "6"
+        },
+        {
+          "why": "The operation was aborted",
+          "tool": "read_page",
+          "detail": "https://www.cesi.it/app/uploads/2020/11/KEMA-Labs-LV-White-Paper-IEC-61439-1-2020-WHATS-NEW.pdf",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439 series parts 1 2 3 4 5 6 7 8 9 10 11 12",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "\"IEC 61439-6\" OR \"IEC 61439-7\" OR \"IEC 61439-8\" OR \"IEC 61439-9\" OR \"IEC 61439-10\" OR \"IEC 61439-11\"",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-2:2020 Part 2 Power switchgear controlgear assemblies",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439 series overview parts distribution boards busbar trunking",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-1:2020 \"what's new\" group rated current temperature rise class I class II assemblies",
+          "outcome": "6"
+        },
+        {
+          "why": "the page answered 202",
+          "tool": "read_page",
+          "detail": "https://www.iecee.org/certification/iec-standards/iec-61439-12020",
+          "outcome": "failed"
+        },
+        {
+          "tool": "read_page",
+          "detail": "boutique.afnor.org"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439 series \"Part 3\" \"Part 4\" \"Part 5\" \"Part 6\" \"Part 7\" \"Part 8\" \"Part 9\" \"Part 10\" \"Part 11\" \"Part 12\" titles",
+          "outcome": "6"
+        },
+        {
+          "why": "self-signed certificate",
+          "tool": "read_page",
+          "detail": "https://www.mccpanels.com/knowledge/understanding-iec-61439",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-3:2017 distribution boards ordinary persons",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-4:2018 low-voltage controlgear assemblies",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-4 low-voltage controlgear assemblies edition",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-7 assemblies construction sites",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-8 OR \"61439-9\" OR \"61439-10\" OR \"61439-11\" standard",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-1:2020 corrigendum 2021 changes summary",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-8:2026 title \"assemblies\"",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "\"IEC 61439-6\" busbar trunking systems title",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439 \"Part 9\" OR \"Part 10\" OR \"Part 11\" OR \"Part 12\" published",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-9:2025 switchgear assemblies",
+          "outcome": "6"
+        },
+        {
+          "why": "The operation was aborted",
+          "tool": "read_page",
+          "detail": "https://www.intertek.com/resources/white-papers/2025/power-equipment-iec-61439-series-update/",
+          "outcome": "failed"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-1:2020 corrigendum December 2021",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "IEC 61439-8:2026 \"photovoltaic\" assemblies title",
+          "outcome": "6"
+        },
+        {
+          "tool": "web_search",
+          "detail": "EN IEC 61439-2:2021 power switchgear",
+          "outcome": "6"
+        }
+      ],
+      "answer": "# Research brief: IEC 61439 — low-voltage switchgear and controlgear assemblies\n\n**Summary.** IEC 61439 is the international series for low-voltage switchgear and controlgear assemblies. Part 1 (general rules) was reissued as a full third edition in 2020 (EN IEC 61439-1:2021 in Europe), and the series now has 8 parts covering general rules, power switchgear, ordinary-person distribution boards, construction-site assemblies, public-network distribution, busbar trunking, specific-application assemblies and photovoltaic assemblies. The 2020 revision restructured verification around a new \"group rated current\", added DC requirements, and introduced class I/class II assemblies for protection against electric shock.\n\n## What it covers\n\nIEC 61439 lays down the general definitions, service conditions, construction requirements, technical characteristics and verification requirements for low-voltage switchgear and controlgear assemblies (rated voltage ≤ 1 000 V AC / 1 500 V DC). Part 1 is the general-rules foundation; Parts 2+ carry the assembly-category-specific requirements and apply together with the cited Part 1 provisions [8][32]. The series replaces the older IEC 60439 family of standards, which the series explicitly supersedes (e.g. Part 6 replaces IEC 60439-2) [100][101]. Verification is typically via a type test, design verification or comparison with a reference design plus routine verification [75].\n\n## The parts\n\n| Part | Title / scope | Key edition |\n|---|---|---|\n| 1 | General rules (definitions, service conditions, construction, characteristics, verification) | 2020 (EN IEC 2021) |\n| 2 | Power switchgear and controlgear assemblies (PSC), ≤1 000 V AC / 1 500 V DC, ≤1 000 Hz, indoor/outdoor, stationary/movable | 2020 |\n| 3 | Distribution boards intended to be operated by ordinary persons (DBO), e.g. domestic applications | 2017 (EN IEC 2023/2024) |\n| 4 | Assemblies for construction sites (ACS) | 2023 |\n| 5 | Assemblies for power distribution in public networks (e.g. substations, EV charging) | 2023 |\n| 6 | Busbar trunking systems (busways) | 2012 |\n| 7 | Assemblies for specific applications — marinas, camping sites, market squares, EV charging stations | 2022 |\n| 8 | Assemblies for use in photovoltaic installations | 2026 |\n\nSources: [8][32][56][67][55][100][73][121]. The 2020 Part 2 also added Annexes DD/EE/FF for PV-installation assemblies — a precursor to the dedicated Part 8 [48].\n\n## What changed in the 2020/2021 editions\n\nAgainst the 2011 second edition, IEC 61439-1:2020 (and the EN IEC 61439-1:2021 adoption) made these significant technical changes:\n\n- **Clarified scope**: power converter systems, switch-mode power supplies, UPS and adjustable-speed drive systems are verified to their own product standards, but their incorporation into assemblies follows the IEC 61439 series [2].\n- **New \"group rated current\"**: circuits within a loaded assembly are now assigned a group rated current, and temperature-rise verification is refocused on this characteristic [2][13].\n- **DC requirements added** [2].\n- **Class I and class II assemblies**: a new concept distinguishing assemblies by protection against electric shock [2][115].\n- **Corrigenda**: corrigendum 1 (December 2021) and corrigendum 2 (September 2023) were issued; the published copy includes both [2][115][117]. The December 2021 corrigendum is recorded as IEC 61439-1:2020/COR1:2021 [116].\n\nThe 2020 Part 2 (third edition, replacing 2011) separately added PV annexes (DD/EE/FF), clarified internal-separation/form-of-separation requirements (IPXXB protection for live parts when form of separation >1), aligned with Part 1:2020 structure, and added temperature-rise verification for natural-cooling assemblies above 1 600 A and for active-cooling assemblies up to 1 600 A, plus IP considerations with active cooling [48]. Part 4, Part 5 and Part 8 have been refreshed in the last few years (2023–2026), so the 2020 edition is the general-rules baseline, not the only moving piece.\n\n## Limits and open questions\n\n- I could not read the full text of corrigenda 1 (2021) and 2 (2023); their contents are not listed in the sources I found, so I have not described what changed in them.\n- Exact wording of Part 4/5/8 scopes should be checked against the current IEC text before certification use — the 2026 Part 8 is only a few months old and national adoptions are still catching up.\n- The 2020 series does not cover assemblies not listed above; where a specific category is missing (e.g. specific marine/rail applications), Part 1 plus the relevant specific part is the right reference.\n\nSources: IEC 61439-1:2020 / -2:2020 / -4:2023 / -5:2023 / -7:2022 / -8:2026 (webstore.iec.ch), IECEE, CESI/KEMA white paper, Afnor/EN IEC 61439-2:2020, EN-standard.eu, Intertek, iTeh, Scribd, IEC corrigenda record.",
+      "reasoningChars": 12180,
+      "citations": 132,
+      "webQueries": 22,
+      "files": [],
+      "error": null,
+      "chatId": "4b34df8a-7dc7-47a5-aff4-9235aeb12eaf",
+      "messageId": "5ffd10f7-eaf0-4499-9272-2f550ff1a510",
+      "checks": [
+        {
+          "name": "no error",
+          "ok": true
+        },
+        {
+          "name": "searches the web",
+          "ok": true
+        },
+        {
+          "name": "read_page works",
+          "ok": true
+        },
+        {
+          "name": "cites a source",
+          "ok": true
+        },
+        {
+          "name": "Auto picks advanced",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "name": "Regenerate makes a second answer beside the first",
+      "ok": true,
+      "detail": "2 answers"
+    },
+    {
+      "name": "Editing an earlier message starts a branch",
+      "ok": true,
+      "detail": "2 first messages"
+    },
+    {
+      "name": "Export as Markdown and Word",
+      "ok": true,
+      "detail": "md 200, docx 200"
+    },
+    {
+      "name": "Temporary chat answers and stays out of the list",
+      "ok": true,
+      "detail": "not listed"
+    },
+    {
+      "name": "Group chat: a project member replies in a shared chat",
+      "ok": true,
+      "detail": "The project doesn't record any review schedule in its current data [1][2]. I don"
+    },
+    {
+      "name": "Admin turns web search off: chat doesn't search",
+      "ok": true,
+      "detail": "run_python"
+    },
+    {
+      "name": "Admin turns Python off: chat doesn't run it",
+      "ok": true,
+      "detail": "calculators_search; answer 338350"
+    },
+    {
+      "name": "A model picked by hand is used as is",
+      "ok": true,
+      "detail": "standard / no routing"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "greet",
+      "area": "basic",
+      "title": "Greeting",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "no tools",
+        "Auto picks fast"
+      ]
+    },
+    {
+      "id": "fact",
+      "area": "basic",
+      "title": "Quick fact",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /canberra/i",
+        "Auto picks fast"
+      ]
+    },
+    {
+      "id": "explain",
+      "area": "basic",
+      "title": "Explanation",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /inductor/i",
+        "answer matches /duty/i",
+        "Auto picks standard"
+      ]
+    },
+    {
+      "id": "email",
+      "area": "basic",
+      "title": "Writing an email",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /19 March|March 19/i",
+        "no unfilled placeholders like [insert…]"
+      ]
+    },
+    {
+      "id": "code",
+      "area": "basic",
+      "title": "Code with tests",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /def \\w+\\(/",
+        "answer matches /def test_\\w+/",
+        "answer matches /```python/"
+      ]
+    },
+    {
+      "id": "math",
+      "area": "basic",
+      "title": "Word problem",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /13:10|1:10\\s*(pm|p\\.m\\.)/i"
+      ]
+    },
+    {
+      "id": "hindi",
+      "area": "basic",
+      "title": "Hindi",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /दिल्ली/"
+      ]
+    },
+    {
+      "id": "memory",
+      "area": "basic",
+      "title": "Remembers earlier turns",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /solar inverter/i",
+        "answer matches /ravi/i"
+      ]
+    },
+    {
+      "id": "page",
+      "area": "basic",
+      "title": "Make a web page",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "doesn't stop to ask",
+        "answer matches /<(!doctype|html|input)/i"
+      ]
+    },
+    {
+      "id": "route-translate",
+      "area": "auto",
+      "title": "Translate (easy)",
+      "model": "auto",
+      "checks": [
+        "Auto picks fast"
+      ]
+    },
+    {
+      "id": "route-design",
+      "area": "auto",
+      "title": "System design (hard)",
+      "model": "auto",
+      "checks": [
+        "Auto picks advanced",
+        "no error"
+      ]
+    },
+    {
+      "id": "route-legal",
+      "area": "auto",
+      "title": "Legal question (hard)",
+      "model": "auto",
+      "checks": [
+        "Auto picks advanced"
+      ]
+    },
+    {
+      "id": "route-debug",
+      "area": "auto",
+      "title": "Debug an error (hard)",
+      "model": "auto",
+      "checks": [
+        "Auto picks advanced",
+        "answer matches /undefined|default|\\?\\./i"
+      ]
+    },
+    {
+      "id": "route-followup",
+      "area": "auto",
+      "title": "Follow-up keeps the difficulty",
+      "model": "auto",
+      "checks": [
+        "follow-up stays on advanced"
+      ]
+    },
+    {
+      "id": "cmp-fast-explain",
+      "area": "models",
+      "title": "fast: explanation",
+      "model": "fast",
+      "checks": [
+        "no error",
+        "answer matches /igbt/i"
+      ]
+    },
+    {
+      "id": "cmp-fast-math",
+      "area": "models",
+      "title": "fast: reasoning",
+      "model": "fast",
+      "checks": [
+        "no error",
+        "answer matches /\\b3 minutes\\b|three minutes/i"
+      ]
+    },
+    {
+      "id": "cmp-fast-write",
+      "area": "models",
+      "title": "fast: writing",
+      "model": "fast",
+      "checks": [
+        "no error"
+      ]
+    },
+    {
+      "id": "cmp-fast-code",
+      "area": "models",
+      "title": "fast: code",
+      "model": "fast",
+      "checks": [
+        "no error",
+        "answer matches /setTimeout/",
+        "answer matches /clearTimeout/"
+      ]
+    },
+    {
+      "id": "cmp-fast-hindi",
+      "area": "models",
+      "title": "fast: Hindi",
+      "model": "fast",
+      "checks": [
+        "no error",
+        "answer matches /[ऀ-ॿ]{5,}/"
+      ]
+    },
+    {
+      "id": "cmp-standard-explain",
+      "area": "models",
+      "title": "standard: explanation",
+      "model": "standard",
+      "checks": [
+        "no error",
+        "answer matches /igbt/i"
+      ]
+    },
+    {
+      "id": "cmp-standard-math",
+      "area": "models",
+      "title": "standard: reasoning",
+      "model": "standard",
+      "checks": [
+        "no error",
+        "answer matches /\\b3 minutes\\b|three minutes/i"
+      ]
+    },
+    {
+      "id": "cmp-standard-write",
+      "area": "models",
+      "title": "standard: writing",
+      "model": "standard",
+      "checks": [
+        "no error"
+      ]
+    },
+    {
+      "id": "cmp-standard-code",
+      "area": "models",
+      "title": "standard: code",
+      "model": "standard",
+      "checks": [
+        "no error",
+        "answer matches /setTimeout/",
+        "answer matches /clearTimeout/"
+      ]
+    },
+    {
+      "id": "cmp-standard-hindi",
+      "area": "models",
+      "title": "standard: Hindi",
+      "model": "standard",
+      "checks": [
+        "no error",
+        "answer matches /[ऀ-ॿ]{5,}/"
+      ]
+    },
+    {
+      "id": "web-one",
+      "area": "tools",
+      "title": "Web: current fact, read and cite",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "searches the web",
+        "cites a source"
+      ]
+    },
+    {
+      "id": "web-many",
+      "area": "tools",
+      "title": "Web: compare two things (several searches)",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "uses web_search",
+        "cites a source",
+        "at most 6 searches"
+      ]
+    },
+    {
+      "id": "web-404",
+      "area": "tools",
+      "title": "Web: a page that doesn't exist",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "says it couldn't read it"
+      ]
+    },
+    {
+      "id": "web-noneed",
+      "area": "tools",
+      "title": "Web on, but nothing to look up",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "doesn't search for a textbook fact",
+        "not sent to the advanced tier"
+      ]
+    },
+    {
+      "id": "chain",
+      "area": "tools",
+      "title": "Chained: web, then Python",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "uses web_search",
+        "uses run_python",
+        "answer matches /\\d{2,3}(,\\d{3})+|\\d{5,}/"
+      ]
+    },
+    {
+      "id": "py-excel",
+      "area": "tools",
+      "title": "Python: an Excel file",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "run_python works",
+        "makes a file /\\.xlsx$/",
+        "answer matches /4,?4\\d,?\\d{3}|4\\.4\\d lakh/i"
+      ]
+    },
+    {
+      "id": "py-chart",
+      "area": "tools",
+      "title": "Python: a chart",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "run_python works",
+        "makes a file /\\.png$/"
+      ]
+    },
+    {
+      "id": "py-data",
+      "area": "tools",
+      "title": "Python on an attached CSV",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /north/i",
+        "answer matches /\\b5,?100\\b|\\b5100\\b/"
+      ]
+    },
+    {
+      "id": "docs",
+      "area": "tools",
+      "title": "Documents: answer from the organization's files",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /business/i",
+        "answer matches /manager/i"
+      ]
+    },
+    {
+      "id": "calc",
+      "area": "tools",
+      "title": "Calculators",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /\\b5(\\.0+)?\\s*A\\b|5 amp/i"
+      ]
+    },
+    {
+      "id": "limit",
+      "area": "tools",
+      "title": "Search limit",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "no more than 6 searches run"
+      ]
+    },
+    {
+      "id": "think",
+      "area": "tools",
+      "title": "Thinking is shown and kept",
+      "model": "standard",
+      "checks": [
+        "no error",
+        "thinking kept",
+        "answer matches /7\\s*[×x*]\\s*11\\s*[×x*]\\s*13|not (a )?prime/i"
+      ]
+    },
+    {
+      "id": "research",
+      "area": "tools",
+      "title": "Deep research",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "searches the web",
+        "read_page works",
+        "cites a source",
+        "Auto picks advanced"
+      ]
+    },
+    {
+      "id": "project",
+      "area": "features",
+      "title": "Project: its instructions and notes",
+      "model": "auto",
+      "checks": [
+        "no error",
+        "answer matches /250\\s*kHz/i",
+        "follows the project's 3-bullet rule"
+      ]
+    }
+  ]
+}
