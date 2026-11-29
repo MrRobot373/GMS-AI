@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Counter</title>
+  <!-- Relative paths: resolve to counter/style.css and counter/script.js both when the page is
+       opened straight from the folder (file://) and when served from the folder root. -->
+  <link rel="stylesheet" href="../counter/style.css">
+</head>
+<body>
+  <main class="counter-card">
+    <h1 class="counter-title">Counter</h1>
+    <p class="counter-value" id="counter-value" aria-live="polite">0</p>
+    <div class="counter-controls">
+      <button type="button" id="btn-minus" class="btn" aria-label="Minus">Minus</button>
+      <button type="button" id="btn-plus" class="btn btn-primary" aria-label="Plus">Plus</button>
+      <button type="button" id="btn-reset" class="btn" aria-label="Reset">Reset</button>
+    </div>
+  </main>
+  <script src="../counter/script.js"></script>
+</body>
+</html>

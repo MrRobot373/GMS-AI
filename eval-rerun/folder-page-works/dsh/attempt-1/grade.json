@@ -1,0 +1,21 @@
+{
+  "taskId": "folder-page-works",
+  "engine": "dsh",
+  "attempt": 1,
+  "status": "graded",
+  "reward": {
+    "opens_clean": 1,
+    "plus_works": 1,
+    "persists_after_reload": 1,
+    "minus_and_reset_work": 1,
+    "tried_in_browser": 1
+  },
+  "notes": {},
+  "passed": true,
+  "runStatus": "timeout",
+  "seconds": 603.9,
+  "inputTokens": 1547474,
+  "outputTokens": 23847,
+  "approvals": 2,
+  "answer": "All stage 2 behaviors verified. Let me take a screenshot to visually confirm the page, and leave a clean state (0 stored):"
+}
