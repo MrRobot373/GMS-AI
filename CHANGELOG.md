@@ -9,6 +9,22 @@ without one.
 
 ## Unreleased
 
+- **Knowledge, redesigned.** Ask keeps every answer of the visit (newest first) with your recent questions beside them,
+  cited sources as cards, Copy answer and Ask again, and says up front when a project has nothing to search yet. Sources
+  takes dropped files, filters a long list and shows each document's state at a glance; General references sits beside
+  the library it's added from. The project picker offers only projects whose documents you can read: an admin who isn't
+  in a project got a blank page (the project list now says `member` for each).
+- **Super AI is dropped for now.** Its sidebar entry, page and admin switch are hidden, and new Super AI tasks are
+  refused; Agent AI and Work AI remain. The code and old tasks stay, and one switch on each side brings it back
+  (docs/20-super-ai.md).
+- **Approved actions stop waiting on the page.** Super AI's approvals stayed a "Waiting for your approval" card after
+  the person approved or rejected (the task went on; the page didn't update the card); they now turn into the short
+  "Approved"/"Rejected" line. And text a command only writes to a file (`cat > page.html << 'EOF'`) is no longer read
+  as commands: a page's `var mv = …` was held as "Moves or renames files".
+- **A build's stage snapshots stay with the task.** Work AI saved each stage as a git commit in the task's folder; when
+  that folder sat inside a git repository (a person's project, or the server's own code in development), the commit went
+  to that repository's branch with every untracked file in it. Snapshots now go to a history of the task's own
+  (`.task/history.git`), and no other repository is touched.
 - **Agents stay out of other people's things.** On Windows (or with the sandbox off) nothing confined a task: in the agent
   test all three engines read this server's code and plans, other tasks' folders and chat uploads, and could have read
   `.env`. Now every engine checks where each call goes, file tools and the paths a command names alike: Aatmiq's own
@@ -20,9 +36,12 @@ without one.
   command approved once in a task isn't asked again (one install asked 26 times); a refused one still asks.
 - **Charts don't stop Work AI.** Its runtime sent charts as WebP, which the model server couldn't load, and the task
   failed. Pictures go to the model as PNG, and one a server still can't read is replaced by a note.
-- **Agent AI asks in its reply.** Its question dialog, which no one could see, is gone; the agent asks in its answer.
-  It's also told Aatmiq's tools by the names it sees (`aatmiq_web_search`): told `web_search`, the model server failed.
-  And opencode's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored), is now refused.
+- **Agent AI's questions reach you.** When it asks something, the task waits and shows a card with the question and
+  its options: pick one (or several, when it allows), or write your own answer, and the agent goes on with it. "Let the
+  agent decide" has it choose and say what it chose. Before, the question was dismissed out of sight and the task ended
+  "Done" with no answer. It's also told Aatmiq's tools by the names it sees (`aatmiq_web_search`): told `web_search`,
+  the model server failed. And opencode's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored),
+  is now refused.
 - **Super AI uses Git Bash on Windows** where Git is installed: in Windows PowerShell 5.1 working commands came back as
   "Exit code 1" with no output, and it retried them for half an hour.
 - **A file you attach isn't one to make.** "Summarize the attached sales.xlsx" with nothing attached: Work AI said so,

@@ -41,6 +41,11 @@ d("admins who aren't in a project", () => {
     expect(mine.sources).toHaveLength(1);
     expect(mine.managedOnly).toBeUndefined();
     expect((await h.call(h.bob, "GET", `/api/projects/${projectId}/brain`)).status).toBe(200);
+    // The list says so, for pages that read material (Knowledge offers only the projects one is in).
+    const listed = async (who: typeof h.owner) => ((await h.call(who, "GET", `/api/projects?workspaceId=${h.workspaceId}`)).json as { id: string; member: boolean }[]).find((x) => x.id === projectId);
+    expect(await listed(h.owner)).toMatchObject({ member: false });
+    expect(await listed(h.alice)).toMatchObject({ member: true });
+    expect(await listed(h.bob)).toMatchObject({ member: true });
   });
 
   it("can't open the project's files, or find them by searching", async () => {

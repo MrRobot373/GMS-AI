@@ -33,6 +33,8 @@ const MAX_FILES = 1000;
 // `.task` holds long requests saved for the agent (services/work.ts), not something it made.
 const SKIP_DIRS = new Set([".git", "node_modules", "__pycache__", ".venv", ".cache", ".task"]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** Super AI is dropped for now (November 2026): not offered and no new tasks. Its code stays; true brings it back (with SUPER_AI_HIDDEN in the web app's lib/work.ts). */
+const SUPER_AI_OFFERED = false;
 
 /** Content types shown inline; anything else downloads. HTML/SVG are never rendered (served as text). */
 const INLINE: Record<string, string> = {
@@ -165,7 +167,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     const u = await requireUser(ctx, req);
     if (req.query.workspaceId) await requireWorkSection(ctx, u, req.query.workspaceId);
     const s = await getWorkSettings(db);
-    return { webSearch: webSearchReady(await workWebSearchDeps(ctx)), approvals: s.approvals, allowNetwork: s.allowNetwork, maxConcurrentPerUser: s.maxConcurrentPerUser, superAi: s.superAi && (await claudeAvailable()), agentAi: s.agentAi && (await opencodeAvailable()), computerAi: s.computerAi && isOrgAdmin(u.orgRole) && work.mode !== "container" && (await computerAvailable()), folders: (await work.folderRules()).roots.length > 0 };
+    return { webSearch: webSearchReady(await workWebSearchDeps(ctx)), approvals: s.approvals, allowNetwork: s.allowNetwork, maxConcurrentPerUser: s.maxConcurrentPerUser, superAi: SUPER_AI_OFFERED && s.superAi && (await claudeAvailable()), agentAi: s.agentAi && (await opencodeAvailable()), computerAi: s.computerAi && isOrgAdmin(u.orgRole) && work.mode !== "container" && (await computerAvailable()), folders: (await work.folderRules()).roots.length > 0 };
   });
 
   app.get<{ Querystring: { workspaceId?: string; q?: string; engine?: string } }>("/api/work/tasks", async (req) => {
@@ -222,6 +224,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
         );
     }
     if (b.engine === "claude") {
+      if (!SUPER_AI_OFFERED) throw badRequest("Super AI is no longer offered. Use Agent AI or Work AI.");
       if (!(await getWorkSettings(db)).superAi) throw badRequest("Super AI is turned off. An admin can turn it on under Admin → Work AI.");
       if (!(await claudeAvailable())) throw badRequest("Super AI isn't installed on this server.");
       if (work.mode === "container") throw badRequest("Super AI doesn't run in container mode yet.");
@@ -390,7 +393,11 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
       .orderBy(asc(workApproval.createdAt));
   });
 
-  const decideSchema = z.object({ decision: z.enum(["approve", "reject"]) });
+  const decideSchema = z.object({
+    decision: z.enum(["approve", "reject"]),
+    /** A question's answers: for each question, the options chosen or the person's own words. */
+    answers: z.array(z.array(z.string().trim().min(1).max(2000)).max(20)).max(10).optional(),
+  });
   app.post<{ Params: { id: string } }>("/api/work/approvals/:id", async (req) => {
     const u = await requireUser(ctx, req);
     const b = parse(decideSchema, req.body);
@@ -401,7 +408,9 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
       .where(eq(workApproval.id, req.params.id));
     if (!a || a.userId !== u.id) throw notFound("Approval not found");
     if (a.status !== "pending") throw new HttpError(409, a.status === "approved" ? "This request was already approved." : "This request was already declined.", "conflict");
-    const decided = await work.decide(a.id, b.decision === "approve" ? "approved" : "rejected", u.id);
+    const question = a.toolName === "question";
+    if (question && b.decision === "approve" && !b.answers?.some((x) => x.length > 0)) throw badRequest("Choose an option or write your answer.");
+    const decided = await work.decide(a.id, b.decision === "approve" ? "approved" : "rejected", u.id, question && b.decision === "approve" ? b.answers : undefined);
     if (!decided) throw new HttpError(409, "This request was already answered.", "conflict");
     await audit(ctx, {
       actor: u,

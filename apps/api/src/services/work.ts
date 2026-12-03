@@ -78,6 +78,14 @@ export function repeatKey(toolName: string, reason: string | null, detail: Recor
   return JSON.stringify([toolName, reason ?? "", what.replace(/\s+/g, " ").trim()]);
 }
 
+/** A question the agent asked (Agent AI's question tool), in one line for a notification. */
+export function questionSummary(detail: Record<string, unknown> | null | undefined): string {
+  const qs = Array.isArray(detail?.questions) ? (detail!.questions as { question?: unknown }[]) : [];
+  const first = String(qs[0]?.question ?? "").trim();
+  if (!first) return "The agent needs your answer to go on.";
+  return qs.length > 1 ? `${first} (and ${qs.length - 1} more)` : first;
+}
+
 const CODE_LIBRARY: readonly LibraryCategory[] = ["Software development", "Data", "Apps", "Platform"];
 
 /** What a person sees when the server died mid-task. Saved files stay in the folder either way. */
@@ -176,6 +184,8 @@ interface Live {
   pageNudged?: boolean;
   /** The items that passed the last full review: what a later round must not break. */
   lastPassed?: Set<string>;
+  /** The items the last full review couldn't check: the same ones again after another round is no progress. */
+  lastUntested?: Set<string>;
   /** What the checks code ran said in the current attempt. */
   lastDet?: CheckResult[];
   /** The verification to keep when the task concludes. */
@@ -1467,11 +1477,16 @@ export class WorkRunner {
     const o = mergeResults(a, l.lastDet ?? [], skipped ? null : report);
     const regressed = skipped ? [] : o.failed.filter((i) => l.lastPassed?.has(i.id)).map((i) => i.id);
     if (!skipped) l.lastPassed = new Set(o.passed.map((i) => i.id));
+    // Nothing failed and the reviewer again couldn't check the same items (often one about the conversation, which it
+    // never sees): another round only has the builder redo work to prove it. The task ends with them unchecked.
+    const untested = o.untested.map((i) => i.id);
+    const noProgress = !skipped && o.failed.length === 0 && untested.length > 0 && !!l.lastUntested && untested.every((id) => l.lastUntested!.has(id));
+    if (!skipped) l.lastUntested = new Set(untested);
     await this.saveChecklist(l);
     await this.record(l.taskId, "review", { round, state: "done", reviewTaskId, passed: o.passed.length, failed: o.failed.map((i) => i.id), untested: o.untested.map((i) => i.id) });
     const v = (extra: { skipped?: string } = {}) => verificationOf(a, o, { rounds: round, reviewTaskId, ...extra });
     if (skipped) return this.conclude(l, null, v({ skipped }));
-    if (allGood(o) || round > MAX_REVIEW_ROUNDS || !l.runtime?.alive || l.cancelled) return this.conclude(l, null, v());
+    if (allGood(o) || noProgress || round > MAX_REVIEW_ROUNDS || !l.runtime?.alive || l.cancelled) return this.conclude(l, null, v());
     await this.resume(l, feedbackText(o, round, { regressed }), { review: true });
   }
 
@@ -1910,10 +1925,11 @@ export class WorkRunner {
     const l = this.live.get(taskId);
     const [t] = await db.select({ title: workTask.title }).from(workTask).where(eq(workTask.id, taskId));
     if (l) {
+      const question = a.toolName === "question";
       await notify(db, [l.userId], {
         type: "work_approval",
-        title: t ? `Approval needed: ${t.title}` : "A task needs your approval",
-        body: a.reason ?? `The agent wants to use ${a.toolName}.`,
+        title: question ? (t ? `A question about: ${t.title}` : "A task has a question for you") : t ? `Approval needed: ${t.title}` : "A task needs your approval",
+        body: question ? questionSummary(detail) : (a.reason ?? `The agent wants to use ${a.toolName}.`),
         link: `/app/work/${taskId}`,
       });
     }
@@ -1947,11 +1963,12 @@ export class WorkRunner {
     return a?.status ?? null;
   }
 
-  async decide(approvalId: string, status: "approved" | "rejected" | "expired", userId: string | null) {
+  /** `answers`: a question's answers (one list of chosen options or own words per question), kept with its detail. */
+  async decide(approvalId: string, status: "approved" | "rejected" | "expired", userId: string | null, answers?: string[][]) {
     const { db } = this.ctx;
     const [a] = await db
       .update(workApproval)
-      .set({ status, decidedBy: userId, decidedAt: new Date() })
+      .set({ status, decidedBy: userId, decidedAt: new Date(), ...(answers ? { detail: sql`coalesce(${workApproval.detail}, '{}'::jsonb) || ${JSON.stringify({ answers })}::jsonb` } : {}) })
       .where(and(eq(workApproval.id, approvalId), eq(workApproval.status, "pending")))
       .returning();
     if (!a) return null;

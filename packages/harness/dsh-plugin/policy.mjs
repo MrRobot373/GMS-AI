@@ -42,6 +42,31 @@ const RISKY_COMMANDS = [
 const CURL_INSECURE = /\bcurl\b[^\n;&|]*\s(--insecure\b|-[a-zA-JL-Z]*k[a-zA-JL-Z]*(\s|$))/;
 const unquoted = (cmd) => cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
 
+/**
+ * The command without the text of heredocs that `cat` or `tee` only write out (`cat > game.js << 'EOF'`): a page's
+ * `var mv = …` or a note saying "rm the old one" is a file's content, not a command. A heredoc fed to a program that
+ * runs it (`bash << EOF`, `python3 - << EOF`) or piped on (`cat << EOF | sh`) is kept.
+ */
+export function withoutWrittenText(cmd) {
+  const lines = cmd.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    out.push(line);
+    const m = /<<(-?)\s*(['"]?)([A-Za-z_][\w.-]*)\2/.exec(line);
+    if (!m) continue;
+    const before = line.slice(0, m.index).split(/&&|\|\||[;&|]/).at(-1).trim();
+    const after = line.slice(m.index + m[0].length);
+    if (!/^(cat|tee)\b/.test(before) || /\|/.test(after) || /<</.test(after)) continue;
+    let end = i + 1;
+    while (end < lines.length && (m[1] ? lines[end].replace(/^\t+/, "") : lines[end]) !== m[3]) end++;
+    if (end >= lines.length) continue;
+    out.push(lines[end]);
+    i = end;
+  }
+  return out.join("\n");
+}
+
 const NETWORK_COMMANDS = [
   [/(^|[\s;&|(])(curl|wget|ssh|scp|sftp|rsync|nc|ncat|netcat|telnet|ftp|ping)\b/, "Uses the network"],
   [/\b(pip3?|npm|pnpm|yarn|gem|cargo|go)\s+(install|add|i|get|publish)\b/, "Downloads or publishes packages"],
@@ -113,7 +138,7 @@ export function classifyRisk(call, policy) {
   }
   if (policy.approvals === "always") return CHANGING_TOOLS.has(name) ? "Every action is reviewed in this organization" : null;
   if (name === "bash" || name === "pwsh") {
-    const cmd = String(call.args?.command ?? "");
+    const cmd = withoutWrittenText(String(call.args?.command ?? ""));
     for (const [re, reason] of RISKY_COMMANDS) if (re.test(cmd)) return reason;
     // As written too: `bash -c "curl -k …"` is quoted whole.
     if (CURL_INSECURE.test(cmd) || CURL_INSECURE.test(unquoted(cmd))) return "Turns off certificate checks";

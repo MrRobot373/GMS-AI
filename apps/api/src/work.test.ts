@@ -759,7 +759,17 @@ d("Work AI", () => {
     expect(res2.rows[0]!.error).toContain("no judge model");
   }, 180_000);
 
-  it("Super AI: a task on the Claude Code engine runs plain, in its own list, behind the admin switch", async () => {
+  it("Super AI is dropped: not offered and no new tasks, even with the admin switch on", async () => {
+    expect((await call("PUT", "/api/admin/work", { superAi: true })).json.superAi).toBe(true);
+    expect((await call("GET", `/api/work/info?workspaceId=${workspaceId}`)).json.superAi).toBe(false);
+    const refused = await call("POST", "/api/work/tasks", { workspaceId, prompt: "hello", engine: "claude", start: false });
+    expect(refused.status).toBe(400);
+    expect(refused.json.error).toContain("Super AI is no longer offered");
+    await call("PUT", "/api/admin/work", { superAi: false });
+  });
+
+  // Super AI is dropped for now (SUPER_AI_OFFERED in routes/work.ts); this runs again when it comes back.
+  it.skip("Super AI: a task on the Claude Code engine runs plain, in its own list, behind the admin switch", async () => {
     // Off until an admin turns it on.
     const refused = await call("POST", "/api/work/tasks", { workspaceId, prompt: "hello", engine: "claude" });
     expect(refused.status).toBe(400);

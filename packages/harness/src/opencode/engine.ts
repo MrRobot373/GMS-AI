@@ -17,12 +17,14 @@ import { existsSync } from "node:fs";
 import { chown, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, delimiter, dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { approvalDetail, briefFor } from "../claude/engine";
 import { harnessFile, resolveFromHarness } from "../files";
 import { checkPlace, classifyRisk } from "../policy";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
-import { mapOpencodeEvent, newOpencodeState, permissionCall, type OpencodeEvent } from "./map";
+import { linkSharedDeps } from "./deps";
+import { mapOpencodeEvent, newOpencodeState, NO_ANSWER, permissionCall, questionsOf, type OpencodeEvent } from "./map";
 
 /** The opencode program: AATMIQ_OPENCODE_BIN, else this platform's build from the opencode-ai package. */
 export function opencodeBin(): string | null {
@@ -45,6 +47,31 @@ export function opencodeBin(): string | null {
   return null;
 }
 
+/**
+ * A folder with ripgrep, to put first on the agent's PATH; null when `rg` is already on PATH or none is installed.
+ * Without one opencode downloads its own from GitHub into the task's fresh data folder, every task, and its first
+ * step waits for that: minutes, and on a server without internet until the download gives up.
+ */
+export async function ripgrepDir(path = process.env.PATH ?? ""): Promise<string | null> {
+  const exe = process.platform === "win32" ? "rg.exe" : "rg";
+  if (path.split(delimiter).some((d) => d && existsSync(join(d, exe)))) return null;
+  try {
+    const { rgPath } = (await import(pathToFileURL(resolveFromHarness("@vscode/ripgrep")).href)) as { rgPath: string };
+    return existsSync(rgPath) ? dirname(rgPath) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The installed opencode's version (its plugin package is installed at the same version). */
+export function opencodeVersion(): string | null {
+  try {
+    return (createRequire(import.meta.url)(resolveFromHarness("opencode-ai/package.json")) as { version?: string }).version ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const opencodeAvailable = async (): Promise<boolean> => opencodeBin() !== null;
 
 const PROVIDER = "aatmiq";
@@ -60,6 +87,9 @@ export function opencodeConfig(spec: TaskSpec, mcpEnv: Record<string, string>): 
     share: "disabled",
     lsp: false,
     formatter: false,
+    // No git snapshots around each step (they are for opencode's own undo, which Aatmiq doesn't use): inside a git
+    // repository they cover the whole repository, and a step waited minutes for them.
+    snapshot: false,
     provider: {
       [PROVIDER]: {
         npm: "@ai-sdk/openai-compatible",
@@ -79,10 +109,10 @@ export function opencodeConfig(spec: TaskSpec, mcpEnv: Record<string, string>): 
     model: `${PROVIDER}/${MODEL}`,
     small_model: `${PROVIDER}/${MODEL}`,
     // Everything asks, and Aatmiq's rules answer (see the engine). Its own web tools would bypass the organization's
-    // private search; web_search and web_fetch replace them. Its question tool opens a dialog no one sees in a task:
-    // without it the agent asks in its reply, and the person's answer is the next message.
-    permission: { "*": "ask", webfetch: "deny", websearch: "deny", codesearch: "deny", question: "deny" },
-    tools: { question: false, webfetch: false, websearch: false, codesearch: false },
+    // private search; web_search and web_fetch replace them. Its question tool stays: the question is shown to the
+    // person as a card with its options, and their answer goes back to the agent.
+    permission: { "*": "ask", webfetch: "deny", websearch: "deny", codesearch: "deny", question: "allow" },
+    tools: { webfetch: false, websearch: false, codesearch: false },
     mcp: {
       aatmiq: { type: "local", command: [process.execPath, harnessFile("opencode/mcp.mjs")], environment: mcpEnv, enabled: true, timeout: 120_000 },
       ...Object.fromEntries(spec.connectors.map((c) => [c.name, { type: "remote", url: c.url, enabled: true, oauth: false, ...(c.headers && Object.keys(c.headers).length ? { headers: c.headers } : {}) }])),
@@ -116,6 +146,9 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       await mkdir(dirname(skills), { recursive: true });
       await rm(skills, { recursive: true, force: true });
       if (spec.skillsDir) await symlink(spec.skillsDir, skills, process.platform === "win32" ? "junction" : "dir").catch(() => undefined); // a junction needs no admin rights on Windows
+      // Its plugin package, from the shared install (see ./deps): otherwise the first step waits minutes for npm.
+      const version = opencodeVersion();
+      if (version) await linkSharedDeps(dirname(skills), version);
       const tools = [spec.webSearch && "web", spec.browser && "browser", spec.calculators && "calculators", !spec.review && "documents"].filter(Boolean).join(",");
       const mcpEnv = { AATMIQ_CONTROL_URL: spec.controlUrl, AATMIQ_TOKEN: spec.token, AATMIQ_TOOLS: tools };
       const configPath = join(home, "opencode.json");
@@ -129,8 +162,10 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       }
 
       const password = randomBytes(24).toString("hex");
+      const basePath = process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin";
+      const rg = await ripgrepDir(basePath);
       const env: NodeJS.ProcessEnv = {
-        PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
+        PATH: rg ? `${rg}${delimiter}${basePath}` : basePath,
         HOME: home,
         XDG_CONFIG_HOME: dirs.config,
         XDG_DATA_HOME: dirs.data,
@@ -142,13 +177,24 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         OPENCODE_DISABLE_LSP_DOWNLOAD: "1",
         OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
         OPENCODE_DISABLE_MODELS_FETCH: "1",
+        // The task's folder is the whole project. Without these, a folder inside a git repository (a server's checkout,
+        // a person's own folder) makes the repository the project: opencode watched all of it and read its config and
+        // instruction files, and the first step waited minutes while it did.
+        OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER: "1",
+        OPENCODE_DISABLE_PROJECT_CONFIG: "1",
+        GIT_CEILING_DIRECTORIES: dirname(spec.workdir),
         AATMIQ_TOKEN: spec.token,
         LANG: process.env.LANG ?? "C.UTF-8",
         TZ: process.env.TZ ?? "UTC",
         PYTHONIOENCODING: "utf-8",
         PYTHONUTF8: "1",
         ...(process.platform === "win32"
-          ? { SystemRoot: process.env.SystemRoot ?? "C:\\Windows", ComSpec: process.env.ComSpec, PATHEXT: process.env.PATHEXT, TEMP: process.env.TEMP, TMP: process.env.TMP, APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata") }
+          ? {
+              // Windows finds the home folder by USERPROFILE, not HOME: without it opencode reads the server account's
+              // own ~/.claude and ~/.agents skills into every task.
+              USERPROFILE: home,
+              SystemRoot: process.env.SystemRoot ?? "C:\\Windows",
+              ComSpec: process.env.ComSpec, PATHEXT: process.env.PATHEXT, TEMP: process.env.TEMP, TMP: process.env.TMP, APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata") }
           : { MPLCONFIGDIR: join(caches, "config", "matplotlib"), PIP_CACHE_DIR: join(caches, "cache", "pip"), PYTHONUSERBASE: join(caches, "local"), npm_config_cache: join(caches, "cache", "npm") }),
         // Requests to the gateway go straight to it, never through a proxy.
         NO_PROXY: "127.0.0.1,localhost",
@@ -201,13 +247,13 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       const abort = new AbortController();
 
       /** Ask a person in Aatmiq (a refusal, an expiry or a failure all mean no). */
+      const control = async (path: string, init: RequestInit = {}) => {
+        const res = await fetch(`${spec.controlUrl}${path}`, { ...init, signal: abort.signal, headers: { authorization: `Bearer ${spec.token}`, "content-type": "application/json" } });
+        const body = (await res.json().catch(() => ({}))) as Record<string, any>;
+        if (!res.ok) throw new Error(String(body.error ?? res.status));
+        return body;
+      };
       const ask = async (name: string, reason: string, args?: Record<string, unknown>): Promise<"yes" | "no" | "unavailable"> => {
-        const control = async (path: string, init: RequestInit = {}) => {
-          const res = await fetch(`${spec.controlUrl}${path}`, { ...init, signal: abort.signal, headers: { authorization: `Bearer ${spec.token}`, "content-type": "application/json" } });
-          const body = (await res.json().catch(() => ({}))) as Record<string, any>;
-          if (!res.ok) throw new Error(String(body.error ?? res.status));
-          return body;
-        };
         try {
           const { id } = await control("/approvals", { method: "POST", body: JSON.stringify({ callId: null, toolName: name, reason, detail: approvalDetail(call_args(args)) }) });
           for (;;) {
@@ -220,6 +266,33 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         } catch {
           return "unavailable";
         }
+      };
+
+      /**
+       * The agent's question (opencode's question tool), on a card in the task: the person picks options or writes their
+       * own answer, and that goes back to the agent. A dismissed question ends opencode's turn with no reply, so a
+       * question no one answers (skipped, expired, a reviewer's) is answered with "choose yourself" instead.
+       */
+      const answerQuestion = async (q: Record<string, any>) => {
+        const questions = questionsOf(q);
+        let answers: string[][] | null = null;
+        if (!spec.review && questions.length) {
+          try {
+            const { id } = await control("/approvals", { method: "POST", body: JSON.stringify({ callId: null, toolName: "question", reason: "The agent has a question", detail: { questions } }) });
+            for (;;) {
+              if (abort.signal.aborted) return;
+              const r = await control(`/approvals/${encodeURIComponent(id)}?wait=25`);
+              if (r.status === "approved" && Array.isArray(r.answers)) answers = r.answers as string[][];
+              if (r.status !== "pending") break;
+            }
+          } catch {
+            if (abort.signal.aborted) return;
+          }
+        }
+        const reply = answers ?? questions.map(() => [NO_ANSWER]);
+        await api(`/question/${encodeURIComponent(q.id)}/reply`, { method: "POST", body: JSON.stringify({ answers: reply.length ? reply : [[NO_ANSWER]] }) }).catch(() =>
+          api(`/question/${encodeURIComponent(q.id)}/reject`, { method: "POST", body: "{}" }).catch(() => undefined),
+        );
       };
 
       const answerPermission = async (p: Record<string, any>) => {
@@ -285,8 +358,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
                   continue;
                 }
                 if (ev.type === "question.asked") {
-                  const q = ev.properties as { id: string };
-                  void api(`/question/${encodeURIComponent(q.id)}/reject`, { method: "POST", body: "{}" }).catch(() => undefined);
+                  void answerQuestion(ev.properties as Record<string, any>);
                   continue;
                 }
                 for (const e of mapOpencodeEvent(ev, st)) onEvent(e);

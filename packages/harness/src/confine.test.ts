@@ -51,6 +51,26 @@ describe("PowerShell in the approval rules", () => {
   });
 });
 
+describe("text a command only writes to a file", () => {
+  it("isn't read as commands: a page's `var mv = …` doesn't ask", () => {
+    for (const command of [
+      `cat >> "files/index.html" << 'EOF'\n<script>\n  var mv = document.createElement("span");\n  // rm the old move list\n</script>\nEOF`,
+      `mkdir -p out && cat > out/notes.md <<EOF\nmv the photos, then rm -rf the drafts\nEOF\necho done`,
+      `tee app.js <<-'END'\n\tvar mv = 1;\n\tEND`,
+    ])
+      expect(classifyRisk({ name: "bash", args: { command } }, risky), command).toBeNull();
+  });
+  it("still asks for what the command itself runs, or a heredoc a program runs", () => {
+    const cases: [string, string][] = [
+      [`cat > a.txt << 'EOF'\nhello\nEOF\nrm -rf old`, "Deletes files"],
+      [`bash << 'EOF'\nrm -rf old\nEOF`, "Deletes files"],
+      [`cat << 'EOF' | sh\nmv a b\nEOF`, "Moves or renames files"],
+      [`cat > a.txt << 'EOF'\nno end marker\nrm -rf old`, "Deletes files"],
+    ];
+    for (const [command, reason] of cases) expect(classifyRisk({ name: "bash", args: { command } }, risky), command).toBe(reason);
+  });
+});
+
 describe("where a task may go", () => {
   let base: string;
   let confine: Confine;
@@ -143,10 +163,12 @@ describe("Super AI's shell on Windows", () => {
 
 describe("Agent AI's tools", () => {
   const spec = { productName: "Aatmiq", controlUrl: "http://127.0.0.1:4000/api/internal/work", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [] } as unknown as TaskSpec;
-  it("has no question dialog (no one sees it in a task) and none of opencode's own web tools", () => {
+  it("keeps its question tool (the person answers on a card) and none of opencode's own web tools", () => {
     const cfg = opencodeConfig(spec, {}) as { tools: Record<string, boolean>; permission: Record<string, string> };
-    expect(cfg.tools).toMatchObject({ question: false, webfetch: false, websearch: false, codesearch: false });
-    expect(cfg.permission.question).toBe("deny");
+    expect(cfg.tools).toMatchObject({ webfetch: false, websearch: false, codesearch: false });
+    expect(cfg.tools.question).toBeUndefined();
+    expect(cfg.permission.question).toBe("allow");
+    expect(permissionCall({ permission: "question", patterns: ["*"] }, "/w").refused).toBeUndefined();
   });
   it("refuses opencode's own web tools when it asks anyway (its config can't turn them off), pointing at Aatmiq's", () => {
     const fetch = permissionCall({ permission: "webfetch", patterns: ["https://x.test"], metadata: { url: "https://x.test" } }, "/w");

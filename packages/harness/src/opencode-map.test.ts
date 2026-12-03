@@ -1,6 +1,6 @@
 /** Agent AI (opencode) events as Aatmiq's (src/opencode/map.ts). */
 import { describe, expect, it } from "vitest";
-import { mapOpencodeEvent, newOpencodeState, permissionCall, toolName } from "./opencode/map";
+import { mapOpencodeEvent, newOpencodeState, permissionCall, questionsOf, toolName } from "./opencode/map";
 
 const part = (p: Record<string, unknown>) => ({ type: "message.part.updated", properties: { sessionID: "ses_1", part: { sessionID: "ses_1", messageID: "msg_1", ...p } } });
 
@@ -86,5 +86,24 @@ describe("Agent AI permission requests", () => {
     expect(permissionCall({ permission: "external_directory", patterns: ["/etc/*"] }, "/w").outside).toBe(true);
     expect(permissionCall({ permission: "notes_create_note", metadata: {} }, "/w", ["notes"]).name).toBe("mcp__notes__create_note");
     expect(permissionCall({ permission: "doom_loop", metadata: { tool: "bash" } }, "/w").loop).toBe(true);
+  });
+});
+
+describe("opencode's question tool", () => {
+  it("keeps the questions and options the card shows", () => {
+    const qs = questionsOf({
+      id: "q1",
+      questions: [
+        { header: "3rd mode", question: "What should the third mode be?", options: [{ label: "AI vs AI demo", description: "the computer plays itself" }, { label: "" }, { label: "2 modes + 3 difficulties" }] },
+        { question: "  " },
+      ],
+    });
+    expect(qs).toEqual([
+      { question: "What should the third mode be?", header: "3rd mode", multiple: false, options: [{ label: "AI vs AI demo", description: "the computer plays itself" }, { label: "2 modes + 3 difficulties" }] },
+    ]);
+  });
+  it("is empty when there's no question", () => {
+    expect(questionsOf({ id: "q2", questions: [] })).toEqual([]);
+    expect(questionsOf({ id: "q3" })).toEqual([]);
   });
 });

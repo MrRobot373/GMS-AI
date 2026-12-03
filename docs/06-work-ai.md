@@ -284,8 +284,9 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
     what the code defines, the files and any notes, with no history of earlier sessions, so no
     session holds more than its stage (and 32K windows stay under their threshold). After a stage the
     checks code decides run on what's built so far (a fail goes back to the builder, up to 2
-    times); then the stage is recorded, snapshotted as a git commit in the task folder (a restore
-    point; not restored automatically), and the next stage starts. The full review follows the last.
+    times); then the stage is recorded, snapshotted as a git commit in the task's own history,
+    `.task/history.git` (a restore point; not restored automatically; a repository the folder is in
+    or holds is never touched), and the next stage starts. The full review follows the last.
     Where the build stands (`.task/state.json`) survives a restart.
 - **The context window.** Every budget is a share of the model's own context length (Admin →
   Models; `contextBudget` in packages/harness/src/dsh/patch.ts), so big jobs work on small windows:

@@ -128,4 +128,17 @@ d("an approval asked again for the same action", () => {
     const refusedAgain = await runner().requestApproval(taskId, { ...install, detail: { command: "pip install requests" } });
     expect(refusedAgain.status).toBe("pending");
   });
+
+  it("the agent's question waits for the person's answer, which is kept for the agent; never answered for them", async () => {
+    const ask = { callId: null, toolName: "question", reason: "The agent has a question", detail: { questions: [{ question: "What should the third mode be?", multiple: false, options: [{ label: "AI vs AI demo" }] }] } };
+    const q = await runner().requestApproval(taskId, ask);
+    expect(q.status).toBe("pending");
+    expect((await call("POST", `/api/work/approvals/${q.id}`, { decision: "approve" })).status).toBe(400);
+    expect((await call("POST", `/api/work/approvals/${q.id}`, { decision: "approve", answers: [["AI vs AI demo", "with a speed slider"]] })).status).toBe(200);
+    const row = (await db.select().from(workApproval).where(eq(workApproval.id, q.id)))[0]!;
+    expect(row.status).toBe("approved");
+    expect(row.detail).toMatchObject({ questions: ask.detail.questions, answers: [["AI vs AI demo", "with a speed slider"]] });
+    // The same question again is asked again: an answer isn't an approval to repeat.
+    expect((await runner().requestApproval(taskId, ask)).status).toBe("pending");
+  });
 });

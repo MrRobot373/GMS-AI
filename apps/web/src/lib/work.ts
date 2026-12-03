@@ -137,7 +137,13 @@ export interface Schedule {
   projectName: string | null;
 }
 
-export const ACTIVE: TaskStatus[] = ["queued", "running", "needs_approval"];
+/**
+ * Super AI is dropped for now (November 2026): no sidebar entry, page or admin switch. Its code and old tasks stay;
+ * set this to false (and SUPER_AI_OFFERED in the API's routes/work.ts to true) to bring it back.
+ */
+export const SUPER_AI_HIDDEN = true;
+
+export const ACTIVE: TaskStatus[] =["queued", "running", "needs_approval"];
 
 export function useWorkTasks(workspaceId: string, engine: "dsh" | "claude" | "opencode" | "computer" = "dsh") {
   return useQuery({
@@ -183,6 +189,8 @@ export function describeCall(name: string, args: any): { verb: string; target?: 
   const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
   if (mcp) return { verb: msg("Used {tool}"), params: { tool: mcp[1]! }, target: mcp[2]!.replaceAll("_", " ") };
   switch (name) {
+    case "question":
+      return { verb: msg("Asked"), target: String((Array.isArray(a.questions) ? a.questions[0]?.question : "") ?? "") };
     case "bash":
     case "pwsh":
       return { verb: msg("Ran"), target: String(a.command ?? "").split("\n")[0] };
