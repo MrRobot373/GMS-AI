@@ -250,7 +250,10 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
   const l = lesson.data;
   const asked = useRef<string>("");
   useEffect(() => setVersion(null), [ordinal]);
-  useEffect(() => document.getElementById("lesson-scroll")?.scrollTo({ top: 0 }), [ordinal]);
+  // Braces: newer browsers' scrollTo returns a promise, which React would take for a clean-up function.
+  useEffect(() => {
+    document.getElementById("lesson-scroll")?.scrollTo({ top: 0 });
+  }, [ordinal]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["lesson", courseId, ordinal] });

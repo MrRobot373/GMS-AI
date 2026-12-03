@@ -34,9 +34,12 @@ without proxy settings.
 
 ## Questions and tool names
 
-opencode's `question` tool opens a dialog no one sees in a task, and it was answered "dismissed": the agent then guessed
-or stopped. It's turned off; the agent asks in its reply and the person's answer is the next message, as in the other
-engines. Aatmiq's tools reach opencode as `aatmiq_web_search`, `aatmiq_browser_open`…; the brief uses those names, since
+When the agent asks with opencode's `question` tool, the task waits (like an approval, with the same notification) and
+shows a card: the question, its options to pick (several when it allows), and a box for the person's own words. The
+answer goes back to the agent as the tool's result. "Let the agent decide", an expired question or a reviewer's task
+answers "choose what fits best and say what you chose", since a dismissed question ends opencode's turn with no reply.
+The tool can't be switched off anyway: `tools: { question: false }` is ignored in opencode 1.19, and its command-line
+client, which `opencode serve` runs as, always has it. Aatmiq's tools reach opencode as `aatmiq_web_search`, `aatmiq_browser_open`…; the brief uses those names, since
 a model told `web_search` starts a call no tool matches and a model server that holds tool calls to a grammar fails the
 request ("Unexpected empty grammar stack after accepting piece: web").
 

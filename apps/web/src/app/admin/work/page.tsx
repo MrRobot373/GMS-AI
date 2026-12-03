@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/spinner";
 import { StatTile } from "@/components/admin/charts";
 import { get, post, put } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { SUPER_AI_HIDDEN } from "@/lib/work";
 
 import { msg, useT } from "@/i18n";
 interface WorkSettings {
@@ -144,6 +145,7 @@ export default function AdminWorkPage() {
         </Card>
       </Section>
 
+      {!SUPER_AI_HIDDEN && (
       <Section title={t("Super AI")} description={t("A second engine for tasks: the Claude Code agent loop, running on the same models, so you can compare it with Work AI. It has its own tab, and tasks on it are plain: none of Work AI's checklist, reviewer or extra checks.")}>
         <Card className="divide-y divide-border">
           <div className="flex items-start gap-4 p-5">
@@ -159,6 +161,7 @@ export default function AdminWorkPage() {
           </div>
         </Card>
       </Section>
+      )}
 
       <Section title={t("Agent AI")} description={t("A third engine for tasks: opencode, an open-source agent (MIT), running on the same models. Fast and light on tokens; like Super AI, its tasks are plain, without Work AI's checklist or reviewer.")}>
         <Card className="divide-y divide-border">

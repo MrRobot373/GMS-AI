@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { gitSnapshot, loadProgress, loadState, progressEntry, progressTail, saveState, stagePrompt } from "./services/work-stages";
+import { gitSnapshot, SNAPSHOT_GIT_DIR, loadProgress, loadState, progressEntry, progressTail, saveState, stagePrompt } from "./services/work-stages";
 import { buildAcceptance, MILESTONE_MIN_ITEMS } from "./services/work-spec";
 
 const big = () =>
@@ -87,11 +87,32 @@ describe("snapshots", () => {
     await saveState(dir, { milestone: 1, reviewRound: 0 });
     let chowned = "";
     expect(await gitSnapshot(dir, "Stage 1 of 3: Data", async (p) => void (chowned = p))).toBe(true);
-    expect(chowned).toBe(join(dir, ".git"));
+    expect(chowned).toBe(join(dir, SNAPSHOT_GIT_DIR));
     await writeFile(join(dir, "src/b.js"), "const b = 2;\n");
     expect(await gitSnapshot(dir, "Stage 2 of 3: Physics")).toBe(true);
-    const git = (...args: string[]) => execFileSync("git", ["-c", "safe.directory=*", ...args], { cwd: dir, encoding: "utf8" }).trim();
+    const git = (...args: string[]) => execFileSync("git", ["-c", "safe.directory=*", `--git-dir=${join(dir, SNAPSHOT_GIT_DIR)}`, `--work-tree=${dir}`, ...args], { cwd: dir, encoding: "utf8" }).trim();
     expect(git("log", "--format=%s").split("\n")).toEqual(["Stage 2 of 3: Physics", "Stage 1 of 3: Data"]);
     expect(git("ls-files").split("\n").sort()).toEqual(["src/a.js", "src/b.js"]);
+  });
+
+  it("never commits to a repository the folder sits in (a person's project, or the server's own code)", async () => {
+    const outer = await mkdtemp(join(tmpdir(), "outer-"));
+    const g = (cwd: string, ...args: string[]) => execFileSync("git", ["-c", "safe.directory=*", "-c", "user.name=T", "-c", "user.email=t@t", ...args], { cwd, encoding: "utf8" }).trim();
+    g(outer, "init", "-q");
+    await writeFile(join(outer, "README.md"), "outer\n");
+    g(outer, "add", "-A");
+    g(outer, "commit", "-q", "-m", "outer start");
+    await writeFile(join(outer, "untracked-secret.txt"), "not for commits\n");
+    const dir = join(outer, "data", "work", "t1", "files");
+    await mkdir(join(dir, "src"), { recursive: true });
+    await writeFile(join(dir, "src/a.js"), "const a = 1;\n");
+    expect(await gitSnapshot(dir, "Stage 1 of 2: Data")).toBe(true);
+    expect(g(outer, "log", "--format=%s")).toBe("outer start");
+    expect(g(outer, "status", "--porcelain")).toContain("?? untracked-secret.txt");
+    // A person's own repository in the folder is left alone too.
+    g(dir, "init", "-q");
+    g(dir, "commit", "-q", "--allow-empty", "-m", "theirs");
+    expect(await gitSnapshot(dir, "Stage 2 of 2: Physics")).toBe(true);
+    expect(g(dir, "log", "--format=%s")).toBe("theirs");
   });
 });

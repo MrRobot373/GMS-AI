@@ -6,8 +6,9 @@
  * after the last.
  */
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { checklistText, CHECKLIST_RULES, ACCEPTANCE_FILE, type Acceptance } from "./work-spec";
 
@@ -95,24 +96,30 @@ export function stagePrompt(o: {
   ].join("\n");
 }
 
+/** Where the stage snapshots are kept: a history of the task's own, never the folder's or an enclosing repository. */
+export const SNAPSHOT_GIT_DIR = ".task/history.git";
+
 /**
  * A snapshot commit of the work in the task's folder (a restore point for a bad later stage).
- * Best effort: without git, or on a folder it can't use, nothing happens. The agent's own files stay
- * its own: `.git` is handed over to the task's user.
+ * Best effort: without git, or on a folder it can't use, nothing happens. The history is private to the task
+ * (`.task/history.git`): a folder inside a git repository (a person's project, or this server's own code in
+ * development) once had its stages committed to that repository's branch, with every untracked file in it.
  */
 export async function gitSnapshot(workdir: string, message: string, chown?: (path: string) => Promise<void>): Promise<boolean> {
-  const git = (...args: string[]) => run("git", ["-c", "safe.directory=*", "-c", "user.name=Aatmiq", "-c", "user.email=work@localhost", "-c", "core.autocrlf=false", ...args], { cwd: workdir, timeout: 30_000 });
+  const gitDir = join(workdir, SNAPSHOT_GIT_DIR);
+  const git = (...args: string[]) =>
+    run("git", ["-c", "safe.directory=*", "-c", "user.name=Aatmiq", "-c", "user.email=work@localhost", "-c", "core.autocrlf=false", `--git-dir=${gitDir}`, `--work-tree=${workdir}`, ...args], { cwd: workdir, timeout: 30_000 });
   try {
-    await git("rev-parse", "--is-inside-work-tree").catch(async () => {
-      await git("init", "-q");
-    });
-    // The task's own bookkeeping isn't part of the product.
-    await mkdir(join(workdir, ".git", "info"), { recursive: true });
-    const exclude = await readFile(join(workdir, ".git", "info", "exclude"), "utf8").catch(() => "");
-    if (!exclude.includes("/.task/")) await writeFile(join(workdir, ".git", "info", "exclude"), `${exclude}${exclude && !exclude.endsWith("\n") ? "\n" : ""}/.task/\n/downloads/\n/screenshots/\n`);
+    if (!existsSync(join(gitDir, "HEAD"))) {
+      await mkdir(dirname(gitDir), { recursive: true });
+      await run("git", ["init", "-q", "--bare", gitDir], { cwd: workdir, timeout: 30_000 });
+    }
+    // The task's own bookkeeping, and what a build installs, isn't part of the product.
+    await mkdir(join(gitDir, "info"), { recursive: true });
+    await writeFile(join(gitDir, "info", "exclude"), "/.task/\n/downloads/\n/screenshots/\nnode_modules/\n");
     await git("add", "-A");
     await git("commit", "-q", "--allow-empty", "-m", message);
-    await chown?.(join(workdir, ".git"));
+    await chown?.(gitDir);
     return true;
   } catch {
     return false;

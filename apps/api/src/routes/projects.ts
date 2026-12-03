@@ -103,6 +103,9 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext) {
         chatCount: sql<number>`(select count(*) from chat c where c.project_id = "project"."id" and c.user_id = ${u.id} and c.archived_at is null and not c.temporary)::int`,
         sourceCount: sql<number>`(select count(*) from project_source s where s.project_id = "project"."id")::int`,
         memberCount: sql<number>`(select count(*) from project_member m where m.project_id = "project"."id")::int`,
+        // Whether its material (sources, Knowledge) is open to this person: an admin lists every project but reads only
+        // those they're in (getProjectAccess).
+        member: sql<boolean>`(${projectVisibleTo(u.id, false, guest)})`,
       })
       .from(project)
       .where(and(eq(project.workspaceId, req.query.workspaceId), projectVisibleTo(u.id, admin, guest)))

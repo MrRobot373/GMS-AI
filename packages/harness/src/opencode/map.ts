@@ -172,8 +172,37 @@ const REPLACED: Record<string, string> = {
   webfetch: "Use aatmiq_web_fetch to read a web page.",
   websearch: "Use aatmiq_web_search to search the web.",
   codesearch: "Use aatmiq_web_search to search the web.",
-  question: "Ask in your reply; the person answers in the next message.",
 };
+
+/** One question the agent asks the person (opencode's question tool), as the task's question card shows it. */
+export interface AgentQuestion {
+  question: string;
+  header?: string;
+  multiple: boolean;
+  options: { label: string; description?: string }[];
+}
+
+/** The answer sent back when no one answers a question, so the agent goes on instead of stopping. */
+export const NO_ANSWER = "No answer from the person: choose what fits best, and say in your reply what you chose.";
+
+const clip = (s: unknown, n: number) => String(s ?? "").trim().slice(0, n);
+
+/** The questions in opencode's `question.asked` event, kept to what the card shows (at most 10, 20 options each). */
+export function questionsOf(p: Record<string, any>): AgentQuestion[] {
+  const qs = (Array.isArray(p.questions) ? p.questions : []) as Record<string, any>[];
+  return qs
+    .filter((q) => clip(q.question, 1000))
+    .slice(0, 10)
+    .map((q) => ({
+      question: clip(q.question, 1000),
+      ...(clip(q.header, 60) ? { header: clip(q.header, 60) } : {}),
+      multiple: q.multiple === true,
+      options: ((Array.isArray(q.options) ? q.options : []) as Record<string, any>[])
+        .filter((o) => clip(o.label, 200))
+        .slice(0, 20)
+        .map((o) => ({ label: clip(o.label, 200), ...(clip(o.description, 500) ? { description: clip(o.description, 500) } : {}) })),
+    }));
+}
 
 /** What an opencode permission request is, in Work AI's terms (for the approval rules). `refused`: never allowed, and why. */
 export function permissionCall(p: Record<string, any>, workdir: string, connectors: string[] = []): { name: string; args: Record<string, unknown>; outside: boolean; loop: boolean; refused?: string } {

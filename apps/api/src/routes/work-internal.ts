@@ -16,7 +16,7 @@
  */
 import { fileProblem } from "../services/file-check";
 import { contextRequest } from "../services/model-context";
-import { and, document, eq, sql, usageEvent, user, workspaceMember, workTask } from "@aatmiq/db";
+import { and, document, eq, sql, usageEvent, user, workApproval, workspaceMember, workTask } from "@aatmiq/db";
 import { estimateUsage, fetchWithKeys, openAiBase, thinkingParams } from "@aatmiq/model-gateway";
 import { estimateTokens, isOrgAdmin } from "@aatmiq/shared";
 import { readFile, stat } from "node:fs/promises";
@@ -412,7 +412,11 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
     const wait = Math.max(0, Math.min(25, Number(req.query.wait ?? 0) || 0));
     const status = await work.waitForApproval(t.taskId, req.params.id, wait);
     if (!status) return reply.status(404).send({ error: "Approval not found" });
-    return { status };
+    if (status !== "approved") return { status };
+    // A question's answers go back with it.
+    const [a] = await db.select({ detail: workApproval.detail }).from(workApproval).where(eq(workApproval.id, req.params.id));
+    const answers = (a?.detail as { answers?: unknown } | null)?.answers;
+    return Array.isArray(answers) ? { status, answers } : { status };
   });
 
   const searchSchema = z.object({ query: z.string().trim().min(1).max(500), maxResults: z.number().int().min(1).max(20).default(8) });

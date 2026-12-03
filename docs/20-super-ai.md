@@ -1,5 +1,9 @@
 # Super AI: the Claude Code engine, beside Work AI
 
+> **Dropped for now (November 2026).** Super AI isn't offered: no sidebar entry, page or admin switch, and the API
+> refuses new Super AI tasks. Its code and old tasks stay. To bring it back, set `SUPER_AI_OFFERED` in
+> `apps/api/src/routes/work.ts` to `true` and `SUPER_AI_HIDDEN` in `apps/web/src/lib/work.ts` to `false`.
+
 Super AI runs a Work AI task on **Claude Code's agent loop** (Anthropic's Agent SDK) instead of the
 DeepSeek Harness (DSH). It is a second engine behind the same product surface, built **plain** so the two
 can be tested against each other and the better one chosen. Work AI is untouched.

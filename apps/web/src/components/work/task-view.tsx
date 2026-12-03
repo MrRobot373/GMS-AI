@@ -18,6 +18,7 @@ import {
   Layers,
   ListChecks,
   Loader2,
+  MessageCircleQuestion,
   MoreHorizontal,
   PanelRight,
   Pencil,
@@ -70,6 +71,8 @@ interface Step {
   result?: { text: string; isError: boolean; exitCode?: number; notRun?: string };
   approval?: Approval;
 }
+/** A person's decision on an approval; for the agent's question, their answers (one list per question). */
+type OnDecide = (id: string, d: "approve" | "reject", answers?: string[][]) => void;
 interface Approval {
   id: string;
   toolName: string;
@@ -128,6 +131,7 @@ function buildTimeline(events: WorkEvent[]) {
         const existing = approvals.get(d.id);
         if (existing) {
           existing.status = d.status;
+          if (d.detail) existing.detail = d.detail;
           break;
         }
         const a: Approval = { id: d.id, toolName: d.toolName, reason: d.reason, detail: d.detail, status: d.status };
@@ -335,7 +339,7 @@ export function TaskView({ taskId }: { taskId: string }) {
     onError: (e: Error) => toast.error(e.message),
   });
   const decide = useMutation({
-    mutationFn: ({ id, decision }: { id: string; decision: "approve" | "reject" }) => post(`/api/work/approvals/${id}`, { decision }),
+    mutationFn: ({ id, decision, answers }: { id: string; decision: "approve" | "reject"; answers?: string[][] }) => post(`/api/work/approvals/${id}`, { decision, answers }),
     onError: (e: Error) => toast.error(e.message),
     onSettled: () => qc.invalidateQueries({ queryKey: ["work-approvals", workspaceId] }),
   });
@@ -520,7 +524,7 @@ export function TaskView({ taskId }: { taskId: string }) {
                       key={it.key}
                       item={it}
                       active={active}
-                      onDecide={(id, decision) => decide.mutate({ id, decision })}
+                      onDecide={(id, decision, answers) => decide.mutate({ id, decision, answers })}
                       deciding={decide.isPending ? decide.variables?.id : undefined}
                       onSaveAnswer={proj?.canEdit && !active && it.key === lastAnswerKey ? (text) => saveAnswer.mutate(text) : undefined}
                     />
@@ -695,7 +699,7 @@ function TimelineItem({
 }: {
   item: Item;
   active: boolean;
-  onDecide: (id: string, d: "approve" | "reject") => void;
+  onDecide: OnDecide;
   deciding?: string;
   onSaveAnswer?: (text: string) => void;
 }) {
@@ -732,7 +736,13 @@ function TimelineItem({
         </div>
       );
     case "approval":
-      return <ApprovalCard approval={item.approval} onDecide={onDecide} deciding={deciding} />;
+      return item.approval.toolName === "question" ? (
+        <QuestionCard approval={item.approval} onDecide={onDecide} deciding={deciding} />
+      ) : item.approval.status === "pending" ? (
+        <ApprovalCard approval={item.approval} onDecide={onDecide} deciding={deciding} />
+      ) : (
+        <ApprovalNote approval={item.approval} />
+      );
     case "error":
       return (
         <div className="mb-5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-[13px] text-danger" data-testid="task-error">
@@ -852,7 +862,7 @@ function VerificationBanner({ v }: { v: WorkVerification }) {
   );
 }
 
-function StepRow({ step, active, onDecide, deciding }: { step: Step; active: boolean; onDecide: (id: string, d: "approve" | "reject") => void; deciding?: string }) {
+function StepRow({ step, active, onDecide, deciding }: { step: Step; active: boolean; onDecide: OnDecide; deciding?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const Icon = toolIcon(step.name);
@@ -915,7 +925,7 @@ function Pre({ label, children, danger }: { label: string; children: ReactNode; 
   );
 }
 
-function ApprovalCard({ approval: a, onDecide, deciding }: { approval: Approval; onDecide: (id: string, d: "approve" | "reject") => void; deciding?: string }) {
+function ApprovalCard({ approval: a, onDecide, deciding }: { approval: Approval; onDecide: OnDecide; deciding?: string }) {
   const t = useT();
   const readOnlyOwner = useContext(ReadOnly);
   const { verb, params, target } = describeCall(a.toolName, a.detail);
@@ -947,6 +957,99 @@ function ApprovalCard({ approval: a, onDecide, deciding }: { approval: Approval;
           </Button>
           <Button variant="outline" size="sm" disabled={deciding === a.id} onClick={() => onDecide(a.id, "reject")} data-testid="reject">
             {t("Reject")}
+          </Button>
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+interface AgentQuestion {
+  question: string;
+  header?: string;
+  multiple?: boolean;
+  options?: { label: string; description?: string }[];
+}
+
+/**
+ * The agent's question (Agent AI's question tool): its options to pick, or the person's own words. The answer goes
+ * straight back to the agent; "Let the agent decide" has it choose for itself and say what it chose.
+ */
+function QuestionCard({ approval: a, onDecide, deciding }: { approval: Approval; onDecide: OnDecide; deciding?: string }) {
+  const t = useT();
+  const readOnlyOwner = useContext(ReadOnly);
+  const questions = (Array.isArray(a.detail?.questions) ? a.detail!.questions : []) as AgentQuestion[];
+  const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []));
+  const [own, setOwn] = useState<string[]>(() => questions.map(() => ""));
+  const answers = questions.map((_, i) => [...(picked[i] ?? []), ...(own[i]?.trim() ? [own[i]!.trim()] : [])]);
+  const ready = questions.length > 0 && answers.every((x) => x.length > 0);
+  const given = Array.isArray(a.detail?.answers) ? (a.detail!.answers as string[][]) : null;
+  const pending = a.status === "pending";
+  const pick = (i: number, label: string, multiple?: boolean) =>
+    setPicked((p) => p.map((x, j) => (j !== i ? x : multiple ? (x.includes(label) ? x.filter((l) => l !== label) : [...x, label]) : x[0] === label ? [] : [label])));
+  return (
+    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className={cn("my-2 ml-6 rounded-xl border bg-surface p-4", pending ? "border-accent/50" : "border-border")} data-testid="question-card">
+      <div className="flex items-center gap-2 text-[13px] text-fg">
+        <MessageCircleQuestion className="size-4 text-accent" />
+        {pending ? (readOnlyOwner ? t("Waiting for {owner}'s answer", { owner: readOnlyOwner }) : t("The agent has a question")) : t("The agent asked")}
+      </div>
+      <div className="mt-2 space-y-4">
+        {questions.map((q, i) => (
+          <div key={i}>
+            <p className="text-[14px] text-fg">{q.question}</p>
+            {pending && !readOnlyOwner ? (
+              <>
+                {(q.options?.length ?? 0) > 0 && (
+                  <div className="mt-2 grid gap-1.5" role={q.multiple ? "group" : "radiogroup"}>
+                    {q.options!.map((o) => {
+                      const on = picked[i]?.includes(o.label);
+                      return (
+                        <button
+                          key={o.label}
+                          type="button"
+                          role={q.multiple ? "checkbox" : "radio"}
+                          aria-checked={on}
+                          onClick={() => pick(i, o.label, q.multiple)}
+                          className={cn("rounded-lg border px-3 py-2 text-left transition-colors", on ? "border-accent bg-accent/10" : "border-border hover:bg-surface-2")}
+                          data-testid="question-option"
+                        >
+                          <span className="flex items-center gap-2 text-[13px] text-fg">
+                            {on ? <CircleCheck className="size-3.5 shrink-0 text-accent" /> : <Circle className="size-3.5 shrink-0 text-fg-subtle" />}
+                            {o.label}
+                          </span>
+                          {o.description && <span className="mt-0.5 block pl-5.5 text-[12px] text-fg-muted">{o.description}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <Input
+                  className="mt-2"
+                  value={own[i] ?? ""}
+                  onChange={(e) => setOwn((p) => p.map((x, j) => (j === i ? e.target.value : x)))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && ready) onDecide(a.id, "approve", answers);
+                  }}
+                  placeholder={(q.options?.length ?? 0) > 0 ? t("Or write your own answer") : t("Your answer")}
+                  maxLength={2000}
+                  data-testid="question-own"
+                />
+              </>
+            ) : (
+              <p className="mt-1 text-[13px] text-fg-muted" data-testid="question-answer">
+                {given?.[i]?.length ? given[i]!.join(", ") : a.status === "pending" ? "" : t("Not answered: the agent chose for itself.")}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+      {pending && !readOnlyOwner && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="primary" size="sm" disabled={!ready} loading={deciding === a.id} onClick={() => onDecide(a.id, "approve", answers)} data-testid="question-send">
+            {t("Send answer")}
+          </Button>
+          <Button variant="outline" size="sm" disabled={deciding === a.id} onClick={() => onDecide(a.id, "reject")} data-testid="question-skip">
+            {t("Let the agent decide")}
           </Button>
         </div>
       )}

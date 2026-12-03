@@ -138,6 +138,8 @@ export interface ProjectSummary {
   chatCount: number;
   sourceCount: number;
   memberCount: number;
+  /** Its material (sources, Knowledge) is open to this person; an admin also sees projects they aren't in. */
+  member?: boolean;
 }
 
 export interface ProjectSource {

@@ -48,7 +48,7 @@ import { NotificationsButton } from "./notifications";
 import { SearchPalette } from "./search-palette";
 import { useCanUseModule, useSession } from "./session";
 import { StatusIcon } from "@/components/work/parts";
-import { usePendingApprovals, useWorkInfo, useWorkTasks } from "@/lib/work";
+import { SUPER_AI_HIDDEN, usePendingApprovals, useWorkInfo, useWorkTasks } from "@/lib/work";
 import { useCodeWorkspaces } from "@/lib/code";
 import { chatTitle } from "@/lib/format";
 import { WorkspaceIcon, workspaceIconTone } from "@/lib/workspace-icons";
@@ -211,7 +211,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   // Work AI and Super AI are two separate things, each with its own page and task list (Super AI only when an admin has
   // turned it on); a task page shows the list of the engine the task belongs to.
   const workInfo = useWorkInfo(can("work") ? workspaceId : "");
-  const hasSuper = !!workInfo.data?.superAi;
+  const hasSuper = !SUPER_AI_HIDDEN && !!workInfo.data?.superAi;
   const dshTasks = useWorkTasks(can("work") ? workspaceId : "");
   const superTasks = useWorkTasks(can("work") && hasSuper ? workspaceId : "", "claude");
   const inSuper = pathname.startsWith("/app/work/super") || (hasSuper && (superTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));

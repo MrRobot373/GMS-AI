@@ -135,7 +135,7 @@ export function buildPatch(spec: TaskSpec): string {
             ? "For an engineering or scientific number, use calculators_search and then calculators_run. Those results come from tested formulas. Do not replace them with your own arithmetic or a script, unless no calculator covers the question. If a calculator refuses the inputs, say why and do not invent a number."
             : "",
           process.platform === "win32"
-            ? "On Windows, run a program by a quoted path with the call operator, not in a pipeline: `& 'C:\\path\\to\\python.exe' script.py`. A pipeline (`| Out-String`, `2>&1 |`) makes PowerShell refuse a program whose path contains a space. If `python` or `cmd` is not found, use `$env:SystemRoot\\System32\\cmd.exe` and look for Python only under `$env:LOCALAPPDATA\\Programs\\Python`. Do not search the whole disk."
+            ? "On Windows, Python is on PATH: run it as `python script.py`, without a folder in front and without guessing where it is installed. Run a program not on PATH by a path you have seen exist, quoted, with the call operator and not in a pipeline (`& 'C:\\Program Files\\Tool\\tool.exe' arg`): a pipeline (`| Out-String`, `2>&1 |`) makes PowerShell refuse a program whose path contains a space. If `python` or `cmd` is not found, use `$env:SystemRoot\\System32\\cmd.exe` and look for Python only under `$env:LOCALAPPDATA\\Programs\\Python`. Do not search the whole disk."
             : "",
           ...contextRules(spec.model.contextWindow, !!spec.browser),
           "When you finish, close with a short summary: the key results, the files you made, and anything unresolved (pages you couldn't read, approximations you used, parts of the request you didn't do).",
