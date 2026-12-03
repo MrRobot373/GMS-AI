@@ -407,7 +407,7 @@ export const QUANTITIES: Quantity[] = [
     id: "charge",
     name: "Electric charge",
     base: "C",
-    units: [lin("C", "C", "coulomb", 1), lin("mAh", "mAh", "milliampere hour", 3.6), lin("Ah", "Ah", "ampere hour", 3600)],
+    units: [lin("C", "C", "coulomb", 1), lin("nC", "nC", "nanocoulomb", 1e-9), lin("uC", "µC", "microcoulomb", 1e-6), lin("mAh", "mAh", "milliampere hour", 3.6), lin("Ah", "Ah", "ampere hour", 3600)],
   },
   {
     id: "resistivity",

@@ -34,14 +34,36 @@ const confirm = {
  * @param {Function} defineTool DSH's defineTool
  * @param {(body: object, signal?: AbortSignal) => Promise<any>} browser posts an action to Aatmiq
  */
+/** Calls that only look at a page (not ones that use it). */
+const INSPECTING = new Set(["browser_eval", "browser_screenshot", "browser_resize", "browser_read"]);
+export const LOOK_BUDGET = 8;
+export const lookNote = (n) =>
+  `(You have inspected pages ${n} times in this task. If what was asked works, stop checking now and finish with your summary; only look again to confirm a fix for something that was wrong.)`;
+
 export function browserTools(defineTool, browser) {
   const text = {
     schema: { type: "object", additionalProperties: false, properties: { text: { type: "string", required: true } } },
     render: (_args, value) => [{ type: "text", text: value.text }],
   };
   const view = async (body, signal) => ({ text: formatView(await browser(body, signal)) });
+  // Models keep inspecting a page that already works (sixteen scripted probes of one animation) until the task runs out
+  // of time. Past a handful of looks, each one carries a reminder; clicks and key presses don't count (playing a game).
+  let looks = 0;
   const tool = (name, description, parameters, run) =>
-    defineTool({ name, description, parameters, output: text, timeoutMs: 90_000, execute: (args, exec) => run(args ?? {}, exec.signal) });
+    defineTool({
+      name,
+      description,
+      parameters,
+      output: text,
+      timeoutMs: 90_000,
+      execute: async (args, exec) => {
+        const out = await run(args ?? {}, exec.signal);
+        if (!INSPECTING.has(name) || ++looks <= LOOK_BUDGET || typeof out?.text !== "string") return out;
+        return { ...out, text: `${out.text}
+
+${lookNote(looks)}` };
+      },
+    });
 
   return [
     tool(

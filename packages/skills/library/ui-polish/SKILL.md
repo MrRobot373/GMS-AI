@@ -10,7 +10,8 @@ Built with the method of **unslop** by Damir Sokolovsky (CC BY 4.0, see `NOTICE.
 
 AI-made interfaces fail in the same ways. Every surface glows, every label has an emoji, spacing is whatever the model typed that
 day, and the copy shouts. This skill fixes the craft and keeps the product: features, content and section order stay.
-It also works as the design pass for a page you are building from scratch: apply the passes before you call it done.
+It also works as the design pass for a page you are building from scratch: write it with the passes in mind from the
+start, then follow **Building from scratch** below instead of the full run.
 
 The difference between slop and craft is where the richness goes. Slop spreads color and effects over the chrome (backgrounds,
 buttons, borders, labels). Craft keeps the chrome quiet and puts the richness into one or two moments that belong to the product.
@@ -41,6 +42,18 @@ buttons, borders, labels). Craft keeps the chrome quiet and puts the richness in
 5. **Fix in nine passes, in this order**, finishing each across the whole screen before the next. Exact values are in `references/tokens.md`.
 6. **Check.** Render again, compare with the audit list, run the checklist below, and fix what is left. Look at the screen at most three times per run.
 7. **Report:** the direction, a few lines per pass on what changed, and any claim you removed because it can't be checked.
+
+## Building from scratch
+
+There is no "before" to audit, so the run is short:
+
+1. Write the direction in your notes (step 4) and write the page with the nine passes already applied.
+2. Open it and take one screenshot. Fix what is **wrong**: broken layout, unreadable text, a sign from `references/signs.md`,
+   anything the request asked for that is missing or doesn't work.
+3. If you changed something, take one more screenshot to confirm it. Then finish: two looks in all.
+
+Don't spend a look on a change of taste (a slightly different background, a renamed variable, a gradient you could also keep).
+A page that does what was asked and shows no sign from the list is done; say in the report what you would refine next instead.
 
 ## The nine passes
 

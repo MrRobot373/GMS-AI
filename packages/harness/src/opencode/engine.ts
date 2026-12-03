@@ -21,7 +21,7 @@ import { basename, delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { approvalDetail, briefFor } from "../claude/engine";
 import { harnessFile, resolveFromHarness } from "../files";
-import { checkPlace, classifyRisk } from "../policy";
+import { checkPlace, classifyRisk, withoutOwnDeletes } from "../policy";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
 import { linkSharedDeps } from "./deps";
 import { mapOpencodeEvent, newOpencodeState, NO_ANSWER, permissionCall, questionsOf, type OpencodeEvent } from "./map";
@@ -135,6 +135,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
   return {
     id: "opencode",
     async start(spec, onEvent) {
+      const started = Date.now();
       const bin = opts.bin ?? opencodeBin();
       if (!bin) throw new Error("Agent AI (opencode) isn't installed on this server.");
       await mkdir(spec.workdir, { recursive: true });
@@ -300,6 +301,11 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         // Aatmiq's own data is never reachable, whatever anyone approves; elsewhere outside the folder the person decides.
         const place = checkPlace({ name: call.name, args: call.args }, spec.confine);
         let reason = place && "ask" in place ? place.ask : call.outside ? "Works outside the task's folder" : call.loop ? "The agent is repeating the same step" : classifyRisk({ name: call.name, args: call.args }, policy);
+        // Deleting what this task itself made since it started needs no one; the rest of the command is judged as usual.
+        if (reason === "Deletes files" && !place && typeof call.args?.command === "string") {
+          const rest = withoutOwnDeletes(call.args.command, spec.confine, started);
+          if (rest !== null) reason = rest ? classifyRisk({ name: call.name, args: { ...call.args, command: rest } }, policy) : null;
+        }
         if (spec.review && reason) reason = null;
         let reply: "once" | "reject" = "once";
         let message: string | undefined;

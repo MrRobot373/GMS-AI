@@ -5,7 +5,7 @@
  * Modes: "never" (sandbox only), "risky" (default: destructive, privileged, network, outbound
  * messages and connector tools), "always" (every action that changes something).
  */
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 const RISKY_COMMANDS = [
@@ -146,6 +146,88 @@ export function classifyRisk(call, policy) {
       for (const [re, reason] of NETWORK_COMMANDS) if (re.test(cmd) && !(reason === "Uses the network" && loopbackOnly(cmd))) return reason;
   }
   return null;
+}
+
+/* ───────────── Deleting what the task made ───────────── */
+
+const DELETE_WORDS = new Set(["rm", "rmdir", "remove-item", "ri", "del", "erase", "rd"]);
+/** Switches of the delete commands that only say how (not what): anything else makes the command unknown. */
+const DELETE_SWITCHES = /^-(-?(r|f|rf|fr|v|d|recursive|force|verbose|dir)|recurse|force|confirm(:\$false)?|erroraction|ea|verbose|q|s)$/i;
+
+/** One shell command's parts, or null when a separator sits inside quotes (then it can't be split safely). */
+function segments(cmd) {
+  for (const m of cmd.matchAll(/"[^"]*"|'[^']*'/g)) if (/[;&|\n]/.test(m[0])) return null;
+  return cmd.split(/&&|\|\||[;&|\n]/).map((s) => s.trim()).filter(Boolean);
+}
+
+/** The paths one plain delete command names, or null when it isn't one or names them in a way that can't be checked. */
+function deleteTargets(seg) {
+  const words = [...seg.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+  if (!DELETE_WORDS.has(String(words[0]).toLowerCase())) return null;
+  const out = [];
+  for (let i = 1; i < words.length; i++) {
+    const w = words[i];
+    if (/^-(path|literalpath)$/i.test(w)) continue;
+    if (/^-(erroraction|ea)$/i.test(w)) {
+      i++;
+      continue;
+    }
+    if (w.startsWith("-")) {
+      if (!DELETE_SWITCHES.test(w)) return null;
+      continue;
+    }
+    // Wildcards, variables, home folders and redirections: what they name isn't known from the text.
+    if (/[*?[\]{}$`<>%]|^~/.test(w)) return null;
+    out.push(...w.split(",").map((s) => s.trim()).filter(Boolean));
+  }
+  return out.length ? out : null;
+}
+
+/** Whether a file, or every file and folder under a folder, was made at or after `since`. */
+function madeSince(path, since, budget = { n: 2000 }) {
+  let st;
+  try {
+    st = lstatSync(path);
+  } catch {
+    return true; // not there: deleting it deletes nothing
+  }
+  // No creation time on this file system: it can't be told apart from an older file.
+  if (!st.birthtimeMs || st.birthtimeMs < since) return false;
+  if (!st.isDirectory()) return true;
+  if (--budget.n < 0) return false;
+  try {
+    return readdirSync(path).every((f) => madeSince(join(path, f), since, budget));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A command whose deletes only remove files the task made itself, inside its own folder, since `since` (when the task
+ * started): returns the command without those deletes (to be checked for anything else), or null when a delete in it
+ * touches something older, something elsewhere, or something it names by a pattern. A task deleting a scratch file or a
+ * screenshot folder it wrote a minute ago doesn't need a person.
+ */
+export function withoutOwnDeletes(cmd, confine, since) {
+  if (!confine?.roots?.length || !Number.isFinite(since)) return null;
+  const parts = segments(withoutWrittenText(String(cmd)));
+  if (!parts) return null;
+  const roots = prepared(confine).own;
+  const rest = [];
+  let any = false;
+  for (const seg of parts) {
+    const targets = deleteTargets(seg);
+    if (!targets) {
+      rest.push(seg);
+      continue;
+    }
+    for (const t of targets) {
+      const where = placeOf(t, confine);
+      if (where.place !== "own" || roots.includes(where.path) || !madeSince(where.path, since)) return null;
+    }
+    any = true;
+  }
+  return any ? rest.join("; ") : null;
 }
 
 /* ───────────── Where a task may go ───────────── */

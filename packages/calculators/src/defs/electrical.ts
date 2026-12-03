@@ -619,6 +619,55 @@ export const ELECTRICAL: CalculatorDef[] = [
     ],
   }),
   def({
+    id: "buck-mosfet-loss",
+    name: "Buck MOSFET losses from gate charge",
+    category: "power-electronics",
+    description: "Conduction, switching and gate-drive loss of a buck converter's high-side MOSFET from datasheet R_DS(on) and gate charge: run it once per part to compare MOSFETs at a switching frequency.",
+    formula: ["D = V_out / V_in", "P_cond = D·I²·R_DS(on)", "P_sw = V_in·I·f_sw·Q_sw / I_g", "P_gate = Q_g·V_drv·f_sw", "P_total = P_cond + P_sw + P_gate"],
+    assumptions: [
+      "Ideal CCM buck, ripple current ignored",
+      "Switching time = Q_sw / I_g; Q_sw is Q_gs2 + Q_gd from the datasheet, and Q_g is used when it isn't given (an upper bound, but fair for comparing parts)",
+      "Gate drive 10 V and 1 A when not given",
+      "R_DS(on) at the junction temperature (often 1.5–2× the 25 °C value)",
+    ],
+    inputs: [
+      inp("Vin", "Input voltage", "voltage", "V", { ...pos }),
+      inp("Vout", "Output voltage", "voltage", "V", { ...pos }),
+      inp("I", "Output current", "current", "A", { ...pos }),
+      inp("fsw", "Switching frequency", "frequency", "kHz", { ...pos }),
+      inp("Rds", "R_DS(on)", "resistance", "mohm", { ...nonneg }),
+      inp("Qg", "Total gate charge Q_g", "charge", "nC", { ...pos }),
+      inp("Qsw", "Switching charge Q_gs2 + Q_gd", "charge", "nC", { optional: true, ...pos }),
+      inp("Vdrv", "Gate drive voltage", "voltage", "V", { optional: true, ...pos }),
+      inp("Ig", "Gate drive current", "current", "A", { optional: true, ...pos }),
+    ],
+    outputs: [
+      out("D", "Duty cycle", "ratio", "fraction"),
+      out("Pcond", "Conduction loss", "power", "W"),
+      out("Psw", "Switching loss", "power", "W"),
+      out("Pgate", "Gate-drive loss", "power", "W"),
+      out("Ptot", "Total", "power", "W"),
+    ],
+    compute: ({ Vin, Vout, I, fsw, Rds, Qg, Qsw, Vdrv, Ig }) => {
+      if (Vout! >= Vin!) fail("A buck's output must be lower than its input.", "Vout");
+      const D = Vout! / Vin!;
+      const warnings: string[] = [];
+      if (Qsw === undefined) warnings.push("No Q_sw given: Q_g was used, which overstates switching loss. Fine for comparing parts; use Q_gs2 + Q_gd for an absolute figure.");
+      if (Vdrv === undefined || Ig === undefined) warnings.push(`Gate drive assumed: ${Vdrv === undefined ? "10 V" : ""}${Vdrv === undefined && Ig === undefined ? ", " : ""}${Ig === undefined ? "1 A" : ""}.`);
+      const Pcond = D * I! * I! * Rds!;
+      const Psw = (Vin! * I! * fsw! * (Qsw ?? Qg!)) / (Ig ?? 1);
+      const Pgate = Qg! * (Vdrv ?? 10) * fsw!;
+      return { values: { D, Pcond, Psw, Pgate, Ptot: Pcond + Psw + Pgate }, warnings };
+    },
+    refs: [
+      { inputs: { Vin: 12, Vout: 6, I: 5, fsw: 400, Rds: 4.5, Qg: 85 }, expect: { D: 0.5, Pcond: 0.05625, Psw: 2.04, Pgate: 0.34, Ptot: 2.43625 }, note: "4.5 mΩ, 85 nC part: 12·5·400k·85n/1" },
+      { inputs: { Vin: 12, Vout: 6, I: 5, fsw: 400, Rds: 6, Qg: 32 }, expect: { Pcond: 0.075, Psw: 0.768, Pgate: 0.128, Ptot: 0.971 }, note: "6 mΩ, 32 nC part loses less at 400 kHz" },
+      { inputs: { Vin: 48, Vout: 12, I: 10, fsw: 100, Rds: 10, Qg: 50, Qsw: 20, Vdrv: 12, Ig: 2 }, expect: { D: 0.25, Pcond: 0.25, Psw: 0.48, Pgate: 0.06, Ptot: 0.79 }, note: "48·10·100k·20n/2" },
+      { inputs: { Vin: 24, Vout: 12, I: 5, fsw: 400, Rds: 6, Qg: 32, Vdrv: 5, Ig: 0.5 }, expect: { Pcond: 0.075, Psw: 3.072, Pgate: 0.064, Ptot: 3.211 }, note: "24·5·400k·32n/0.5" },
+      { inputs: { Vin: 5, Vout: 3.3, I: 2, fsw: 1000, Rds: 20, Qg: 10, Qsw: 4, Vdrv: 5, Ig: 1 }, expect: { D: 0.66, Pcond: 0.0528, Psw: 0.04, Pgate: 0.05, Ptot: 0.1428 }, note: "5·2·1M·4n/1" },
+    ],
+  }),
+  def({
     id: "heatsink",
     name: "Heatsink thermal resistance",
     category: "power-electronics",
