@@ -15,3 +15,5 @@ export function placeOf(path: string, confine: Confine): { place: "own" | "prote
 export function commandPaths(cmd: string): string[];
 export const PROTECTED_DENIAL: string;
 export function checkPlace(call: { name: string; args: unknown }, confine: Confine | null | undefined): { deny: string; path: string } | { ask: string } | null;
+/** The command without deletes of files the task made in its own folder since `since` (ms), or null. */
+export function withoutOwnDeletes(cmd: string, confine: Confine | null | undefined, since: number): string | null;

@@ -262,7 +262,7 @@ export function briefFor(spec: TaskSpec): string {
     "- Don't copy song lyrics, poems or passages of books and articles, and don't reproduce a logo, artwork or known character; write something original or describe and summarize instead.",
     ...workRules(spec).map((r) => `- ${r}`),
     ...(spec.calculators ? ["- For an engineering or scientific number use calculators_search then calculators_run: those results come from tested formulas. Don't replace them with your own arithmetic unless no calculator covers it, and if one refuses the inputs say why instead of inventing a number."] : []),
-    ...(spec.review ? [] : ["- documents_search and documents_read find the organization's own documents; save to the person's Documents (documents_save) only when they ask for that."]),
+    ...(spec.review ? [] : ["- documents_search and documents_read find the organization's own documents, for a task that points to them; save to the person's Documents (documents_save) only when they ask for that."]),
     ...(spec.connectors?.length ? [`- ${connectedApps(spec)}`] : []),
     ...(spec.webSearch ? ["- For the web use the web_search and web_fetch tools (WebSearch and WebFetch are not available here); read a page before you cite it."] : []),
     ...(spec.instructions ? ["", spec.instructions] : []),

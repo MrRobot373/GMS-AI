@@ -26,7 +26,7 @@ import { recallTools } from "./recall.mjs";
 import { calculatorTools } from "./calculators.mjs";
 import { documentTools } from "./documents.mjs";
 import { editHint, repairEdit } from "./editfix.mjs";
-import { checkPlace, classifyRisk, reviewDenial } from "./policy.mjs";
+import { checkPlace, classifyRisk, reviewDenial, withoutOwnDeletes } from "./policy.mjs";
 import { cleanArgs, planReminder } from "./tooling.mjs";
 import { SEARCH_CITE_LINE, SEARCH_READ_LINE, WEB_GUIDANCE, webTools } from "./web.mjs";
 
@@ -88,6 +88,9 @@ async function repairedEdit(args) {
   return fix ? { ...args, old_string: fix.oldString, new_string: fix.newString } : args;
 }
 
+/** When this task started (the plugin loads with the task): files made since then are the task's own. */
+const STARTED = Date.now();
+
 export function apply(ctx, config) {
   const call = client(config);
   const policy = { approvals: config.approvals ?? "risky", askForNetwork: !!config.askForNetwork, connectors: config.connectors ?? [] };
@@ -102,7 +105,13 @@ export function apply(ctx, config) {
     // (whatever the approval mode: where commands can't be confined, nothing else keeps a task in its folder).
     const place = checkPlace({ name: exec.name, args }, config.confine);
     if (place?.deny) return { kind: "deny", reason: place.deny };
-    const reason = place?.ask ?? classifyRisk({ name: exec.name, args }, policy);
+    let reason = place?.ask ?? classifyRisk({ name: exec.name, args }, policy);
+    // Deleting what this task itself made a moment ago (a scratch file, its screenshots) needs no one: the rest of
+    // the command is still judged as usual.
+    if (reason === "Deletes files" && typeof args?.command === "string") {
+      const rest = withoutOwnDeletes(args.command, config.confine, STARTED);
+      if (rest !== null) reason = rest ? classifyRisk({ name: exec.name, args: { ...args, command: rest } }, policy) : null;
+    }
     if (!reason) return decision;
     // A reviewer never waits for a person: what would need approval is refused, with the reason.
     return config.review ? { kind: "deny", reason: reviewDenial(reason) } : { kind: "ask", reason };
