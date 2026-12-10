@@ -59,6 +59,19 @@ export function resolveVideoSource(setting: VideoSource, hasKey: boolean, hasYtD
 
 /* ───────────── yt-dlp ───────────── */
 
+/**
+ * What Windows programs need to start at all: Python (a pip-installed yt-dlp) fails without
+ * SYSTEMROOT, and finds packages installed with `pip install --user` through APPDATA.
+ */
+const WINDOWS_ENV = ["SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "TEMP", "TMP", "PATHEXT"];
+
+/** yt-dlp's environment: the minimum it needs, none of the server's settings or keys. */
+export function ytDlpEnv(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): Record<string, string> {
+  const out: Record<string, string> = { PATH: env.PATH ?? "/usr/bin:/bin", HOME: env.HOME ?? "/tmp", LANG: "C.UTF-8" };
+  if (platform === "win32") for (const k of WINDOWS_ENV) if (env[k]) out[k] = env[k]!;
+  return out;
+}
+
 /** The real yt-dlp: no shell, a time limit, bounded output, a minimal environment. */
 export function ytDlpRunner(path: string): YtDlpRunner {
   return (args, { timeoutMs }) =>
@@ -66,7 +79,7 @@ export function ytDlpRunner(path: string): YtDlpRunner {
       execFile(
         path,
         args,
-        { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", LANG: "C.UTF-8" }, windowsHide: true },
+        { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, env: ytDlpEnv(), windowsHide: true },
         (err, stdout, stderr) => {
           const code = err ? (typeof (err as { code?: unknown }).code === "number" ? ((err as { code: number }).code) : 127) : 0;
           resolve({ code, stdout: String(stdout ?? ""), stderr: String(stderr ?? (err ? err.message : "")) });

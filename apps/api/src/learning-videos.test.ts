@@ -17,12 +17,22 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { APP_URL, startHarness, type Harness, type Jar } from "../test/gem-harness";
 import { applyPicks, orgDisliked } from "./services/lesson-videos";
-import { resolveVideoSource, searchVideos, type YtDlpRunner } from "./services/youtube";
+import { resolveVideoSource, searchVideos, ytDlpEnv, type YtDlpRunner } from "./services/youtube";
 
 const url = process.env.TEST_DATABASE_URL;
 const d = url ? describe : describe.skip;
 
 describe("which source lessons use", () => {
+  it("yt-dlp gets a minimal environment: on Windows, what Python needs to start and find its packages", () => {
+    const env = { PATH: "/p", HOME: "/h", SYSTEMROOT: "C:/Windows", APPDATA: "C:/Users/a/AppData/Roaming", DATABASE_URL: "postgres://secret", APP_SECRET: "s" };
+    expect(ytDlpEnv(env, "linux")).toEqual({ PATH: "/p", HOME: "/h", LANG: "C.UTF-8" });
+    const win = ytDlpEnv(env, "win32");
+    expect(win).toMatchObject({ PATH: "/p", SYSTEMROOT: "C:/Windows", APPDATA: "C:/Users/a/AppData/Roaming" });
+    // None of the server's own settings.
+    expect(Object.keys(win)).not.toContain("DATABASE_URL");
+    expect(Object.keys(win)).not.toContain("APP_SECRET");
+  });
+
   it("auto prefers the API key, then yt-dlp; a forced source needs what it uses", () => {
     expect(resolveVideoSource("auto", true, true)).toBe("api");
     expect(resolveVideoSource("auto", false, true)).toBe("ytdlp");
