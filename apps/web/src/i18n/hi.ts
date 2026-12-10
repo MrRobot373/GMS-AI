@@ -2527,4 +2527,13 @@ export const HI: Record<string, string> = {
   "Add documents from the workspace library.": "वर्कस्पेस लाइब्रेरी से दस्तावेज़ जोड़ें।",
   "Ready documents of this workspace. A private one becomes shared when added.": "इस वर्कस्पेस के तैयार दस्तावेज़। निजी दस्तावेज़ जोड़ने पर साझा हो जाता है।",
   "Every ready document is already a reference.": "हर तैयार दस्तावेज़ पहले से संदर्भ है।",
+  "Latest developments": "नवीनतम विकास",
+  "What's new in {topic}, from web pages of about the past year. Each point names its sources.": "{topic} में नया क्या है, लगभग पिछले एक साल के वेब पेजों से। हर बिंदु अपने स्रोत बताता है।",
+  "Searching…": "खोज रहे हैं…",
+  "Refresh": "रीफ़्रेश करें",
+  "Updated {date}": "{date} को अपडेट किया गया",
+  "Searching the past year's web pages…": "पिछले एक साल के वेब पेज खोज रहे हैं…",
+  "This takes a minute or two. You can read a lesson meanwhile.": "इसमें एक-दो मिनट लगते हैं। तब तक आप कोई पाठ पढ़ सकते हैं।",
+  "Gathered from web pages by AI. Open a source before you rely on a point.": "AI ने वेब पेजों से जुटाया है। किसी बिंदु पर भरोसा करने से पहले उसका स्रोत खोलें।",
+  "Based on {n} web source|Based on {n} web sources": "{n} वेब स्रोत पर आधारित|{n} वेब स्रोतों पर आधारित",
 };

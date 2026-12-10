@@ -12,10 +12,12 @@ import {
   Check,
   CircleAlert,
   CircleDashed,
+  Globe,
   Image as ImageIcon,
   Lightbulb,
   ListChecks,
   Loader2,
+  Newspaper,
   PlayCircle,
   RefreshCw,
   ShieldAlert,
@@ -51,6 +53,7 @@ import {
   WEB_PROVIDER_NAMES,
   useCourse,
   useLesson,
+  type CourseDetail,
   type LessonDetail,
   type LessonRow,
   type LessonVerification,
@@ -77,8 +80,10 @@ function CoursePage() {
   const course = useCourse(id);
   const c = course.data;
   const fromUrl = search.get("lesson");
-  const ordinal = fromUrl !== null ? Number(fromUrl) : (c?.lastLesson ?? (c?.lessons.length ? 0 : null));
-  const select = (n: number) => router.replace(`/app/learning/${id}?lesson=${n}`, { scroll: false });
+  // ?lesson=latest shows the course's Latest developments instead of a lesson.
+  const showLatest = fromUrl === "latest";
+  const ordinal = showLatest ? null : fromUrl !== null ? Number(fromUrl) : (c?.lastLesson ?? (c?.lessons.length ? 0 : null));
+  const select = (n: number | "latest") => router.replace(`/app/learning/${id}?lesson=${n}`, { scroll: false });
 
   const generateAll = useMutation({
     mutationFn: () => post<{ queued: number }>(`/api/learning/courses/${id}/generate-all`),
@@ -138,6 +143,7 @@ function CoursePage() {
                     <Meter value={done / c.lessons.length} />
                   </div>
                 )}
+                {c.status === "ready" && <LatestOutlineItem c={c} active={showLatest} onClick={() => select("latest")} />}
                 <nav className="mt-5 space-y-5" aria-label={t("Course outline")}>
                   {c.modules.map((m, mi) => (
                     <div key={mi}>
@@ -173,16 +179,17 @@ function CoursePage() {
               description={c.error ?? undefined}
               action={<Button onClick={() => retry.mutate()} loading={retry.isPending}><RefreshCw className="size-3.5" /> {t("Try again")}</Button>}
             />
-          ) : ordinal !== null ? (
+          ) : showLatest || ordinal !== null ? (
             <>
               {/* On narrow screens the outline is a picker. */}
               <div className="border-b border-border p-3 lg:hidden">
                 <select
-                  value={ordinal}
-                  onChange={(e) => select(Number(e.target.value))}
+                  value={showLatest ? "latest" : (ordinal ?? 0)}
+                  onChange={(e) => select(e.target.value === "latest" ? "latest" : Number(e.target.value))}
                   aria-label={t("Lesson")}
                   className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-[13px]"
                 >
+                  <option value="latest">{t("Latest developments")}</option>
                   {c.lessons.map((l) => (
                     <option key={l.ordinal} value={l.ordinal}>
                       {l.ordinal + 1}. {l.title}
@@ -190,12 +197,129 @@ function CoursePage() {
                   ))}
                 </select>
               </div>
-              <LessonReader courseId={id} ordinal={ordinal} total={c.lessons.length} onGo={select} />
+              {showLatest || ordinal === null ? <LatestView key={c.id} c={c} /> : <LessonReader courseId={id} ordinal={ordinal} total={c.lessons.length} onGo={select} />}
             </>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+/** The outline's way into Latest developments, with how many points it has (or that it's being written). */
+function LatestOutlineItem({ c, active, onClick }: { c: CourseDetail; active: boolean; onClick: () => void }) {
+  const t = useT();
+  const n = c.latest?.points.length ?? 0;
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "mt-4 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[13px] transition-colors",
+        active ? "bg-surface-2 text-fg" : "bg-surface text-fg-muted hover:bg-surface-2/60 hover:text-fg",
+      )}
+    >
+      <Newspaper className="size-3.5 shrink-0 text-fg-subtle" />
+      <span className="min-w-0 flex-1">{t("Latest developments")}</span>
+      {c.latest?.status === "generating" ? <Loader2 className="size-3.5 animate-spin text-fg-subtle" /> : n > 0 ? <span className="text-[11.5px] text-fg-subtle">{n}</span> : null}
+    </button>
+  );
+}
+
+/**
+ * What's new in the course's field, from web pages of about the past year: written the first time
+ * it's opened, refreshed on request; the earlier points stay on show while new ones are written.
+ */
+function LatestView({ c }: { c: CourseDetail }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const l = c.latest;
+  const asked = useRef(false);
+  const refresh = useMutation({
+    mutationFn: () => post<{ status: string }>(`/api/learning/courses/${c.id}/latest`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["course", c.id] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  useEffect(() => {
+    if (!l && !asked.current) {
+      asked.current = true;
+      refresh.mutate();
+    }
+  }, [l, refresh]);
+  const busy = l?.status === "generating" || refresh.isPending;
+  const points = l?.points ?? [];
+  const sourceOf = (n: number) => l?.sources.find((s) => s.n === n);
+
+  return (
+    <article className="mx-auto max-w-3xl px-6 py-8 sm:px-10" aria-busy={busy}>
+      <header>
+        <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">{t("Latest developments")}</h1>
+        <p className="mt-1 text-[13px] text-fg-subtle">{t("What's new in {topic}, from web pages of about the past year. Each point names its sources.", { topic: c.topic })}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-fg-subtle">
+          <Button size="sm" variant="outline" onClick={() => refresh.mutate()} disabled={busy}>
+            <RefreshCw className={cn("size-3.5", busy && "animate-spin")} /> {busy ? t("Searching…") : t("Refresh")}
+          </Button>
+          {l?.generatedAt && <span>{t("Updated {date}", { date: t.date(l.generatedAt, { day: "numeric", month: "long", year: "numeric" }) })}</span>}
+        </div>
+      </header>
+
+      {l?.status === "failed" && l.error && (
+        <p role="status" className="mt-5 flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-[12.5px] text-warning">
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {l.error}
+        </p>
+      )}
+
+      {busy && !points.length ? (
+        <div className="mt-10">
+          <EmptyState icon={<Loader2 className="size-5 animate-spin" />} title={t("Searching the past year's web pages…")} description={t("This takes a minute or two. You can read a lesson meanwhile.")} />
+        </div>
+      ) : points.length > 0 ? (
+        <>
+          <ol className="mt-6 space-y-3">
+            {points.map((p, i) => (
+              <li key={i} className="rounded-xl border border-border bg-surface p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 className="min-w-0 flex-1 text-[14.5px] font-medium text-fg">{p.headline}</h2>
+                  {p.date && <Badge>{p.date}</Badge>}
+                </div>
+                {p.detail && <p className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">{p.detail}</p>}
+                <div className="mt-2.5 flex flex-wrap gap-1.5 text-[12px]">
+                  {p.sources.map((n) => {
+                    const href = webHref(sourceOf(n)?.url);
+                    return href ? (
+                      <a key={n} href={href} target="_blank" rel="noopener noreferrer" title={sourceOf(n)?.title} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-fg-muted underline-offset-2 hover:text-fg hover:underline">
+                        [{n}] {domainOf(href)}
+                      </a>
+                    ) : null;
+                  })}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <section className="mt-8 border-t border-border pt-6 text-[13px]">
+            <h3 className={subhead}>{t("Sources")}</h3>
+            <ol className="space-y-1">
+              {l!.sources.map((s) => {
+                const href = webHref(s.url);
+                return (
+                  <li key={s.n} className="flex gap-2">
+                    <span className="shrink-0 text-fg-subtle">[{s.n}]</span>
+                    {href ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 text-fg underline-offset-2 hover:underline">
+                        {s.title} <span className="text-fg-subtle">· {domainOf(href)}{s.published ? ` · ${s.published}` : ""}</span>
+                      </a>
+                    ) : (
+                      <span className="min-w-0 text-fg">{s.title}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-3 text-[12px] text-fg-subtle">{t("Gathered from web pages by AI. Open a source before you rely on a point.")}</p>
+          </section>
+        </>
+      ) : null}
+    </article>
   );
 }
 
@@ -719,8 +843,18 @@ function CheckBadges({ v, onOpen }: { v: LessonVerification; onOpen: () => void 
   const fixed = v.issues.filter((i) => !i.open).length;
   const open = v.issues.length - fixed;
   const link = "rounded-md outline-none focus-visible:ring-2 focus-visible:ring-border-strong";
+  // The sites the lesson was written (or checked) from, so where its facts come from shows first.
+  const sites = [...new Set(v.sources.map((s) => domainOf(s.url)).filter(Boolean))];
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {v.sources.length > 0 && (
+        <a href="#lesson-check" onClick={onOpen} className={link} title={sites.join(", ")}>
+          <Badge>
+            <Globe className="size-3" /> {t.n(v.sources.length, "Based on {n} web source", "Based on {n} web sources")}
+            {sites.length > 0 && <span className="text-fg-subtle">· {sites.slice(0, 2).join(", ")}{sites.length > 2 ? ` +${sites.length - 2}` : ""}</span>}
+          </Badge>
+        </a>
+      )}
       <a href="#lesson-check" onClick={onOpen} className={link}>
         {v.status === "not_checked" ? (
           <Badge tone="warning">

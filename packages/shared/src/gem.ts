@@ -308,6 +308,19 @@ export function extractJson(reply: string): unknown {
       }
     }
   }
+  // No object: a bare list (small models often answer ["a", "b"] when asked for {"key": [...]}).
+  for (const c of candidates) {
+    if (!c) continue;
+    const start = c.indexOf("[");
+    const end = c.lastIndexOf("]");
+    if (start < 0 || end <= start) continue;
+    try {
+      const v: unknown = JSON.parse(c.slice(start, end + 1));
+      if (Array.isArray(v)) return v;
+    } catch {
+      /* try the next candidate */
+    }
+  }
   return null;
 }
 

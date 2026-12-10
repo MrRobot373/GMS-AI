@@ -508,4 +508,11 @@ export const HI: Record<string, string> = {
   "There is nothing to undo for this task.": "इस टास्क के लिए पूर्ववत करने को कुछ नहीं है।",
   "The task is still working: stop it first, then undo.": "टास्क अभी काम कर रहा है: पहले उसे रोकें, फिर पूर्ववत करें।",
   "One of those files wasn't changed by this task.": "उनमें से एक फ़ाइल इस टास्क ने नहीं बदली।",
+  "The course's outline isn't ready yet.": "कोर्स की रूपरेखा अभी तैयार नहीं है।",
+  "Web search found nothing from the past year on this topic.": "वेब खोज को इस विषय पर पिछले एक साल का कुछ नहीं मिला।",
+  "The pages found don't report any recent developments on this topic. Try again later.": "मिले पेजों में इस विषय पर कोई हालिया विकास नहीं बताया गया है। बाद में फिर कोशिश करें।",
+  "The model didn't answer in time. Try again.": "मॉडल ने समय पर जवाब नहीं दिया। फिर कोशिश करें।",
+  "Choose an option or write your answer.": "कोई विकल्प चुनें या अपना जवाब लिखें।",
+  "A question about: {title}": "इसके बारे में एक सवाल: {title}",
+  "A task has a question for you": "एक टास्क का आपसे एक सवाल है",
 };

@@ -17,6 +17,7 @@ import {
   isNotNull,
   sql,
   usageEvent,
+  type CourseLatest,
   type CourseOutline,
   type DB,
   type LessonContent,
@@ -37,10 +38,13 @@ import {
   buildVerification,
   calcMismatchMessage,
   checkMessages,
+  cleanQueries,
   LOOKUP_TOKENS_MAX,
   lookupReferences,
   NO_RESEARCH,
   partKey,
+  queryMessages,
+  relevanceWords,
   RESEARCH_TOKENS_MAX,
   researchLesson,
   researchQueries,
@@ -50,14 +54,21 @@ import {
   type Research,
 } from "./learning-check";
 import { applyPicks, blockedAmong, inSearchOrder, offerable, pickMessages } from "./lesson-videos";
+import { keepPoints, LATEST_SOURCES_TOKENS_MAX, latestFallbackQueries, latestMessages, latestReplySchema, latestSearchError, latestSources, NO_POINTS, NOTHING_RECENT } from "./learning-latest";
 import { webSearchReady, type WebResult, type WebSearchDeps } from "./web-search";
 import { recheckVideos, videoCandidates, type VideoOutcome } from "./youtube";
 
-const LEVEL_TEXT = {
+export const LEVEL_TEXT = {
   basic: "basic: an engineer new to the topic; build intuition first, light maths",
   intermediate: "intermediate: knows the fundamentals; derivations and design trade-offs",
   advanced: "advanced: practising engineer; full derivations, non-idealities, design limits and hardware realities",
 } as const;
+
+/** The searches a model writes for a lesson or for the course's news (cleanQueries tidies them). */
+const querySchema = z
+  .union([z.array(z.unknown()), z.record(z.string(), z.unknown())])
+  // {"queries": [...]}, a bare list, or the list under another name: cleanQueries keeps the usable strings.
+  .transform((v) => ({ queries: Array.isArray(v) ? v : (v.queries ?? Object.values(v).find((x) => Array.isArray(x)) ?? []) }));
 
 /** An outline, or {"unclear": why} when the topic names nothing to teach. */
 const outlineReplySchema = z.union([z.object({ unclear: z.string().trim().min(1).max(500) }), outlineSchema]);
@@ -365,7 +376,33 @@ export class LearningRunner {
   private async research(lessonId: string, deps: WebSearchDeps, c: CourseRow, ordinal: number, title: string): Promise<Research> {
     if (!webSearchReady(deps)) return NO_RESEARCH;
     await this.setStage(lessonId, "researching");
-    return researchLesson(deps, researchQueries(c.topic, title, flatLessons(c.outline)[ordinal]?.summary ?? ""));
+    const summary = flatLessons(c.outline)[ordinal]?.summary ?? "";
+    const queries = await this.searchQueries(c, queryMessages({ topic: c.topic, level: LEVEL_TEXT[c.level], title, summary }), `Write web searches for a lesson: ${title}`, researchQueries(c.topic, title, summary));
+    return researchLesson(deps, queries, relevanceWords(c.topic, title));
+  }
+
+  /**
+   * Three searches written by one small call (the fast tier, metered under Learning); when its
+   * reply is unusable, or the call fails or runs late, `fallback`. Never throws.
+   */
+  async searchQueries(c: Pick<CourseRow, "workspaceId" | "userId">, messages: ChatMessage[], text: string, fallback: string[], opts: { recentYear?: number } = {}): Promise<string[]> {
+    try {
+      const { value } = await generateJson(this.ctx, {
+        workspaceId: c.workspaceId,
+        userId: c.userId,
+        messages,
+        schema: querySchema,
+        text,
+        maxTokens: 400,
+        difficulty: "easy",
+        attempts: 1,
+        contextTokens: messages.reduce((n, m) => n + estimateTokens(m.content), 0),
+        timeoutMs: this.timeouts.pick,
+      });
+      return cleanQueries(value.queries, fallback, opts);
+    } catch {
+      return fallback;
+    }
   }
 
   /**
@@ -624,6 +661,70 @@ export class LearningRunner {
     }
   }
 
+  /** Latest developments for a course (claimed as "generating" by the route), as a job of its own: lessons aren't held up. */
+  latest(courseId: string) {
+    return this.run(`latest:${courseId}`, () => this.writeLatest(courseId));
+  }
+
+  /**
+   * Searches written by a small call, the past year's pages read (trusted sites first), then one
+   * call that lists what they report. A try that fails, or finds nothing, keeps the points already
+   * shown (if any) and says why.
+   */
+  private async writeLatest(courseId: string) {
+    const { db } = this.ctx;
+    const [c] = await db.select().from(course).where(eq(course.id, courseId));
+    if (!c?.outline || c.latest?.status !== "generating") return;
+    const prev = c.latest;
+    const save = (l: Partial<CourseLatest>) => db.update(course).set({ latest: { ...prev, ...l }, updatedAt: c.updatedAt }).where(eq(course.id, c.id));
+    try {
+      const deps = await webSearchDeps(this.ctx);
+      if (!webSearchReady(deps)) {
+        await save({ status: "failed", error: msg("Web search isn't set up. An admin can choose a provider in Admin → Settings → GEM AI.") });
+        return;
+      }
+      const level = LEVEL_TEXT[c.level];
+      const year = new Date().getFullYear();
+      const queries = await this.searchQueries(c, queryMessages({ topic: c.topic, level, latest: true, year }), `Write web searches for what's new in ${c.topic}`, latestFallbackQueries(c.topic, year), { recentYear: year });
+      const base = { queries, provider: deps.provider };
+      let sources: WebResult[];
+      try {
+        sources = await latestSources(deps, queries, relevanceWords(c.topic));
+      } catch (e) {
+        await save({ status: "failed", error: latestSearchError(e), ...base });
+        return;
+      }
+      if (!sources.length) {
+        await save({ status: "failed", error: NOTHING_RECENT, ...base });
+        return;
+      }
+      const messages = latestMessages({ product: await productName(db), topic: c.topic, level, courseTitle: c.outline.title, today: new Date().toISOString().slice(0, 10), sources });
+      const text = `Summarize recent developments in ${c.topic}`;
+      const contextTokens = messages.reduce((n, m) => n + estimateTokens(m.content), 0);
+      const model = await modelFor(this.ctx, { workspaceId: c.workspaceId, userId: c.userId, text, contextTokens: Math.max(contextTokens, LATEST_SOURCES_TOKENS_MAX) });
+      const r = await generateJson(this.ctx, {
+        workspaceId: c.workspaceId,
+        userId: c.userId,
+        messages,
+        schema: latestReplySchema,
+        text,
+        maxTokens: 3000,
+        contextTokens,
+        // Thinking off: a list of points from given pages needs no reasoning, and it would take the reply's room.
+        model: { ...model, thinking: false },
+        timeoutMs: this.timeouts.check,
+      });
+      const kept = keepPoints(r.value, sources);
+      if (!kept.points.length) {
+        await save({ status: "failed", error: NO_POINTS, ...base });
+        return;
+      }
+      await save({ status: "ready", error: null, points: kept.points, sources: kept.sources, generatedAt: new Date().toISOString(), modelId: r.modelId, ...base });
+    } catch (e) {
+      await save({ status: "failed", error: e instanceof LearningTimeoutError ? msg("The model didn't answer in time. Try again.") : errorText(e) });
+    }
+  }
+
   async ytDeps() {
     return videoDeps(this.ctx);
   }
@@ -689,6 +790,9 @@ export class LearningRunner {
       .where(and(eq(courseLesson.status, "generating"), eq(courseLesson.current, false)));
     const stuck = await db.select({ id: course.id }).from(course).where(eq(course.status, "generating"));
     for (const s of stuck) void this.outline(s.id);
+    // Latest developments being written: the earlier points (if any) stay, with why there are no new ones.
+    const latest = await db.select({ id: course.id, latest: course.latest }).from(course).where(sql`${course.latest}->>'status' = 'generating'`);
+    for (const l of latest) await db.update(course).set({ latest: { ...l.latest!, status: "failed", error: msg("The server restarted while this was being written. Try again.") } }).where(eq(course.id, l.id));
   }
 }
 

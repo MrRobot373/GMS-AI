@@ -274,6 +274,13 @@
       "when": 1795523323646,
       "tag": "0038_message_reasoning",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796883939429,
+      "tag": "0039_course_latest",
+      "breakpoints": true
     }
   ]
 }

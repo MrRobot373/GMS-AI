@@ -121,25 +121,40 @@ export async function searchQueries(
 export async function searchSources(
   deps: WebSearchDeps,
   queries: string[],
-  opts: { perQuery?: number; keep?: number; read?: number; maxChars?: number } = {},
+  opts: {
+    perQuery?: number;
+    keep?: number;
+    read?: number;
+    maxChars?: number;
+    /** Only pages from about the past year. */
+    recent?: boolean;
+    /** A score per result: higher ones are kept first (ties keep the searches' order); none keeps that order. */
+    rank?: (r: WebResult) => number;
+    /** Results ranked below this are left out, as long as at least 3 others remain. */
+    minRank?: number;
+  } = {},
 ): Promise<WebResult[]> {
   const { perQuery = RESULTS_PER_QUERY, keep = SOURCES_MAX, read = PAGES_READ, maxChars = PAGE_CHARS } = opts;
-  const settled = await Promise.allSettled(queries.map((q) => webSearch(deps, q, { max: perQuery, maxChars })));
+  const settled = await Promise.allSettled(queries.map((q) => webSearch(deps, q, { max: perQuery, maxChars, ...(opts.recent ? { recent: true } : {}) })));
   const lists = settled.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
   if (!lists.length && settled.length) throw (settled[0] as PromiseRejectedResult).reason;
+  // Each search's first result, then each one's second, …: one per link.
   const seen = new Set<string>();
-  const picked: WebResult[] = [];
-  for (let i = 0; picked.length < keep && lists.some((l) => i < l.length); i++) {
+  const all: WebResult[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) {
     for (const l of lists) {
       const r = l[i];
       const key = r?.url.replace(/\/$/, "");
       if (!r || !key || seen.has(key)) continue;
       seen.add(key);
-      picked.push(r);
-      if (picked.length >= keep) break;
+      all.push(r);
     }
   }
-  return readPages(deps, picked, { max: read, maxChars });
+  const rank = opts.rank;
+  const scored = rank ? all.map((r, i) => ({ r, i, s: rank(r) })).sort((a, b) => b.s - a.s || a.i - b.i) : all.map((r, i) => ({ r, i, s: 0 }));
+  const good = opts.minRank === undefined ? scored : scored.filter((x) => x.s >= opts.minRank!);
+  const ordered = (good.length >= 3 ? good : scored).map((x) => x.r);
+  return readPages(deps, ordered.slice(0, keep), { max: read, maxChars });
 }
 
 export const domainOf = (url: string) => {

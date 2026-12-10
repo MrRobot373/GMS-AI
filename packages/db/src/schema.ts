@@ -1298,6 +1298,8 @@ export const course = pgTable(
     /** Bumped when the outline is regenerated; older outlines stay in outlineHistory. */
     version: integer("version").notNull().default(1),
     outlineHistory: jsonb("outline_history").$type<{ version: number; outline: CourseOutline; replacedAt: string }[]>(),
+    /** What's new in the course's field, from the past year's web pages (services/learning-latest.ts); null until first asked for. */
+    latest: jsonb("latest").$type<CourseLatest>(),
     modelId: text("model_id").references(() => model.id, { onDelete: "set null" }),
     /** Where the person left off (lesson ordinal), for "resume". */
     lastLesson: integer("last_lesson"),
@@ -1591,6 +1593,34 @@ export interface LessonVerification {
   issues: LessonIssue[];
   /** The lesson's calculations, worked out by the calculators' engine (computed null: it couldn't be read). */
   calc: { label: string; expression: string; claimed: number; computed: number | null; ok: boolean | null }[];
+}
+
+/** One development in a course's "Latest developments", from the sources it cites. */
+export interface LatestPoint {
+  headline: string;
+  detail: string;
+  /** When it happened or was published, as a source gives it; absent when none says. */
+  date?: string | null;
+  /** Numbers of the sources (CourseLatest.sources) it comes from: at least one. */
+  sources: number[];
+}
+
+/** What's new in a course's field (docs/15-gem-ai.md#latest-developments). */
+export interface CourseLatest {
+  /** "generating" keeps the earlier points (if any) on show until the new ones are ready. */
+  status: "generating" | "ready" | "failed";
+  /** When it was last asked for. */
+  startedAt: string;
+  /** When the points shown were written. */
+  generatedAt?: string | null;
+  /** Why the last try failed, or why there are no points (English; translated when shown). */
+  error?: string | null;
+  provider?: LessonVerification["provider"];
+  queries?: string[];
+  points: LatestPoint[];
+  /** The pages read, numbered as the points cite them. Links come only from the provider. */
+  sources: { n: number; title: string; url: string; published?: string | null }[];
+  modelId?: string | null;
 }
 
 export interface LessonVideo {

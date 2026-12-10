@@ -2,14 +2,16 @@
  * GEM AI Learning (docs/15-gem-ai.md). Courses are their owner's alone: every route loads the
  * course for the signed-in person and answers "not found" for anyone else's.
  */
-import { and, asc, course, courseLesson, courseLessonState, desc, eq, inArray, isNotNull, isNull, sql, videoFeedback, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
+import { and, asc, course, courseLesson, courseLessonState, desc, eq, inArray, isNotNull, isNull, sql, videoFeedback, type CourseLatest, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
 import { courseCreateSchema, courseUpdateSchema, lessonStateSchema, videoFeedbackSchema } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, parse, requireUser, type AppContext, type SessionUser } from "../context";
 import { badRequest, forbidden, notFound } from "../errors";
 import { localeOf, tr, type Locale } from "../i18n";
-import { getGemSettings, requireModule } from "../services/gem";
+import { getGemSettings, requireModule, webSearchDeps } from "../services/gem";
+import { LATEST_FRESH_MS } from "../services/learning-latest";
+import { webSearchReady } from "../services/web-search";
 import { checkLearningLimits, flatLessons, modelFor } from "../services/learning";
 import { blockedAmong, NO_COUNTS, videoCounts } from "../services/lesson-videos";
 import { isVideoId } from "../services/youtube";
@@ -181,7 +183,34 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
           }));
         })()
       : [];
-    return { ...c, error: c.error && tr(locale, c.error), modules, lessons: lessons.map((l) => ({ ...l })) };
+    const latest = c.latest && { ...c.latest, error: c.latest.error ? tr(locale, c.latest.error) : null };
+    return { ...c, error: c.error && tr(locale, c.error), latest, modules, lessons: lessons.map((l) => ({ ...l })) };
+  });
+
+  /**
+   * Latest developments: what's new in the course's field, from the past year's web pages, written in
+   * the background (the earlier points stay until the new ones are ready). Asked again within ten
+   * minutes of the last, it keeps those.
+   */
+  app.post<{ Params: { id: string } }>("/api/learning/courses/:id/latest", async (req) => {
+    const u = await requireUser(ctx, req);
+    const c = await ownCourse(ctx, u, req.params.id);
+    if (c.status !== "ready" || !c.outline) throw badRequest("The course's outline isn't ready yet.");
+    if (c.latest?.status === "generating") return { ok: true, status: "generating" };
+    if (c.latest?.status === "ready" && c.latest.generatedAt && Date.now() - Date.parse(c.latest.generatedAt) < LATEST_FRESH_MS) return { ok: true, status: "ready" };
+    if (!webSearchReady(await webSearchDeps(ctx))) throw badRequest("Web search isn't set up. An admin can choose a provider in Admin → Settings → GEM AI.");
+    await budgetFirst(c.workspaceId, u.id, `Summarize recent developments in ${c.topic}`);
+    const latest: CourseLatest = { points: [], sources: [], ...c.latest, status: "generating", startedAt: new Date().toISOString(), error: null };
+    // Claimed in one statement, so two requests at once start one job.
+    const claimed = await db
+      .update(course)
+      .set({ latest, updatedAt: c.updatedAt })
+      .where(and(eq(course.id, c.id), sql`(${course.latest} is null or ${course.latest}->>'status' <> 'generating')`))
+      .returning({ id: course.id });
+    if (!claimed.length) return { ok: true, status: "generating" };
+    void ctx.learning.latest(c.id);
+    await audit(ctx, { actor: u, action: "course.latest", workspaceId: c.workspaceId, targetType: "course", targetId: c.id });
+    return { ok: true, status: "generating" };
   });
 
   app.patch<{ Params: { id: string } }>("/api/learning/courses/:id", async (req) => {

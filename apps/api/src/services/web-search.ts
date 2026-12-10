@@ -24,6 +24,8 @@ export interface WebResult {
   snippet: string;
   /** The page's text: from the provider (Ollama, Tavily) or read by readPages. */
   content?: string;
+  /** When the page was published, as the provider gives it (a date, or "3 months ago"); absent when it doesn't. */
+  published?: string;
 }
 
 export interface WebSearchDeps {
@@ -475,7 +477,14 @@ interface Raw {
   url?: unknown;
   snippet?: unknown;
   content?: unknown;
+  published?: unknown;
 }
+
+/** A provider's publication date, kept short and as text (it's shown, and given to a model as data). */
+const published = (v: unknown) => {
+  const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+  return t ? { published: t } : {};
+};
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -497,7 +506,8 @@ function clean(raw: Raw[], max: number, maxChars: number): WebResult[] {
   const seen = new Set<string>();
   for (const r of raw) {
     const u = safeUrl(r.url);
-    if (!u) continue;
+    // A name without a dot ("go", "localhost") is a redirect stub or an internal host, never a public page.
+    if (!u || !u.hostname.includes(".")) continue;
     u.hash = "";
     const href = u.href;
     const key = href.replace(/\/$/, "");
@@ -510,6 +520,7 @@ function clean(raw: Raw[], max: number, maxChars: number): WebResult[] {
       url: href,
       snippet: clip(plain(str(r.snippet)) || plain(content), SNIPPET_MAX),
       ...(content ? { content } : {}),
+      ...published(r.published),
     });
     if (out.length >= max) break;
   }
@@ -548,36 +559,44 @@ const json = (body: unknown, headers: Record<string, string>): RequestInit => ({
 const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 
 /** Each provider's request, and its results in one shape. */
-const PROVIDERS: Record<WebProvider, (deps: WebSearchDeps, q: string, max: number) => Promise<Raw[]>> = {
-  async searxng(deps, q) {
+/** What a search may ask of the provider besides the query. */
+interface SearchAsk {
+  /** Only pages from about the past year (each provider's own filter; Ollama has none). */
+  recent?: boolean;
+}
+
+const PROVIDERS: Record<WebProvider, (deps: WebSearchDeps, q: string, max: number, ask: SearchAsk) => Promise<Raw[]>> = {
+  async searxng(deps, q, _max, ask) {
     const u = new URL("search", deps.url!.replace(/\/?$/, "/"));
     u.searchParams.set("q", q);
     u.searchParams.set("format", "json");
     u.searchParams.set("safesearch", "1");
     u.searchParams.set("language", "en");
+    if (ask.recent) u.searchParams.set("time_range", "year");
     // A key, when set, is for a gate in front of SearXNG (it checks x-api-key); SearXNG itself ignores it.
     const r = await call(deps, u, { headers: { accept: "application/json", ...(deps.key ? { "x-api-key": deps.key } : {}) } });
-    return arr(r?.results).map((x) => ({ title: x.title, url: x.url, snippet: x.content }));
+    return arr(r?.results).map((x) => ({ title: x.title, url: x.url, snippet: x.content, published: x.publishedDate }));
   },
   async ollama(deps, q, max) {
     const r = await call(deps, "https://ollama.com/api/web_search", json({ query: q, max_results: Math.min(max, 10) }, { authorization: `Bearer ${deps.key}` }));
     // Ollama returns the page's text, so it isn't read again.
     return arr(r?.results).map((x) => ({ title: x.title, url: x.url, content: str(x.content) }));
   },
-  async brave(deps, q, max) {
+  async brave(deps, q, max, ask) {
     const u = new URL("https://api.search.brave.com/res/v1/web/search");
     u.searchParams.set("q", q);
     u.searchParams.set("count", String(Math.min(max, 20)));
+    if (ask.recent) u.searchParams.set("freshness", "py");
     const r = await call(deps, u, { headers: { accept: "application/json", "x-subscription-token": deps.key! } });
-    return arr(r?.web?.results).map((x) => ({ title: x.title, url: x.url, snippet: x.description }));
+    return arr(r?.web?.results).map((x) => ({ title: x.title, url: x.url, snippet: x.description, published: x.page_age ?? x.age }));
   },
-  async tavily(deps, q, max) {
-    const r = await call(deps, "https://api.tavily.com/search", json({ query: q, max_results: Math.min(max, 20), search_depth: "basic" }, { authorization: `Bearer ${deps.key}` }));
-    return arr(r?.results).map((x) => ({ title: x.title, url: x.url, content: str(x.content) }));
+  async tavily(deps, q, max, ask) {
+    const r = await call(deps, "https://api.tavily.com/search", json({ query: q, max_results: Math.min(max, 20), search_depth: "basic", ...(ask.recent ? { time_range: "year" } : {}) }, { authorization: `Bearer ${deps.key}` }));
+    return arr(r?.results).map((x) => ({ title: x.title, url: x.url, content: str(x.content), published: x.published_date }));
   },
-  async serper(deps, q, max) {
-    const r = await call(deps, "https://google.serper.dev/search", json({ q, num: Math.min(max, 20) }, { "x-api-key": deps.key! }));
-    return arr(r?.organic).map((x) => ({ title: x.title, url: x.link, snippet: x.snippet }));
+  async serper(deps, q, max, ask) {
+    const r = await call(deps, "https://google.serper.dev/search", json({ q, num: Math.min(max, 20), ...(ask.recent ? { tbs: "qdr:y" } : {}) }, { "x-api-key": deps.key! }));
+    return arr(r?.organic).map((x) => ({ title: x.title, url: x.link, snippet: x.snippet, published: x.date }));
   },
 };
 
@@ -592,21 +611,22 @@ export function clearWebSearchCache() {
  * Search the web with the provider in `deps`. Results are cached for 10 minutes per provider and
  * query; `cache: false` (the admin's Test button) always asks the provider.
  */
-export async function webSearch(deps: WebSearchDeps, query: string, opts: { max?: number; maxChars?: number; cache?: boolean } = {}): Promise<WebResult[]> {
+export async function webSearch(deps: WebSearchDeps, query: string, opts: { max?: number; maxChars?: number; cache?: boolean; recent?: boolean } = {}): Promise<WebResult[]> {
   const q = query.replace(CONTROL, " ").replace(/\s+/g, " ").trim().slice(0, QUERY_MAX).trim();
   if (!webSearchReady(deps)) throw new WebSearchError("not_configured", msg("Web search isn't set up. An admin can choose a provider in Admin → Settings → GEM AI."));
   if (!q) return [];
   const max = Math.max(1, Math.min(20, Math.round(opts.max ?? 8)));
   const maxChars = Math.max(200, opts.maxChars ?? CONTENT_MAX);
-  const key = [deps.provider, deps.url ?? "", max, maxChars, q.toLowerCase()].join("\n");
+  const recent = opts.recent === true;
+  const key = [deps.provider, deps.url ?? "", max, maxChars, recent ? "recent" : "", q.toLowerCase()].join("\n");
   const hit = opts.cache === false ? undefined : cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.results.map((r) => ({ ...r }));
   // A connection that failed (a reused connection the server had closed, a network blip) is tried once more.
   const ask = () =>
-    PROVIDERS[deps.provider!](deps, q, max).catch(async (e) => {
+    PROVIDERS[deps.provider!](deps, q, max, { recent }).catch(async (e) => {
       if (!(e instanceof WebSearchError) || e.kind !== "unavailable") throw e;
       await new Promise((r) => setTimeout(r, deps.retryDelayMs ?? 1200));
-      return PROVIDERS[deps.provider!](deps, q, max);
+      return PROVIDERS[deps.provider!](deps, q, max, { recent });
     });
   let results = clean(await ask(), max, maxChars);
   // Nothing found is often the search engine's moment (its sources timed out or limited it): asked once more, and an
@@ -994,7 +1014,7 @@ export function clearFetchCache() {
  * 10 MB of a PDF (60 pages), 30 seconds. A page read in the last 10 minutes isn't downloaded again.
  */
 /** Errors that mean the connection never opened (not a page that answered with an error). */
-const CONNECT_FAILED = /(ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN|socket hang up)/;
+const CONNECT_FAILED = /\b(ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN|socket hang up)\b/;
 
 export async function fetchPage(deps: WebSearchDeps, href: string, opts: { offset?: number; chars?: number } = {}): Promise<FetchedPage> {
   const key = safeUrl(href.trim())?.href;

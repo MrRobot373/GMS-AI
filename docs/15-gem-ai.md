@@ -238,12 +238,22 @@ were minor (a reference's kind, a figure's attribution; 0 of 22 calculations wro
 the check is marked *Not checked* ("Lessons are checked when someone asks: use Check this lesson.") and keeps
 the sources it was written from.
 
-1. **Sources** (when web search is set up): 2 or 3 searches built from the course topic, the
-   lesson's title and its summary in the outline, without a model call (the title with the topic,
-   the topic with the summary, the title with "worked example"). Each gets up to 4 results; one per
-   link, the best 6 are kept, and pages without text are read (2,500 characters each, public
+1. **Sources** (when web search is set up): three searches written by one small call on the fast
+   tier (`queryMessages`, metered under Learning, 45 seconds at most): 3 to 8 precise keywords
+   each, one for the concept as a textbook or application note names it, one for its formulas,
+   standards or typical values, one for a worked example with numbers. Quotes, links and search
+   operators are taken out (`cleanQueries`); when the reply is unusable, or the call fails, the
+   searches are built from the outline instead, without a model (the title with the topic, the
+   topic with the summary, the title with "worked example"). Each gets up to 4 results; one per
+   link, the best 6 are kept: pages about the lesson first (`rankFor`: the title, snippet or link
+   names two of the topic's and the lesson's words, so a deer hunter's "buck" or a university's page
+   on another subject isn't one; those are left out when three others remain), and among them
+   trusted sites first (`sourceRank`: standards bodies, universities and governments; then makers'
+   application notes; then reference sites such as Wikipedia; forums, homework and social sites
+   last). A reply that's a bare list of searches counts too. Pages without text are read (2,500 characters each, public
    addresses only, as in [Web search](#web-search)). A search that fails doesn't stop the lesson:
-   it's written and checked without sources, and the check says why.
+   it's written and checked without sources, and the check says why. A lesson's first line shows
+   how many web sources it was written from, and from which sites.
 2. **Writing**: as before, by the model Auto picks, with the sources as numbered extracts. The
    writer is told to use them to get facts, formulas, constants and references right, not to copy
    their text, and to name only books and standards it's sure exist, preferably ones the sources
@@ -298,6 +308,29 @@ version it replaces keeps its date, and showing another version counts nothing. 
 explanation lists the sources, it says what they were for: *Written and checked with*, *Checked
 against* (a check of an existing lesson), or *Written with* (the check didn't run). With *Lesson
 checks* off, lessons are written as before: no searches, no check, and *Check this lesson* isn't offered.
+
+### Latest developments
+
+Each course has a *Latest developments* page (at the top of its outline): what's new in the
+course's field, from web pages of about the past year (`services/learning-latest.ts`). It's written
+the first time it's opened and again when someone presses *Refresh*; asked again within ten
+minutes, the points already there stay. It needs web search to be set up.
+
+1. **Searches**: three, written by the fast tier as for lessons, for recent developments, new
+   products and new or revised standards and trends (built from the topic when that call fails).
+   Each asks the provider for the past year only (SearXNG `time_range=year`, Brave
+   `freshness=py`, Tavily `time_range`, Serper `qdr:y`; Ollama has no such filter), with the
+   publication date where the provider gives one.
+2. **Pages**: up to 8, trusted sites first, read as for lessons (2,000 characters each).
+3. **Points**: one call by the model Auto picks, thinking off: 3 to 6 developments, each with a
+   headline, two or three sentences and the date a source states, citing the sources it comes
+   from. Only what the sources report; a point that cites no source it was given is dropped, and
+   links a model writes are removed.
+
+It runs as a job of its own, so lessons being written aren't held up, and it's metered under
+Learning against the person's budget. A try that fails, or finds nothing recent, keeps the points
+already shown and says why. Points are dated and every one links to its sources: web pages can be
+wrong too, and the page says to open a source before relying on a point.
 
 ### Lesson videos
 

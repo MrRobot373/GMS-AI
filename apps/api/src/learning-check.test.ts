@@ -12,7 +12,8 @@ import { strFromU8, unzipSync } from "fflate";
 import { createServer, type Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { APP_URL, startHarness, type Harness } from "../test/gem-harness";
-import { applyLessonChanges, buildVerification, researchQueries, runCalcChecks } from "./services/learning-check";
+import { applyLessonChanges, buildVerification, cleanQueries, rankFor, relevanceWords, researchQueries, runCalcChecks, sourceRank } from "./services/learning-check";
+import { keepPoints } from "./services/learning-latest";
 import { clearWebSearchCache } from "./services/web-search";
 import type { YtDlpRunner } from "./services/youtube";
 
@@ -29,6 +30,76 @@ describe("lesson checks, without a server", () => {
     ]);
     // Nothing twice; the topic isn't repeated when the title has it.
     expect(researchQueries("Ohm's law", "Ohm's law", "Ohm's law")).toEqual(["Ohm's law", "Ohm's law worked example"]);
+  });
+
+  it("tidies a model's search queries: no links, quotes or operators, at most 10 words, three, nothing twice", () => {
+    const fallback = ["fallback one", "fallback two"];
+    expect(
+      cleanQueries(
+        ['"buck converter" inductor ripple site:ti.com', "https://example.com/x ripple current formula", "Buck converter inductor ripple", "one two three four five six seven eight nine ten eleven twelve", "ok", "fourth one"],
+        fallback,
+      ),
+    ).toEqual(["buck converter inductor ripple", "ripple current formula", "one two three four five six seven eight nine ten"]);
+    // Nothing usable (or no list at all): the queries built from the outline.
+    expect(cleanQueries(["", "  ", 42], fallback)).toBe(fallback);
+    expect(cleanQueries(undefined, fallback)).toBe(fallback);
+    // For news, a query about the basics gets the year; one already about what's new keeps its words.
+    expect(cleanQueries(["CAN bus protocol basics", "CAN XL new transceivers", "ISO 11898 revision", "CAN FD 2025 trends"], fallback, { recentYear: 2026 })).toEqual([
+      "CAN bus protocol basics 2026",
+      "CAN XL new transceivers",
+      "ISO 11898 revision",
+    ]);
+  });
+
+  it("ranks sites: standards and universities, then makers' notes and reference sites; forums last", () => {
+    expect(sourceRank("https://webstore.iec.ch/en/publication/1")).toBe(3);
+    expect(sourceRank("https://ocw.mit.edu/courses/x")).toBe(3);
+    expect(sourceRank("https://nptel.ac.in/courses/108")).toBe(3);
+    expect(sourceRank("https://www.ti.com/lit/an/slva477b/slva477b.pdf")).toBe(2);
+    expect(sourceRank("https://en.wikipedia.org/wiki/Buck_converter")).toBe(1);
+    expect(sourceRank("https://blog.example.com/post")).toBe(0);
+    expect(sourceRank("https://www.quora.com/How")).toBe(-2);
+    expect(sourceRank("not a link")).toBe(0);
+    // A look-alike isn't the site.
+    expect(sourceRank("https://notti.com/x")).toBe(0);
+  });
+
+  it("ranks by relevance first: a trusted site's page on another subject goes below every page on the topic", () => {
+    const words = relevanceWords("Buck converter design", "The big picture: chop, smooth, regulate");
+    expect(words).toEqual(["buck", "converter", "big", "picture", "chop", "smooth", "regulate"]);
+    const rank = rankFor(words);
+    expect(rank({ title: "Microbiology - SRMIST", snippet: "Courses in microbiology", url: "https://medical.srmist.edu.in/micro" })).toBe(-5);
+    expect(rank({ title: "Basic Calculation of a Buck Converter's Power Stage", snippet: "", url: "https://www.ti.com/lit/an/slva477b.pdf" })).toBe(2);
+    expect(rank({ title: "Buck converters explained", snippet: "a blog post", url: "https://blog.example.com/x" })).toBe(0);
+    // One shared word isn't enough: deer and a shop named BUCK.
+    expect(rank({ title: "3 Ways to Evaluate Rubs to Determine A Buck's Rack Size", snippet: "", url: "https://timberninjaoutdoors.com/rubs" })).toBe(-5);
+    expect(rank({ title: "BUCK", snippet: "", url: "https://buck.co/" })).toBe(-5);
+    // A topic of one word needs that word.
+    expect(rankFor(["resistor"])({ title: "Resistor news", snippet: "", url: "https://news.example.org/r" })).toBe(0);
+    // Nothing to go by: the site alone.
+    expect(rankFor([])({ title: "Anything", snippet: "", url: "https://www.iec.ch/x" })).toBe(3);
+  });
+
+  it("keeps the latest points that cite the sources given, without links, at most six", () => {
+    const sources = [1, 2, 3].map((n) => ({ title: `Page ${n}`, url: `https://news.example.org/${n}`, snippet: "", ...(n === 1 ? { published: "2026-03-02" } : {}) }));
+    const kept = keepPoints(
+      {
+        points: [
+          { headline: "SiC MOSFETs reach 2 kV", detail: "See https://x.example/y for more.", date: "March 2026", sources: [2, 1, 2] },
+          { headline: "Made up", detail: "Cites nothing given.", date: null, sources: [9] },
+          { headline: "No sources", detail: "", sources: [] },
+          ...[1, 2, 3, 4, 5, 6].map((n) => ({ headline: `Point ${n}`, detail: "d", date: null, sources: [3] })),
+        ],
+      },
+      sources,
+    );
+    expect(kept.points.map((p) => p.headline)).toEqual(["SiC MOSFETs reach 2 kV", "Point 1", "Point 2", "Point 3", "Point 4", "Point 5"]);
+    expect(kept.points[0]).toEqual({ headline: "SiC MOSFETs reach 2 kV", detail: "See for more.", date: "March 2026", sources: [1, 2] });
+    expect(kept.sources).toEqual([
+      { n: 1, title: "Page 1", url: "https://news.example.org/1", published: "2026-03-02" },
+      { n: 2, title: "Page 2", url: "https://news.example.org/2", published: null },
+      { n: 3, title: "Page 3", url: "https://news.example.org/3", published: null },
+    ]);
   });
 
   it("works out the calculations: within 0.5 %, or 1e-9 near zero; unreadable ones aren't judged", () => {
@@ -159,20 +230,32 @@ const page = (path: string) => `<!doctype html><html><body><nav>Menu</nav><main>
 
 /** SearXNG at searx.test (/down answers 502); pages at docs.example.org; inner.example.org is private. */
 function fakeWeb(stageNow: () => Promise<string | null>) {
-  const searches: { q: string; stage: string | null }[] = [];
+  const searches: { q: string; stage: string | null; recent?: boolean }[] = [];
   const pages: string[] = [];
   const results = new Set<string>();
-  const result = (u: string, title: string) => (results.add(u), { url: u, title, content: `Snippet for ${title}` });
+  // Every result is about resistor current, so relevance (rankFor) leaves the order to the sites.
+  const result = (u: string, title: string) => (results.add(u), { url: u, title, content: `Snippet for ${title}, about resistor current` });
   const fetchFn = (async (input: RequestInfo | URL) => {
     const u = new URL(String(input));
     if (u.host === "searx.test") {
       if (u.pathname.startsWith("/down")) return new Response("bad gateway", { status: 502 });
       const q = u.searchParams.get("q") ?? "";
-      const entry = { q, stage: null as string | null };
+      const entry = { q, stage: null as string | null, ...(u.searchParams.get("time_range") === "year" ? { recent: true } : {}) };
       searches.push(entry);
       entry.stage = await stageNow();
       if (/Imaginary/.test(q)) return Response.json({ results: [] });
       if (/Engineering Circuit Analysis/.test(q)) return Response.json({ results: [result("https://books.example.org/hayt", "Engineering Circuit Analysis, 9th edition")] });
+      if (/NOTHING-NEW/.test(q)) return Response.json({ results: [] });
+      if (entry.recent)
+        return Response.json({
+          results: [
+            { ...result("https://forum.quora.com/r", "A forum thread"), publishedDate: "2026-05-01" },
+            // Off the topic: left out, since three pages on it remain.
+            (results.add("https://hunting.example.org/deer"), { url: "https://hunting.example.org/deer", title: "Deer season opens", content: "Antlers and rubs." }),
+            { ...result("https://docs.example.org/news", "Resistor news"), publishedDate: "2026-04-10" },
+            result("https://www.iec.ch/r", "IEC update"),
+          ],
+        });
       return Response.json({
         results: [result("https://docs.example.org/r1", "Ohm's law explained"), result("https://docs.example.org/r2", "Resistor basics"), result("https://inner.example.org/x", "Inner notes"), result("https://docs.example.org/r3", "Worked examples")],
       });
@@ -201,7 +284,7 @@ d("checked lessons", () => {
   const web = fakeWeb(stageNow);
   const noYtDlp: YtDlpRunner = async () => ({ code: 127, stdout: "", stderr: "not installed" });
   /** Every request the fake model server got, with the lesson's stage at that moment. */
-  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
+  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
   const ids: Record<string, string> = {};
   let courseId = "";
   /** Every check answers in prose (the check fails), or never answers. */
@@ -221,11 +304,23 @@ d("checked lessons", () => {
         const system = messages[0]?.content ?? "";
         const user = messages.find((m) => m.role === "user")?.content ?? "";
         const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(user)?.[1]?.trim() ?? "";
-        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : "other";
+        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : "other";
         seen.push({ model: body.model, kind, system, user, messages, stage: kind === "lesson" || kind === "check" ? await stageNow() : null });
         if (kind === "check" && hangChecks) return;
         let answer = "";
         if (kind === "judge") answer = "medium";
+        else if (kind === "queries" && field("Topic").startsWith("NOQ")) answer = "Here are some searches you could try.";
+        else if (kind === "queries" && field("Topic").startsWith("LISTQ")) answer = '["resistor colour code", "resistor tolerance values"]';
+        else if (kind === "queries" && !field("Lesson")) answer = JSON.stringify({ queries: [`${field("Topic")} latest`, `${field("Topic")} new parts`, `${field("Topic")} standards 2026`] });
+        else if (kind === "queries") answer = JSON.stringify({ queries: ["Ohm law resistor current", "resistor power formula typical values", '"resistor" worked example site:x.com'] });
+        else if (kind === "latest")
+          answer = JSON.stringify({
+            points: [
+              { headline: "A new thin-film resistor series", detail: "Tighter tolerance, per https://made.up/link.", date: "April 2026", sources: [2] },
+              { headline: "An invented one", detail: "Cites a page it wasn't given.", date: null, sources: [7] },
+              { headline: "IEC 60115 revised", detail: "The standard was updated.", date: null, sources: [1, 3] },
+            ],
+          });
         else if (kind === "outline" && field("Topic").startsWith("qwzx")) answer = JSON.stringify({ unclear: "Those are random letters, not a subject." });
         else if (kind === "outline") {
           answer = JSON.stringify({
@@ -296,16 +391,20 @@ d("checked lessons", () => {
   it("writes the lesson from web sources, checks it on the Advanced tier and saves the corrections", async () => {
     const { id, lesson: l, sent } = await newCourse("Resistor basics");
     courseId = id;
-    // The standard model wrote it, the advanced one checked it; no model wrote the search queries.
+    // The fast model wrote the searches, the standard model the lesson, the advanced one checked it.
     const writer = sent.find((s) => s.kind === "lesson")!;
     const checker = sent.filter((s) => s.kind === "check");
+    const queries = sent.filter((s) => s.kind === "queries");
+    expect(queries.map((q) => q.model)).toEqual(["fast-1"]);
+    expect(queries[0]!.user).toContain("Lesson: Current in a resistor");
     expect(writer.model).toBe("std-1");
     expect(checker.map((c) => c.model)).toEqual(["adv-1"]);
     expect(sent.filter((s) => s.kind === "other")).toEqual([]);
 
-    // Research: 2–3 queries from the topic and the outline, each result once, pages read only at public addresses.
+    // Research: the model's three queries, tidied (no quotes or site: filters), each result once, pages read only at public addresses.
     const research = web.searches.filter((s) => s.stage === "researching").map((s) => s.q);
-    expect(research).toEqual(["Current resistor basics", "Resistor basics Voltage current resistance", "Current resistor worked example"]);
+    expect(research).toEqual(["Ohm law resistor current", "resistor power formula typical values", "resistor worked example"]);
+    expect(l.verification.queries).toEqual(research);
     expect(web.pages.sort()).toEqual(["docs.example.org/r1", "docs.example.org/r2", "docs.example.org/r3"]);
     expect(writer.user).toContain("<sources>\n[1] Ohm's law explained (docs.example.org)\n# Page /r1\nText of /r1");
     expect(writer.user).toContain("[3] Inner notes (inner.example.org)\nSnippet for Inner notes");
@@ -453,9 +552,9 @@ d("checked lessons", () => {
     expect(r.json).toEqual({ ok: true, status: "generating" });
     await h.app.learning.idle();
     const sent = seen.slice(before);
-    // Research and a check; nothing rewritten.
-    expect(sent.map((s) => s.kind)).toEqual(["check"]);
-    expect(sent[0]!.stage).toBe("checking");
+    // Research (its searches written by the fast model) and a check; nothing rewritten.
+    expect(sent.map((s) => s.kind)).toEqual(["queries", "check"]);
+    expect(sent[1]!.stage).toBe("checking");
     expect(web.searches.some((s) => s.stage === "researching")).toBe(true);
     const l = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}/lessons/0`)).json;
     expect(l.version).toBe(2);
@@ -632,6 +731,77 @@ d("checked lessons", () => {
       expect(seen.slice(before).filter((s) => s.kind === "lesson" || s.kind === "check" || s.kind === "outline")).toEqual([]);
     } finally {
       await h.db.update(workspace).set({ tokenLimit: null }).where(eq(workspace.id, h.workspaceId));
+    }
+  });
+
+  it("falls back to searches built from the outline when the model's are unusable", async () => {
+    await h.call(h.owner, "PUT", "/api/admin/gem", { coursesPerDay: 50 });
+    const { sent } = await newCourse("NOQ circuits");
+    expect(sent.filter((s) => s.kind === "queries")).toHaveLength(1);
+    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(researchQueries("NOQ circuits", "Current in a resistor", "Voltage, current and resistance in a resistor."));
+  });
+
+  it("takes searches a model gives as a bare list", async () => {
+    await newCourse("LISTQ resistors");
+    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(["resistor colour code", "resistor tolerance values"]);
+  });
+
+  it("latest developments: the past year's pages, trusted sites first, and only points that cite them", async () => {
+    const before = seen.length;
+    expect((await h.call(h.alice, "POST", `/api/learning/courses/${courseId}/latest`)).json).toEqual({ ok: true, status: "generating" });
+    // Someone else's course isn't found.
+    expect((await h.call(h.bob, "POST", `/api/learning/courses/${courseId}/latest`)).status).toBe(404);
+    await h.app.learning.idle();
+    const sent = seen.slice(before).filter((s) => s.kind !== "judge");
+    expect(sent.map((s) => s.kind)).toEqual(["queries", "latest"]);
+    expect(sent[0]!.model).toBe("fast-1");
+    expect(sent[0]!.system).toMatch(/new or revised standards/);
+    // Each search asked the provider for the past year only.
+    expect(web.searches.map((s) => [s.q, s.recent])).toEqual([
+      ["Resistor basics latest", true],
+      ["Resistor basics new parts", true],
+      ["Resistor basics standards 2026", true],
+    ]);
+    // The standards body first, the forum last; each with the date the provider gave.
+    const asked = sent[1]!;
+    expect(asked.user).toContain("[1] IEC update (iec.ch)\n");
+    expect(asked.user).toContain("[2] Resistor news (docs.example.org), published 2026-04-10\n");
+    expect(asked.user).toContain("[3] A forum thread (forum.quora.com), published 2026-05-01\n");
+    expect(asked.system).toMatch(/Only what the sources report/);
+
+    const c = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}`)).json;
+    expect(c.latest).toMatchObject({ status: "ready", error: null, provider: "searxng", queries: ["Resistor basics latest", "Resistor basics new parts", "Resistor basics standards 2026"] });
+    // The invented point (a page it wasn't given) is dropped, and the link the model wrote is gone.
+    expect(c.latest.points).toEqual([
+      { headline: "A new thin-film resistor series", detail: "Tighter tolerance, per", date: "April 2026", sources: [2] },
+      { headline: "IEC 60115 revised", detail: "The standard was updated.", date: null, sources: [1, 3] },
+    ]);
+    expect(c.latest.sources).toEqual([
+      { n: 1, title: "IEC update", url: "https://www.iec.ch/r", published: null },
+      { n: 2, title: "Resistor news", url: "https://docs.example.org/news", published: "2026-04-10" },
+      { n: 3, title: "A forum thread", url: "https://forum.quora.com/r", published: "2026-05-01" },
+    ]);
+    // Metered under Learning; the course's place in the library doesn't move.
+    expect(c.updatedAt).toBe((await h.call(h.alice, "GET", `/api/learning/courses/${courseId}`)).json.updatedAt);
+
+    // Asked again within ten minutes: the same points, nothing searched.
+    expect((await h.call(h.alice, "POST", `/api/learning/courses/${courseId}/latest`)).json).toEqual({ ok: true, status: "ready" });
+    await h.app.learning.idle();
+    expect(web.searches).toHaveLength(3);
+  });
+
+  it("latest developments that find nothing say so; without web search they can't be asked for", async () => {
+    const { id } = await newCourse("NOTHING-NEW resistors");
+    expect((await h.call(h.alice, "POST", `/api/learning/courses/${id}/latest`)).json).toEqual({ ok: true, status: "generating" });
+    await h.app.learning.idle();
+    const c = (await h.call(h.alice, "GET", `/api/learning/courses/${id}`)).json;
+    expect(c.latest).toMatchObject({ status: "failed", error: "Web search found nothing from the past year on this topic.", points: [], sources: [] });
+    await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "off" });
+    try {
+      const r = await h.call(h.alice, "POST", `/api/learning/courses/${id}/latest`);
+      expect([r.status, r.json.error]).toEqual([400, "Web search isn't set up. An admin can choose a provider in Admin → Settings → GEM AI."]);
+    } finally {
+      await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "searxng" });
     }
   });
 });

@@ -51,6 +51,21 @@ export interface CourseDetail {
   outline: { prerequisites: string[] } | null;
   modules: { title: string; summary: string; lessons: LessonRow[] }[];
   lessons: LessonRow[];
+  /** What's new in the course's field; null until first asked for. */
+  latest: CourseLatest | null;
+}
+
+/** Latest developments (apps/api/src/services/learning-latest.ts). Links come from the search provider, never from a model. */
+export interface CourseLatest {
+  /** "generating" keeps the earlier points on show until the new ones are ready. */
+  status: "generating" | "ready" | "failed";
+  startedAt: string;
+  generatedAt?: string | null;
+  error?: string | null;
+  provider?: LessonVerification["provider"];
+  queries?: string[];
+  points: { headline: string; detail: string; date?: string | null; sources: number[] }[];
+  sources: { n: number; title: string; url: string; published?: string | null }[];
 }
 
 export interface LessonContent {
@@ -162,7 +177,8 @@ export function useCourse(id: string) {
   return useQuery({
     queryKey: ["course", id],
     queryFn: () => get<CourseDetail>(`/api/learning/courses/${id}`),
-    refetchInterval: (q) => (q.state.data && (q.state.data.status === "generating" || q.state.data.lessons.some((l) => l.status === "generating")) ? 2000 : false),
+    refetchInterval: (q) =>
+      q.state.data && (q.state.data.status === "generating" || q.state.data.latest?.status === "generating" || q.state.data.lessons.some((l) => l.status === "generating")) ? 2000 : false,
   });
 }
 
