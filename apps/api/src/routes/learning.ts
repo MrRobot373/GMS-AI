@@ -160,9 +160,9 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
     await budgetFirst(body.workspaceId, u.id, `Design a ${body.level} engineering course on ${body.topic}`);
     const [c] = await db
       .insert(course)
-      .values({ workspaceId: body.workspaceId, userId: u.id, topic: body.topic, level: body.level, title: body.topic, tags: [...new Set(body.tags ?? [])] })
+      .values({ workspaceId: body.workspaceId, userId: u.id, topic: body.topic, level: body.level, title: body.topic, tags: [...new Set(body.tags ?? [])], brief: body.brief || null, lessonCount: body.lessons ?? null })
       .returning();
-    await audit(ctx, { actor: u, action: "course.created", workspaceId: body.workspaceId, targetType: "course", targetId: c!.id, meta: { level: body.level } });
+    await audit(ctx, { actor: u, action: "course.created", workspaceId: body.workspaceId, targetType: "course", targetId: c!.id, meta: { level: body.level, lessons: body.lessons ?? null, brief: !!body.brief } });
     void ctx.learning.outline(c!.id);
     return c;
   });

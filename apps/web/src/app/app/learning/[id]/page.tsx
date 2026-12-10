@@ -18,6 +18,7 @@ import {
   ListChecks,
   Loader2,
   Newspaper,
+  ScrollText,
   PlayCircle,
   RefreshCw,
   ShieldAlert,
@@ -80,10 +81,11 @@ function CoursePage() {
   const course = useCourse(id);
   const c = course.data;
   const fromUrl = search.get("lesson");
-  // ?lesson=latest shows the course's Latest developments instead of a lesson.
+  // ?lesson=latest shows the course's Latest developments instead of a lesson, ?lesson=facts its key facts.
   const showLatest = fromUrl === "latest";
-  const ordinal = showLatest ? null : fromUrl !== null ? Number(fromUrl) : (c?.lastLesson ?? (c?.lessons.length ? 0 : null));
-  const select = (n: number | "latest") => router.replace(`/app/learning/${id}?lesson=${n}`, { scroll: false });
+  const showFacts = fromUrl === "facts";
+  const ordinal = showLatest || showFacts ? null : fromUrl !== null ? Number(fromUrl) : (c?.lastLesson ?? (c?.lessons.length ? 0 : null));
+  const select = (n: number | "latest" | "facts") => router.replace(`/app/learning/${id}?lesson=${n}`, { scroll: false });
 
   const generateAll = useMutation({
     mutationFn: () => post<{ queued: number }>(`/api/learning/courses/${id}/generate-all`),
@@ -143,6 +145,7 @@ function CoursePage() {
                     <Meter value={done / c.lessons.length} />
                   </div>
                 )}
+                {c.status === "ready" && c.facts && <FactsOutlineItem c={c} active={showFacts} onClick={() => select("facts")} />}
                 {c.status === "ready" && <LatestOutlineItem c={c} active={showLatest} onClick={() => select("latest")} />}
                 <nav className="mt-5 space-y-5" aria-label={t("Course outline")}>
                   {c.modules.map((m, mi) => (
@@ -171,7 +174,7 @@ function CoursePage() {
               <Skeleton className="h-40" />
             </div>
           ) : c.status === "generating" ? (
-            <EmptyState icon={<Loader2 className="size-5 animate-spin" />} title={t("Writing the course outline…")} description={t("This takes a minute with a large model. You can leave this page: it carries on.")} />
+            <EmptyState icon={<Loader2 className="size-5 animate-spin" />} title={t("Researching the topic and writing the course outline…")} description={t("This takes a few minutes with a large model. You can leave this page: it carries on.")} />
           ) : c.status === "failed" ? (
             <EmptyState
               icon={<CircleAlert className="size-5" />}
@@ -179,16 +182,17 @@ function CoursePage() {
               description={c.error ?? undefined}
               action={<Button onClick={() => retry.mutate()} loading={retry.isPending}><RefreshCw className="size-3.5" /> {t("Try again")}</Button>}
             />
-          ) : showLatest || ordinal !== null ? (
+          ) : showLatest || showFacts || ordinal !== null ? (
             <>
               {/* On narrow screens the outline is a picker. */}
               <div className="border-b border-border p-3 lg:hidden">
                 <select
-                  value={showLatest ? "latest" : (ordinal ?? 0)}
-                  onChange={(e) => select(e.target.value === "latest" ? "latest" : Number(e.target.value))}
+                  value={showLatest ? "latest" : showFacts ? "facts" : (ordinal ?? 0)}
+                  onChange={(e) => select(e.target.value === "latest" || e.target.value === "facts" ? e.target.value : Number(e.target.value))}
                   aria-label={t("Lesson")}
                   className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-[13px]"
                 >
+                  {c.facts && <option value="facts">{t("Key facts")}</option>}
                   <option value="latest">{t("Latest developments")}</option>
                   {c.lessons.map((l) => (
                     <option key={l.ordinal} value={l.ordinal}>
@@ -197,12 +201,96 @@ function CoursePage() {
                   ))}
                 </select>
               </div>
-              {showLatest || ordinal === null ? <LatestView key={c.id} c={c} /> : <LessonReader courseId={id} ordinal={ordinal} total={c.lessons.length} onGo={select} />}
+              {showFacts && c.facts ? <FactsView c={c} /> : showLatest || ordinal === null ? <LatestView key={c.id} c={c} /> : <LessonReader courseId={id} ordinal={ordinal} total={c.lessons.length} onGo={select} />}
             </>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+/** The outline's way into the course's key facts. */
+function FactsOutlineItem({ c, active, onClick }: { c: CourseDetail; active: boolean; onClick: () => void }) {
+  const t = useT();
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "mt-4 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-[13px] transition-colors",
+        active ? "bg-surface-2 text-fg" : "bg-surface text-fg-muted hover:bg-surface-2/60 hover:text-fg",
+      )}
+    >
+      <ScrollText className="size-3.5 shrink-0 text-fg-subtle" />
+      <span className="min-w-0 flex-1">{t("Key facts")}</span>
+      <span className="text-[11.5px] text-fg-subtle">{c.facts?.facts.length ?? 0}</span>
+    </button>
+  );
+}
+
+/**
+ * The course's key facts: what reliable sources say about the topic, researched before the outline;
+ * every lesson is written (and checked) to agree with them. A quick reference, with its sources.
+ */
+function FactsView({ c }: { c: CourseDetail }) {
+  const t = useT();
+  const f = c.facts!;
+  const cite = (ns: number[]) => (
+    <span className="ml-1.5 inline-flex flex-wrap gap-1 align-baseline text-[11.5px]">
+      {ns.map((n) => {
+        const s = f.sources.find((x) => x.n === n);
+        const href = webHref(s?.url);
+        return href ? (
+          <a key={n} href={href} target="_blank" rel="noopener noreferrer" title={s?.title} className="rounded bg-surface-2 px-1 text-fg-subtle underline-offset-2 hover:text-fg hover:underline">
+            {domainOf(href)}
+          </a>
+        ) : null;
+      })}
+    </span>
+  );
+  return (
+    <article className="mx-auto max-w-3xl px-6 py-8 sm:px-10">
+      <header>
+        <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">{t("Key facts")}</h1>
+        <p className="mt-1 text-[13px] text-fg-subtle">{t("What reliable sources say about {topic}, researched before this course was designed. Every lesson is written to agree with these.", { topic: c.topic })}</p>
+      </header>
+      <ol className="mt-6 space-y-2.5 text-[13.5px] leading-relaxed">
+        {f.facts.map((x, i) => (
+          <li key={i} className="flex gap-2.5">
+            <span className="w-5 shrink-0 text-right text-fg-subtle">{i + 1}.</span>
+            <span className="min-w-0 text-fg">
+              {x.fact}
+              {cite(x.sources)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {f.misconceptions.length > 0 && (
+        <section className="mt-8 border-t border-border pt-6">
+          <h2 className={subhead}>{t("Common misconceptions")}</h2>
+          <ul className="space-y-3 text-[13px] leading-relaxed">
+            {f.misconceptions.map((m, i) => (
+              <li key={i} className="rounded-lg border border-border bg-surface p-3">
+                <p className="flex gap-2 text-fg-muted">
+                  <X className="mt-0.5 size-3.5 shrink-0 text-danger" aria-label={t("Wrong")} /> <span>{m.wrong}</span>
+                </p>
+                <p className="mt-1.5 flex gap-2 text-fg">
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-label={t("Right")} />
+                  <span>
+                    {m.right}
+                    {cite(m.sources)}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="mt-8 text-[12px] text-fg-subtle">
+        {t("Gathered from web pages by AI on {date}. Open a source before you rely on a fact.", { date: t.date(f.generatedAt, { day: "numeric", month: "long", year: "numeric" }) })}
+      </p>
+    </article>
   );
 }
 

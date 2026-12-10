@@ -170,7 +170,7 @@ export const domainOf = (url: string) => {
  * loses its "<" ("</sources>" becomes "‹/sources>"). It runs on decoded text, so a page's
  * "&lt;/sources&gt;" is caught too; "5 < 6" and other text keep their "<".
  */
-export const asData = (s: string) => s.replace(/<(?=\s*\/?\s*(?:sources?|lesson|reference[\s_-]*lookups?)\b)/gi, "‹");
+export const asData = (s: string) => s.replace(/<(?=\s*\/?\s*(?:sources?|lesson|reference[\s_-]*lookups?|key[\s_-]*facts|brief)\b)/gi, "‹");
 
 /** The sources as citations, numbered from `first` (after the document sources). */
 export function webCitations(sources: WebResult[], first: number): Citation[] {

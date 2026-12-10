@@ -284,7 +284,7 @@ d("checked lessons", () => {
   const web = fakeWeb(stageNow);
   const noYtDlp: YtDlpRunner = async () => ({ code: 127, stdout: "", stderr: "not installed" });
   /** Every request the fake model server got, with the lesson's stage at that moment. */
-  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
+  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "facts" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
   const ids: Record<string, string> = {};
   let courseId = "";
   /** Every check answers in prose (the check fails), or never answers. */
@@ -304,13 +304,23 @@ d("checked lessons", () => {
         const system = messages[0]?.content ?? "";
         const user = messages.find((m) => m.role === "user")?.content ?? "";
         const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(user)?.[1]?.trim() ?? "";
-        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : "other";
+        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : system.includes("<<GEM:FACTS>>") ? "facts" : "other";
         seen.push({ model: body.model, kind, system, user, messages, stage: kind === "lesson" || kind === "check" ? await stageNow() : null });
         if (kind === "check" && hangChecks) return;
         let answer = "";
         if (kind === "judge") answer = "medium";
         else if (kind === "queries" && field("Topic").startsWith("NOQ")) answer = "Here are some searches you could try.";
         else if (kind === "queries" && field("Topic").startsWith("LISTQ")) answer = '["resistor colour code", "resistor tolerance values"]';
+        else if (kind === "queries" && system.includes("established facts")) answer = JSON.stringify({ queries: [`${field("Topic")} standard`, `${field("Topic")} key values`, `${field("Topic")} misconceptions`] });
+        else if (kind === "facts")
+          answer = JSON.stringify({
+            facts: [
+              { fact: "The current through a resistor is I = V / R.", sources: [1] },
+              { fact: "Made up: resistors store charge.", sources: [42] },
+              { fact: "A resistor's power is P = I² R, see https://made.up/x.", sources: [2, 2] },
+            ],
+            misconceptions: [{ wrong: "A resistor needs a termination.", right: "A resistor needs no termination.", sources: [3] }],
+          });
         else if (kind === "queries" && !field("Lesson")) answer = JSON.stringify({ queries: [`${field("Topic")} latest`, `${field("Topic")} new parts`, `${field("Topic")} standards 2026`] });
         else if (kind === "queries") answer = JSON.stringify({ queries: ["Ohm law resistor current", "resistor power formula typical values", '"resistor" worked example site:x.com'] });
         else if (kind === "latest")
@@ -322,7 +332,16 @@ d("checked lessons", () => {
             ],
           });
         else if (kind === "outline" && field("Topic").startsWith("qwzx")) answer = JSON.stringify({ unclear: "Those are random letters, not a subject." });
-        else if (kind === "outline") {
+        else if (kind === "outline" && /Exactly 3 lessons/.test(system)) {
+          // The first try is a lesson short; asked again, it has three.
+          const fixed = messages.at(-1)!.content.includes("asked for exactly 3");
+          const lessons = [
+            { title: "Current in a resistor", summary: "Voltage, current and resistance in a resistor." },
+            { title: "Power in resistors", summary: "P = V·I and heating." },
+            ...(fixed ? [{ title: "A final project", summary: "A resistor divider, built and measured." }] : []),
+          ];
+          answer = JSON.stringify({ title: `${field("Topic")} course`, description: "A course on resistors.", prerequisites: [], modules: [{ title: "Basics", summary: "Voltage, current and resistance.", lessons }] });
+        } else if (kind === "outline") {
           answer = JSON.stringify({
             title: `${field("Topic")} course`,
             description: "A course on resistors.",
@@ -394,7 +413,7 @@ d("checked lessons", () => {
     // The fast model wrote the searches, the standard model the lesson, the advanced one checked it.
     const writer = sent.find((s) => s.kind === "lesson")!;
     const checker = sent.filter((s) => s.kind === "check");
-    const queries = sent.filter((s) => s.kind === "queries");
+    const queries = sent.filter((s) => s.kind === "queries" && s.user.includes("Lesson:"));
     expect(queries.map((q) => q.model)).toEqual(["fast-1"]);
     expect(queries[0]!.user).toContain("Lesson: Current in a resistor");
     expect(writer.model).toBe("std-1");
@@ -405,7 +424,8 @@ d("checked lessons", () => {
     const research = web.searches.filter((s) => s.stage === "researching").map((s) => s.q);
     expect(research).toEqual(["Ohm law resistor current", "resistor power formula typical values", "resistor worked example"]);
     expect(l.verification.queries).toEqual(research);
-    expect(web.pages.sort()).toEqual(["docs.example.org/r1", "docs.example.org/r2", "docs.example.org/r3"]);
+    // Read for the key facts, then for the lesson.
+    expect([...new Set(web.pages)].sort()).toEqual(["docs.example.org/r1", "docs.example.org/r2", "docs.example.org/r3"]);
     expect(writer.user).toContain("<sources>\n[1] Ohm's law explained (docs.example.org)\n# Page /r1\nText of /r1");
     expect(writer.user).toContain("[3] Inner notes (inner.example.org)\nSnippet for Inner notes");
     expect(writer.system).toMatch(/Don't copy their text/);
@@ -734,10 +754,55 @@ d("checked lessons", () => {
     }
   });
 
+  it("researches the key facts first; the outline, the lessons and the checks are held to them", async () => {
+    const { id, sent } = await newCourse("Resistor facts");
+    const kinds = sent.filter((s) => s.kind !== "judge").map((s) => s.kind);
+    // Searches for the facts, the facts, then the outline from them; then the lesson's own research.
+    expect(kinds.slice(0, 3)).toEqual(["queries", "facts", "outline"]);
+    expect(sent.find((s) => s.kind === "queries")!.system).toMatch(/established facts/);
+    const c = (await h.call(h.alice, "GET", `/api/learning/courses/${id}`)).json;
+    // The invented fact (a source it wasn't given) is dropped, links and repeated citations are tidied.
+    expect(c.facts.facts).toEqual([
+      { fact: "The current through a resistor is I = V / R.", sources: [1] },
+      { fact: "A resistor's power is P = I² R, see", sources: [2] },
+    ]);
+    expect(c.facts.misconceptions).toEqual([{ wrong: "A resistor needs a termination.", right: "A resistor needs no termination.", sources: [3] }]);
+    expect(c.facts.sources.length).toBeGreaterThanOrEqual(3);
+    expect(c.facts.queries).toEqual(["Resistor facts standard", "Resistor facts key values", "Resistor facts misconceptions"]);
+    for (const k of ["outline", "lesson", "check"] as const) {
+      const call = sent.find((s) => s.kind === k)!;
+      expect(call.user).toContain("<key_facts>\n1. The current through a resistor is I = V / R.");
+      expect(call.user).toContain("- Wrong: A resistor needs a termination. Right: A resistor needs no termination.");
+    }
+    expect(sent.find((s) => s.kind === "lesson")!.system).toMatch(/the key facts win/);
+  });
+
+  it("the learner's brief and lesson count shape the outline and every lesson", async () => {
+    const r = await h.call(h.alice, "POST", "/api/learning/courses", { workspaceId: h.workspaceId, topic: "Resistor networks", level: "full", brief: "Include code examples in C and a final project.", lessons: 3 });
+    expect(r.status).toBe(200);
+    const before = seen.length;
+    await h.app.learning.idle();
+    const sent = seen.slice(before);
+    const outlines = sent.filter((s) => s.kind === "outline");
+    // A count that's off gets one fix.
+    expect(outlines).toHaveLength(2);
+    expect(outlines[0]!.system).toMatch(/Exactly 3 lessons in all/);
+    expect(outlines[0]!.user).toContain("Level: beginner to advanced");
+    expect(outlines[0]!.user).toContain("<brief>\nInclude code examples in C and a final project.\n</brief>");
+    const c = (await h.call(h.alice, "GET", `/api/learning/courses/${r.json.id}`)).json;
+    expect(c.lessons.map((l: { title: string }) => l.title)).toEqual(["Current in a resistor", "Power in resistors", "A final project"]);
+    expect([c.brief, c.lessonCount, c.level]).toEqual(["Include code examples in C and a final project.", 3, "full"]);
+    const writer = sent.find((s) => s.kind === "lesson")!;
+    expect(writer.user).toContain("<brief>\nInclude code examples in C and a final project.");
+    expect(writer.system).toMatch(/show the code \(complete, compilable, commented\)/);
+    // Fewer than three lessons is not a course.
+    expect((await h.call(h.alice, "POST", "/api/learning/courses", { workspaceId: h.workspaceId, topic: "Resistors", level: "basic", lessons: 2 })).status).toBe(400);
+  });
+
   it("falls back to searches built from the outline when the model's are unusable", async () => {
     await h.call(h.owner, "PUT", "/api/admin/gem", { coursesPerDay: 50 });
     const { sent } = await newCourse("NOQ circuits");
-    expect(sent.filter((s) => s.kind === "queries")).toHaveLength(1);
+    expect(sent.filter((s) => s.kind === "queries" && s.user.includes("Lesson:"))).toHaveLength(1);
     expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(researchQueries("NOQ circuits", "Current in a resistor", "Voltage, current and resistance in a resistor."));
   });
 
@@ -796,6 +861,9 @@ d("checked lessons", () => {
     await h.app.learning.idle();
     const c = (await h.call(h.alice, "GET", `/api/learning/courses/${id}`)).json;
     expect(c.latest).toMatchObject({ status: "failed", error: "Web search found nothing from the past year on this topic.", points: [], sources: [] });
+    // Its key-facts searches found nothing either: the outline was designed without them.
+    expect(c.facts).toBeNull();
+    expect(c.status).toBe("ready");
     await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "off" });
     try {
       const r = await h.call(h.alice, "POST", `/api/learning/courses/${id}/latest`);

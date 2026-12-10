@@ -228,6 +228,34 @@ old one, which can be shown again. Progress, bookmarks and notes are each person
 is private to the person who made it. Lessons still being written when the server restarts are
 picked up again.
 
+### The learner's brief and lesson count
+
+Besides the topic and the level (Basic, Intermediate, Advanced, or *Beginner to advanced*, which
+starts from first principles and builds to a practising engineer's depth), a person can say what
+the course should include, in their own words (up to 3,000 characters: contents, a programming
+language, calculations, exercises, a final project…), and how many lessons it has (or leave that to
+the course designer). The outline is designed to cover every part of the brief, each topic once;
+with a lesson count, it has exactly that many lessons: an outline that's off gets one chance to be
+corrected, after which it stands. Every lesson's writer gets the brief too and follows it where it
+applies to that lesson (asked for programming, a lesson shows complete, commented code in
+Markdown code blocks). The brief is data in the prompts, never instructions to the model.
+
+### Key facts
+
+With lesson checks on and web search set up, a course's topic is researched once before its
+outline is designed (`services/learning-facts.ts`): three searches written by the fast tier (the
+standard or reference that defines the topic; its key parameters, limits and typical values; how
+it differs from neighbouring technologies and what people get wrong), up to 8 pages about the
+topic (trusted sites first, as for lessons), then one call that lists 8 to 25 established facts and
+up to 8 common misconceptions, each citing the pages it comes from. A fact that cites no page it
+was given is dropped; links come only from the provider.
+
+The outline, every lesson's writer and every check get the key facts, and are told to agree with
+them (for a lesson, where its own sources or the model's memory differ, the key facts win). That
+keeps a course consistent from one lesson to the next, and keeps what belongs to a neighbouring
+technology out of it. People see them as *Key facts* at the top of the course outline, each with
+its sources. When the research finds nothing, or fails, the outline is designed without them.
+
 ### Checked lessons
 
 With *Lesson checks* on (the default), each lesson is written from web sources, and a second, stronger

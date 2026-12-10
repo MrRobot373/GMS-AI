@@ -53,6 +53,19 @@ export interface CourseDetail {
   lessons: LessonRow[];
   /** What's new in the course's field; null until first asked for. */
   latest: CourseLatest | null;
+  /** What the learner asked the course to include; null when they didn't say. */
+  brief: string | null;
+  lessonCount: number | null;
+  /** Key facts researched before the outline; null when there was no research. */
+  facts: CourseFacts | null;
+}
+
+/** Key facts (apps/api/src/services/learning-facts.ts). Links come from the search provider, never from a model. */
+export interface CourseFacts {
+  facts: { fact: string; sources: number[] }[];
+  misconceptions: { wrong: string; right: string; sources: number[] }[];
+  sources: { n: number; title: string; url: string }[];
+  generatedAt: string;
 }
 
 /** Latest developments (apps/api/src/services/learning-latest.ts). Links come from the search provider, never from a model. */
@@ -191,7 +204,7 @@ export function useLesson(courseId: string, ordinal: number | null, version?: nu
   });
 }
 
-export const LEVEL_NAMES = { basic: msg("Basic"), intermediate: msg("Intermediate"), advanced: msg("Advanced") } as const;
+export const LEVEL_NAMES = { basic: msg("Basic"), intermediate: msg("Intermediate"), advanced: msg("Advanced"), full: msg("Beginner to advanced") } as const;
 
 export const STAGE_TEXT: Record<LessonStage, string> = {
   researching: msg("Finding sources…"),

@@ -62,9 +62,15 @@ export function researchQueries(topic: string, title: string, summary: string): 
  * queries, the way an engineer would type them, one per angle. `latest`: for the course's news of
  * the past year (services/learning-latest.ts) rather than for one lesson.
  */
-export function queryMessages(o: { topic: string; level: string; title?: string; summary?: string; latest?: boolean; year?: number }): ChatMessage[] {
+export function queryMessages(o: { topic: string; level: string; title?: string; summary?: string; latest?: boolean; facts?: boolean; year?: number }): ChatMessage[] {
   const year = o.year ?? new Date().getFullYear();
-  const angles = o.latest
+  const angles = o.facts
+    ? [
+        "1. the standard, specification or authoritative reference that defines the topic (name a standard's number only when you are sure of it; otherwise just say \"standard\"),",
+        "2. its key parameters, limits and typical values, as a datasheet, standard or textbook states them,",
+        "3. how it differs from similar or neighbouring technologies, and what people commonly get wrong about it.",
+      ]
+    : o.latest
     ? [
         `1. news of the field: new technology, research results, records (for example "solid-state battery ${year} breakthrough"),`,
         `2. new products, parts or releases from the companies in it (for example "SiC MOSFET new release ${year}"),`,
@@ -80,7 +86,7 @@ export function queryMessages(o: { topic: string; level: string; title?: string;
     {
       role: "system",
       content: [
-        `You write web search queries for researching ${o.latest ? "what is new in an engineering field" : "one lesson of an engineering course"}. <<GEM:QUERIES>>`,
+        `You write web search queries for researching ${o.facts ? "the established facts of an engineering topic" : o.latest ? "what is new in an engineering field" : "one lesson of an engineering course"}. <<GEM:QUERIES>>`,
         'Reply with one JSON object only, no other text: {"queries": [string, string, string]}',
         "Rules:",
         "- Exactly three queries, 3 to 8 words each, in English, as plain keywords: no quotes, no operators, no site: filters, no links.",
@@ -259,7 +265,7 @@ const CHECK_SHAPE = [
  * marked as data, and none able to close its block (the lesson was written from the pages too).
  * `header` names the course, topic, level and lesson.
  */
-export function checkMessages(o: { product: string; header: string[]; lesson: LessonContent; sources: WebResult[]; lookups: ReferenceLookup[] }): ChatMessage[] {
+export function checkMessages(o: { product: string; header: string[]; lesson: LessonContent; sources: WebResult[]; lookups: ReferenceLookup[]; facts?: string[] }): ChatMessage[] {
   const lookups = o.lookups.length
     ? o.lookups
         .map((r, i) =>
@@ -296,6 +302,8 @@ export function checkMessages(o: { product: string; header: string[]; lesson: Le
       role: "user",
       content: [
         ...o.header.map(asData),
+        // The course's key facts (learning-facts.ts factsBlock: its own tags, the facts already made data).
+        ...(o.facts ?? []),
         "",
         "The lesson to check:",
         "<lesson>",

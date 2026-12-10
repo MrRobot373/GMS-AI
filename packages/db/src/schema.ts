@@ -1271,7 +1271,7 @@ export const systemStatus = pgTable("system_status", {
 
 /* ───────────── GEM AI: Learning ───────────── */
 
-export const courseLevelEnum = pgEnum("course_level", ["basic", "intermediate", "advanced"]);
+export const courseLevelEnum = pgEnum("course_level", ["basic", "intermediate", "advanced", "full"]);
 export const courseStatusEnum = pgEnum("course_status", ["generating", "ready", "failed"]);
 export const lessonStatusEnum = pgEnum("lesson_status", ["pending", "generating", "ready", "failed"]);
 
@@ -1298,6 +1298,12 @@ export const course = pgTable(
     /** Bumped when the outline is regenerated; older outlines stay in outlineHistory. */
     version: integer("version").notNull().default(1),
     outlineHistory: jsonb("outline_history").$type<{ version: number; outline: CourseOutline; replacedAt: string }[]>(),
+    /** What the course must include, in the learner's words; null: the topic and level alone. */
+    brief: text("brief"),
+    /** How many lessons were asked for; null: the course designer decides. */
+    lessonCount: integer("lesson_count"),
+    /** Key facts researched before the outline (services/learning-facts.ts); null when there was no research. */
+    facts: jsonb("facts").$type<CourseFacts>(),
     /** What's new in the course's field, from the past year's web pages (services/learning-latest.ts); null until first asked for. */
     latest: jsonb("latest").$type<CourseLatest>(),
     modelId: text("model_id").references(() => model.id, { onDelete: "set null" }),
@@ -1524,7 +1530,7 @@ export interface GemSettingsStored {
 export interface CourseOutline {
   title: string;
   description: string;
-  level: "basic" | "intermediate" | "advanced";
+  level: "basic" | "intermediate" | "advanced" | "full";
   prerequisites: string[];
   modules: { title: string; summary: string; lessons: { title: string; summary: string }[] }[];
 }
@@ -1593,6 +1599,21 @@ export interface LessonVerification {
   issues: LessonIssue[];
   /** The lesson's calculations, worked out by the calculators' engine (computed null: it couldn't be read). */
   calc: { label: string; expression: string; claimed: number; computed: number | null; ok: boolean | null }[];
+}
+
+/**
+ * A course's key facts (docs/15-gem-ai.md#key-facts): what reliable sources say about the topic,
+ * found once before the outline, so the outline and every lesson stay consistent with it.
+ */
+export interface CourseFacts {
+  facts: { fact: string; sources: number[] }[];
+  /** Ideas people often get wrong about the topic, with what the sources say instead. */
+  misconceptions: { wrong: string; right: string; sources: number[] }[];
+  sources: { n: number; title: string; url: string }[];
+  queries: string[];
+  provider: LessonVerification["provider"];
+  generatedAt: string;
+  modelId?: string | null;
 }
 
 /** One development in a course's "Latest developments", from the sources it cites. */

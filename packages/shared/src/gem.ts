@@ -4,7 +4,8 @@
  */
 import { z } from "zod";
 
-export const COURSE_LEVELS = ["basic", "intermediate", "advanced"] as const;
+/** "full": from first principles to advanced, in one course. */
+export const COURSE_LEVELS = ["basic", "intermediate", "advanced", "full"] as const;
 export type CourseLevel = (typeof COURSE_LEVELS)[number];
 
 /**
@@ -102,6 +103,10 @@ export const courseCreateSchema = z.object({
   topic: z.string().trim().min(3, "Describe the topic in a few words.").max(400, "Describe the topic in at most 400 characters."),
   level: z.enum(COURSE_LEVELS),
   tags: z.array(tag).max(12).optional(),
+  /** What the course must include, in the learner's words (contents, languages, a project…). */
+  brief: z.string().trim().max(3000, "Describe what the course should include in at most 3,000 characters.").optional(),
+  /** How many lessons; none: the course designer decides. */
+  lessons: z.number().int().min(3, "A course has at least 3 lessons.").max(40, "A course has at most 40 lessons.").optional(),
 });
 
 export const courseUpdateSchema = z.object({

@@ -21,7 +21,9 @@ import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
 import { LEVEL_NAMES, useCourses, type CourseSummary } from "@/lib/learning";
 
-const LEVELS: CourseLevel[] = ["basic", "intermediate", "advanced"];
+const LEVELS: CourseLevel[] = ["basic", "intermediate", "advanced", "full"];
+/** Lesson counts offered; "" leaves it to the course designer. */
+const LESSON_COUNTS = ["", "5", "8", "10", "12", "15", "20", "25", "30"];
 const TABS = [
   { v: "courses", l: msg("Courses") },
   { v: "bookmarks", l: msg("Bookmarks") },
@@ -261,6 +263,8 @@ function NewCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState<CourseLevel>("intermediate");
   const [tags, setTags] = useState("");
+  const [brief, setBrief] = useState("");
+  const [lessons, setLessons] = useState("");
   const create = useMutation({
     mutationFn: () =>
       post<{ id: string }>("/api/learning/courses", {
@@ -271,12 +275,16 @@ function NewCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           .split(",")
           .map((x) => x.trim().replace(/^#/, ""))
           .filter(Boolean),
+        ...(brief.trim() ? { brief: brief.trim() } : {}),
+        ...(lessons ? { lessons: Number(lessons) } : {}),
       }),
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ["courses"] });
       onOpenChange(false);
       setTopic("");
       setTags("");
+      setBrief("");
+      setLessons("");
       router.push(`/app/learning/${c.id}`);
     },
     onError: (e: Error) => toast.error(e instanceof ApiError && e.code === "quota_exceeded" ? t("You've used your token allowance for this period.") : e.message),
@@ -319,7 +327,7 @@ function NewCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
         </div>
         <div className="space-y-1.5">
           <span className="block text-[12.5px] font-medium text-fg-muted">{t("Level")}</span>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("Level")}>
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-0.5 sm:grid-cols-4" role="radiogroup" aria-label={t("Level")}>
             {LEVELS.map((l) => (
               <button
                 key={l}
@@ -334,6 +342,28 @@ function NewCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
             ))}
           </div>
         </div>
+        <label className="block space-y-1.5">
+          <span className="block text-[12.5px] font-medium text-fg-muted">{t("What should it include? (optional)")}</span>
+          <textarea
+            value={brief}
+            onChange={(e) => setBrief(e.target.value)}
+            rows={4}
+            maxLength={3000}
+            placeholder={t("For example: hardware and circuits, code examples in C, calculations, real applications, exercises and a final project.")}
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle focus:border-border-strong"
+          />
+          <span className="block text-[12px] text-fg-subtle">{t("Every lesson follows this. Key facts about the topic are researched first, so lessons agree with each other.")}</span>
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-[12.5px] font-medium text-fg-muted">{t("Number of lessons")}</span>
+          <select value={lessons} onChange={(e) => setLessons(e.target.value)} className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-[13px] text-fg">
+            {LESSON_COUNTS.map((n) => (
+              <option key={n} value={n}>
+                {n ? n : t("Let the course designer decide")}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block space-y-1.5">
           <span className="block text-[12.5px] font-medium text-fg-muted">{t("Tags (optional, comma-separated)")}</span>
           <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t("power, inverters")} />

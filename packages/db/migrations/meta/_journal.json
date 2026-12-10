@@ -281,6 +281,13 @@
       "when": 1796883939429,
       "tag": "0039_course_latest",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796899948467,
+      "tag": "0040_course_brief_facts",
+      "breakpoints": true
     }
   ]
 }
