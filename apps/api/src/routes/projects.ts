@@ -34,7 +34,7 @@ import { holdSource, retireSource } from "../services/brain";
 import { inBackground, learnFromDocument } from "../services/brain-learn";
 import { isSupported, SUPPORTED_HINT } from "../services/extract";
 import { dropProjectGuestIfDone, ensureProjectGuest, getProjectAccess, isGuest, isWorkspaceAdmin, projectVisibleTo, requireNotGuest, requireProjectEdit } from "../services/projects";
-import { MAX_UPLOAD_BYTES } from "./documents";
+import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { getOrgPeriod, getProjectQuotaStatus } from "../services/quota";
 import { resolveWorkFolder } from "../services/work-folder";
 import { defaultUserQuota, periodEnd, periodStart } from "@aatmiq/shared";
@@ -454,7 +454,7 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext) {
     const file = await req.file({ limits: { fileSize: MAX_UPLOAD_BYTES } });
     if (!file) throw badRequest("No file was uploaded");
     const data = await file.toBuffer();
-    if (file.file.truncated) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+    if (file.file.truncated) throw new HttpError(413, tooLargeMessage(), "too_large");
     const name = file.filename.replace(/[\\/]/g, "_").slice(0, 200) || "Untitled";
     // "Upload a new version": the old source stays for reference but is left out of answers.
     const replacesField = file.fields.replaces as { value?: string } | undefined;

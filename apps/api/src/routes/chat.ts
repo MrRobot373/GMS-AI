@@ -22,7 +22,7 @@ import { calcContext, findCalculation, saveChatCalculation } from "../services/c
 import { awaitApproval, callConnectorTool, chatConnectorTools, decideApproval, waitingApprovals } from "../services/chat-connectors";
 import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, RESEARCH_CALLS_PER_ROUND, RESEARCH_PAGE_READS, RESEARCH_ROUNDS, RESEARCH_WEB_SEARCHES, researchPrompt, runChatTool, type ChatToolSet } from "../services/chat-tools";
 import { getGemSettings, webSearchDeps } from "../services/gem";
-import { MAX_UPLOAD_BYTES } from "./documents";
+import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { asData, chatWebSearch, domainOf, dropModelImages, dropUnknownCitations, queryModel } from "../services/chat-web";
 import { webSearchReady, type WebSearchDeps } from "../services/web-search";
 
@@ -383,7 +383,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     for await (const part of req.parts({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })) {
       if (part.type !== "file") continue;
       const data = await part.toBuffer();
-      if (part.file.truncated) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+      if (part.file.truncated) throw new HttpError(413, tooLargeMessage(), "too_large");
       saved = await ctx.chatSandbox.addInput(c.id, u.id, part.filename, data).catch((e) => {
         throw new HttpError(413, e instanceof Error ? e.message : "This chat's folder is full.", "too_large");
       });

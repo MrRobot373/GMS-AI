@@ -28,7 +28,11 @@ export function isPictureName(name: string): boolean {
 const SHEET_EXTENSIONS = new Set(["xlsx", "xlsm"]);
 /** Pages with less text than this are treated as scanned and read with OCR. */
 const SCANNED_PAGE_CHARS = 25;
-const MAX_OCR_PAGES = 60;
+/**
+ * Scanned pages read with OCR per PDF (DOC_MAX_OCR_PAGES; default: all of them, up to the page limit). It was 60, which
+ * left a scanned textbook 95% unsearchable (11 Dec: three 600-800 page scanned books). It runs in the background job.
+ */
+const maxOcrPages = () => Number(process.env.DOC_MAX_OCR_PAGES) || Number(process.env.DOC_MAX_PDF_PAGES) || 2_000;
 const MAX_SHEET_ROWS = 20_000;
 
 const TEXT_EXTENSIONS = new Set([
@@ -121,14 +125,61 @@ async function extractPdf(data: Buffer): Promise<PageText[]> {
   const pages = (text as string[]).map((t, i) => ({ page: i + 1, text: t }));
   const { ocrEnabled, ocrImage } = await import("./ocr");
   if (!ocrEnabled()) return pages;
-  let ocrd = 0;
-  for (const p of pages) {
-    if (p.text.replace(/\s/g, "").length >= SCANNED_PAGE_CHARS || ocrd >= MAX_OCR_PAGES) continue;
-    const png = await renderPageAsImage(pdf, p.page, { canvasImport: () => import("@napi-rs/canvas"), scale: 2 });
-    p.text = await ocrImage(Buffer.from(png));
-    ocrd++;
+  const scanned = pages.filter((p) => p.text.replace(/\s/g, "").length < SCANNED_PAGE_CHARS).slice(0, maxOcrPages());
+  if (!scanned.length) return pages;
+  // Scanned pages are drawn with the full pdf.js, which decodes JBIG2 and JPEG 2000 images; unpdf's build can't (its
+  // image decoders are left out), so a scanned book drew as a blank page with a few coloured boxes and OCR read
+  // nothing (11 Dec: three textbooks of JBIG2 scans, about 140 characters a page). unpdf stays the fallback.
+  const full = await openFullPdf(data).catch(() => null);
+  try {
+    for (const p of scanned) {
+      const png = full ? await renderFull(full, p.page) : Buffer.from(await renderPageAsImage(pdf, p.page, { canvasImport: () => import("@napi-rs/canvas"), scale: 2 }));
+      p.text = await ocrImage(png);
+    }
+  } finally {
+    await full?.loadingTask.destroy().catch(() => {});
   }
   return pages;
+}
+
+type FullPdf = Awaited<ReturnType<(typeof import("pdfjs-dist/legacy/build/pdf.mjs"))["getDocument"]>["promise"]>;
+
+/** The PDF opened with the full pdf.js and its image decoders (pdfjs-dist's wasm folder). */
+async function openFullPdf(data: Buffer): Promise<FullPdf> {
+  const { createRequire } = await import("node:module");
+  const { dirname, join } = await import("node:path");
+  const root = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // In Node, pdf.js runs its "worker" in the same thread and takes it from globalThis.pdfjsWorker when one is set.
+  // unpdf sets its own there (the one without image decoders), so the full pdf.js is handed its own worker while it
+  // starts up (it keeps it from then on), and unpdf gets its own back.
+  const prev = (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker;
+  // @ts-expect-error: the worker module ships without type declarations.
+  const { WorkerMessageHandler } = (await import("pdfjs-dist/legacy/build/pdf.worker.mjs")) as { WorkerMessageHandler: unknown };
+  (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = { WorkerMessageHandler };
+  try {
+    return await pdfjs.getDocument({
+      data: new Uint8Array(data),
+      // Image decoders, the 14 standard fonts and character maps, all from the package (nothing is downloaded).
+      wasmUrl: join(root, "wasm") + "/",
+      standardFontDataUrl: join(root, "standard_fonts") + "/",
+      cMapUrl: join(root, "cmaps") + "/",
+      verbosity: 0,
+    }).promise;
+  } finally {
+    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = prev;
+  }
+}
+
+/** One page as a PNG at twice its size (about 150 dpi for a book page), enough for OCR. */
+async function renderFull(pdf: FullPdf, pageNo: number): Promise<Buffer> {
+  const page = await pdf.getPage(pageNo);
+  const viewport = page.getViewport({ scale: 2 });
+  const { createCanvas } = await import("@napi-rs/canvas");
+  const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  await page.render({ canvas: canvas as never, canvasContext: canvas.getContext("2d") as never, viewport }).promise;
+  page.cleanup();
+  return canvas.toBuffer("image/png");
 }
 
 /** What `pdfRead` read of a PDF. */

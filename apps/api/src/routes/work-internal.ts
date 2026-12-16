@@ -28,7 +28,7 @@ import { randomToken } from "../crypto";
 import { badRequest, HttpError, notFound } from "../errors";
 import { documentText, retrieve } from "../services/documents";
 import { isSupported, SUPPORTED_HINT } from "../services/extract";
-import { MAX_UPLOAD_BYTES } from "./documents";
+import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { safePath } from "./work";
 import { resolveModel } from "../services/models";
 import { quotaFor, quotaMessage } from "../services/quota";
@@ -495,7 +495,7 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
     });
     const s = await stat(full).catch(() => null);
     if (!s?.isFile()) throw missing;
-    if (s.size > MAX_UPLOAD_BYTES) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+    if (s.size > MAX_UPLOAD_BYTES) throw new HttpError(413, tooLargeMessage(), "too_large");
     if (s.size === 0) throw badRequest("The file is empty.");
     const file = basename(full);
     // A chosen name keeps the file's extension, so Aatmiq knows how to read it.

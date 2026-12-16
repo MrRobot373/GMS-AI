@@ -132,6 +132,8 @@ export async function searchSources(
     rank?: (r: WebResult) => number;
     /** Results ranked below this are left out, as long as at least 3 others remain. */
     minRank?: number;
+    /** Results never kept, however few remain (a site's home page, for a lesson). */
+    exclude?: (r: WebResult) => boolean;
   } = {},
 ): Promise<WebResult[]> {
   const { perQuery = RESULTS_PER_QUERY, keep = SOURCES_MAX, read = PAGES_READ, maxChars = PAGE_CHARS } = opts;
@@ -151,7 +153,8 @@ export async function searchSources(
     }
   }
   const rank = opts.rank;
-  const scored = rank ? all.map((r, i) => ({ r, i, s: rank(r) })).sort((a, b) => b.s - a.s || a.i - b.i) : all.map((r, i) => ({ r, i, s: 0 }));
+  const pool = opts.exclude ? all.filter((r) => !opts.exclude!(r)) : all;
+  const scored = rank ? pool.map((r, i) => ({ r, i, s: rank(r) })).sort((a, b) => b.s - a.s || a.i - b.i) : pool.map((r, i) => ({ r, i, s: 0 }));
   const good = opts.minRank === undefined ? scored : scored.filter((x) => x.s >= opts.minRank!);
   const ordered = (good.length >= 3 ? good : scored).map((x) => x.r);
   return readPages(deps, ordered.slice(0, keep), { max: read, maxChars });

@@ -10,7 +10,7 @@ import type { AppContext } from "./context";
 import { createSecretBox, sha256 } from "./crypto";
 import { localeOf, msg, tr } from "./i18n";
 import { HttpError } from "./errors";
-import { documentRoutes } from "./routes/documents";
+import { documentRoutes, MAX_UPLOAD_BYTES } from "./routes/documents";
 import { createStorage, type Storage } from "./services/storage";
 import { adminOrgRoutes } from "./routes/admin-org";
 import { groupRoutes } from "./routes/groups";
@@ -187,7 +187,8 @@ export async function buildApp(
     return reply.status(500).send({ error: tr(localeOf(req), msg("Something went wrong on the server.")), code: "internal" });
   });
 
-  await app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
+  // Each route sets its own limit; this is the most any of them takes.
+  await app.register(multipart, { limits: { fileSize: Math.max(MAX_UPLOAD_BYTES, 25 * 1024 * 1024), files: 1 } });
 
   app.get("/api/health", async () => ({ ok: true }));
 

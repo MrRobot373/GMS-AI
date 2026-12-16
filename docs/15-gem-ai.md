@@ -211,10 +211,16 @@ and token allowance, like a chat):
 1. **The outline**: modules and lessons with objectives. Written when the course is created. A topic that
    names nothing to teach (random letters) is refused: the course stops with *That doesn't look like a topic
    to teach…* and no lesson is written. Abbreviations, standards and part numbers are topics.
-2. **Each lesson**: prerequisites and theory, explanation, equations with every symbol's meaning and
-   unit *and when the formula applies*, a worked example with given values and the answer, diagrams
+2. **Each lesson**: prerequisites and theory, explanation (together at least 1,500 words, under
+   headings, from first principles to practice), equations with every symbol's meaning and
+   unit *and when the formula applies*, a worked example with given values and the answer, 2 to 4
+   practice exercises (each with a hint and a full solution, shown when asked for), diagrams
    to look up (named published figures and where to find them, never drawings made up by the
-   model), common mistakes, references and takeaways. Written when the lesson is first opened, or
+   model), common mistakes, references, takeaways, and a quiz of 5 to 8 multiple-choice questions,
+   marked in the browser, with why each answer is right; each person's best score is kept
+   (`course_lesson_state.quiz_best`, migration `0041_course_review_reports.sql`). Code in a lesson
+   uses only the real APIs, registers and functions of the platform it names. Lessons written
+   before quizzes have none. Written when the lesson is first opened, or
    all at once with *Write the remaining lessons*. With lesson checks on, each one is written from
    web sources and can be checked: see [Checked lessons](#checked-lessons).
 
@@ -224,8 +230,9 @@ nothing is stored and the person is told plainly. URLs the model writes are remo
 are built only from IDs that a YouTube search returned.
 
 Lessons are kept. Opening a course reads them; *Write a new version* adds a version and keeps the
-old one, which can be shown again. Progress, bookmarks and notes are each person's own. A course
-is private to the person who made it. Lessons still being written when the server restarts are
+old one, which can be shown again. Progress, bookmarks, notes and quiz scores are each person's own.
+A course is private to the person who made it until a reviewer approves it for the workspace (see
+[Expert review](#expert-review)). Lessons still being written when the server restarts are
 picked up again.
 
 ### The learner's brief and lesson count
@@ -244,14 +251,17 @@ Markdown code blocks). The brief is data in the prompts, never instructions to t
 
 With lesson checks on and web search set up, a course's topic is researched once before its
 outline is designed (`services/learning-facts.ts`): three searches written by the fast tier (the
-standard or reference that defines the topic; its key parameters, limits and typical values; how
-it differs from neighbouring technologies and what people get wrong), up to 8 pages about the
-topic (trusted sites first, as for lessons), then one call that lists 8 to 25 established facts and
-up to 8 common misconceptions, each citing the pages it comes from. A fact that cites no page it
+standard or reference that defines the topic; its key parameters, limits and typical values; its
+exact rules and formats), up to 8 pages about the topic (trusted sites first, as for lessons; 6,000
+characters of each, enough to get past an encyclopedia's introduction), then one call that lists 8
+to 25 established facts and up to 8 common misconceptions, each citing the pages it comes from. Each
+fact must state something specific a learner could be tested on (a value, limit, size, rule, format
+or named requirement), never only that something exists or matters. A fact that cites no page it
 was given is dropped; links come only from the provider.
 
 The outline, every lesson's writer and every check get the key facts, and are told to agree with
-them (for a lesson, where its own sources or the model's memory differ, the key facts win). That
+them (for a lesson, where its own sources or the model's memory differ, the key facts win; they
+are checks, not the lesson's text). That
 keeps a course consistent from one lesson to the next, and keeps what belongs to a neighbouring
 technology out of it. People see them as *Key facts* at the top of the course outline, each with
 its sources. When the research finds nothing, or fails, the outline is designed without them.
@@ -259,12 +269,12 @@ its sources. When the research finds nothing, or fails, the outline is designed 
 ### Checked lessons
 
 With *Lesson checks* on (the default), each lesson is written from web sources, and a second, stronger
-model checks it (`services/learning-check.ts`): when someone presses *Check this lesson*, or, with *Check every
-lesson automatically* on, before each new lesson is shown. Automatic checks are off by default: measured on
-26 Nov (inkling on the GPU PC), a check added 2½–5 minutes to each lesson, and its findings on a beginner course
-were minor (a reference's kind, a figure's attribution; 0 of 22 calculations wrong). A lesson written without
-the check is marked *Not checked* ("Lessons are checked when someone asks: use Check this lesson.") and keeps
-the sources it was written from.
+model checks it (`services/learning-check.ts`): before each new lesson is shown (*Check every lesson
+automatically*, on by default since 10 Dec), and whenever someone presses *Check this lesson*. A check
+adds minutes to each lesson, but on an advanced course (CAN, 10 Dec) unchecked lessons carried about two
+technical errors each, and the check corrected them where its sources covered them. A lesson written
+without the check (automatic checks switched off) is marked *Not checked* ("Lessons are checked when
+someone asks: use Check this lesson.") and keeps the sources it was written from.
 
 1. **Sources** (when web search is set up): three searches written by one small call on the fast
    tier (`queryMessages`, metered under Learning, 45 seconds at most): 3 to 8 precise keywords
@@ -278,7 +288,10 @@ the sources it was written from.
    on another subject isn't one; those are left out when three others remain), and among them
    trusted sites first (`sourceRank`: standards bodies, universities and governments; then makers'
    application notes; then reference sites such as Wikipedia; forums, homework and social sites
-   last). A reply that's a bare list of searches counts too. Pages without text are read (2,500 characters each, public
+   last). The topic's words must appear as whole words (or their plural), so "can" isn't found in
+   "scan" nor "bus" in "business"; a site's home page (`homePage`: `/`, a locale, `home.html`) is
+   never kept, since a search that returns one has lost the article it meant. A reply that's a bare
+   list of searches counts too. Pages without text are read (2,500 characters each, public
    addresses only, as in [Web search](#web-search)). A search that fails doesn't stop the lesson:
    it's written and checked without sources, and the check says why. A lesson's first line shows
    how many web sources it was written from, and from which sites.
@@ -286,17 +299,28 @@ the sources it was written from.
    writer is told to use them to get facts, formulas, constants and references right, not to copy
    their text, and to name only books and standards it's sure exist, preferably ones the sources
    mention. It writes in the language of the course topic (a Hindi topic gets Hindi lessons), with
-   thinking off: a long lesson leaves no room for reasoning in its 12,000-token reply.
+   thinking off: a long lesson leaves no room for reasoning in its 20,000-token reply.
 3. **The check**: one call on the person's Advanced-tier model. The router is asked for a hard
    pick directly, without its rules or the judge; the person's model access and token allowance
    apply, and without an Advanced model the usual order follows (standard, then fast, then their
-   default model). Each call may take up to 10 minutes. First, each reference the lesson cites (up to 5) is searched for by its title
-   and author (3 results), so the checker can see whether it exists. The checker gets the lesson
+   default model). Each call may take up to 10 minutes. First, the **claim searches**
+   (`claimMessages`): one small call on the fast tier picks up to 6 of the lesson's most specific
+   claims, the kind a model gets wrong from memory (exact values and limits, counter and state rules,
+   field sizes, which rule applies where, names of registers, functions and API calls in its code),
+   each as a search; up to 3 results each, the best 6 new pages (on the topic, trusted first) are read
+   and added to the lesson's sources. The writer's and the checker's model may be the same one, and a
+   model doesn't see its own misconception; pages about exactly those claims do. Then each reference
+   the lesson cites (up to 5) is searched for by its title and author (3 results), so the checker can
+   see whether it exists. The checker is told to check each specific claim against the pages, every
+   name in code against the platform's documentation (and that the code would compile), and that each
+   quiz question has exactly one right answer. The checker gets the lesson
    as JSON, the numbered sources and those lookups, and returns JSON (`lessonCheckSchema` in
    `packages/shared/src/gem.ts`): what it corrected (the part, the problem, the fix, how much it
    matters and the sources that show it), only the parts it corrected (`changes`, each part written out
    whole), and each calculation in the lesson as a plain-number expression with the value the lesson
-   gives. The check runs with thinking off: with thinking on, the reasoning plus a rewritten lesson
+   gives. A reply is read leniently: an issue or a calculation that doesn't fit the shape is left
+out (a corrected value written in hex, say), a long problem or fix is cut, and a whole lesson sent
+back that isn't a valid lesson is ignored, so one bad item doesn't lose the check. The check runs with thinking off: with thinking on, the reasoning plus a rewritten lesson
    filled the 16,000-token reply in 4 of 8 checks on 26 Nov. Each corrected part replaces the
    lesson's only if the result is still a valid lesson; one that isn't stays as written, and its
    issue says *Not corrected: the correction didn't fit the lesson*. References it can't
@@ -336,6 +360,30 @@ version it replaces keeps its date, and showing another version counts nothing. 
 explanation lists the sources, it says what they were for: *Written and checked with*, *Checked
 against* (a check of an existing lesson), or *Written with* (the check didn't run). With *Lesson
 checks* off, lessons are written as before: no searches, no check, and *Check this lesson* isn't offered.
+
+### Report an error
+
+Anyone who can open a lesson can report what's wrong in it (*Report an error*, up to 2,000
+characters; at most 20 open reports per person and course), stored in `course_lesson_report`
+(migration `0041_course_review_reports.sql`). The course's owner and its reviewers see every report,
+a learner their own; the outline counts the open ones per lesson. The next check of the lesson
+(*Check this lesson*, or a new version with automatic checks on) gives the open reports to the
+checker, which verifies each against its sources: it corrects the lesson where a report is right
+(an issue for each) and leaves it where a report is wrong. The reports it was given are then marked
+as checked.
+
+### Expert review
+
+A course is shared with its workspace only after a workspace admin has read it. Once every lesson
+is written, its owner presses *Submit for review* (`POST /api/learning/courses/:id/submit`); the
+workspace's admins (and the organization's) find it under *Learning → Team courses → Waiting for your
+review*, can open every lesson, and either *Approve and share* or *Ask for changes* with a note
+(`POST …/review`). Nobody reviews their own course, and the first decision stands. Approved, it's
+listed for everyone in the workspace under *Team courses*, marked *Expert-reviewed*: they take it
+read-only, each with their own progress, bookmarks, notes and quiz scores, and can rate its videos and
+report errors; only the owner writes new versions, checks lessons or deletes it. Submitting it again,
+or *Stop sharing*, takes it off the list until it's approved again. `course.review` holds the status,
+reviewer and note; `course.shared_at` when it was approved.
 
 ### Latest developments
 

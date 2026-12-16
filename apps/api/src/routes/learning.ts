@@ -1,12 +1,14 @@
 /**
- * GEM AI Learning (docs/15-gem-ai.md). Courses are their owner's alone: every route loads the
- * course for the signed-in person and answers "not found" for anyone else's.
+ * GEM AI Learning (docs/15-gem-ai.md). A course is its owner's: only they change it. Others see it
+ * in two cases (viewCourse): a workspace admin reviewing it once it's submitted for review, and
+ * everyone in the workspace once a reviewer has approved it (read-only, each with their own
+ * progress). Anyone else gets "not found".
  */
-import { and, asc, course, courseLesson, courseLessonState, desc, eq, inArray, isNotNull, isNull, sql, videoFeedback, type CourseLatest, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
-import { courseCreateSchema, courseUpdateSchema, lessonStateSchema, videoFeedbackSchema } from "@aatmiq/shared";
+import { and, asc, course, courseLesson, courseLessonReport, courseLessonState, desc, eq, inArray, isNotNull, isNull, ne, sql, user, videoFeedback, type CourseLatest, type CourseReview, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
+import { courseCreateSchema, courseReviewSchema, courseUpdateSchema, lessonReportSchema, lessonStateSchema, videoFeedbackSchema, workspaceCan, type WorkspaceRole } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { audit, parse, requireUser, type AppContext, type SessionUser } from "../context";
+import { audit, getMembership, parse, requireUser, type AppContext, type SessionUser } from "../context";
 import { badRequest, forbidden, notFound } from "../errors";
 import { localeOf, tr, type Locale } from "../i18n";
 import { getGemSettings, requireModule, webSearchDeps } from "../services/gem";
@@ -23,6 +25,35 @@ async function ownCourse(ctx: AppContext, u: SessionUser, id: string) {
   if (!c || c.userId !== u.id) throw notFound("Course not found");
   await requireModule(ctx, u, c.workspaceId, "learning");
   return c;
+}
+
+/** Who may review courses in a workspace: its admins (and the organization's). */
+async function isReviewer(ctx: AppContext, u: SessionUser, workspaceId: string) {
+  const m = await getMembership(ctx.db, workspaceId, u.id);
+  return workspaceCan(u.orgRole, (m?.role as WorkspaceRole | undefined) ?? null, "workspace.members.manage");
+}
+
+type CourseRole = "owner" | "reviewer" | "learner";
+
+/**
+ * A course this person may open, and as whom: its owner; a reviewer while it's submitted for review
+ * (or after, to see what they approved); anyone in the workspace once it's shared.
+ */
+async function viewCourse(ctx: AppContext, u: SessionUser, id: string) {
+  const [c] = await ctx.db.select().from(course).where(eq(course.id, id));
+  if (!c) throw notFound("Course not found");
+  if (c.userId === u.id) {
+    await requireModule(ctx, u, c.workspaceId, "learning");
+    return { c, role: "owner" as CourseRole };
+  }
+  // Not theirs: nothing about it (not even that it exists) unless it's shared or theirs to review.
+  if (!c.sharedAt && c.review?.status !== "submitted") throw notFound("Course not found");
+  await requireModule(ctx, u, c.workspaceId, "learning").catch(() => {
+    throw notFound("Course not found");
+  });
+  if (c.review?.status === "submitted" && (await isReviewer(ctx, u, c.workspaceId))) return { c, role: "reviewer" as CourseRole };
+  if (c.sharedAt) return { c, role: "learner" as CourseRole };
+  throw notFound("Course not found");
 }
 
 const ordinalParam = (v: string) => {
@@ -103,6 +134,8 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
         archivedAt: course.archivedAt,
         createdAt: course.createdAt,
         updatedAt: course.updatedAt,
+        review: course.review,
+        sharedAt: course.sharedAt,
         lessons: sql<number>`(select count(*)::int from course_lesson l where l.course_id = ${cid} and l.current)`,
         ready: sql<number>`(select count(*)::int from course_lesson l where l.course_id = ${cid} and l.current and l.status = 'ready')`,
         completed: sql<number>`(select count(*)::int from course_lesson_state s where s.course_id = ${cid} and s.user_id = ${u.id} and s.completed_at is not null)`,
@@ -122,6 +155,46 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
       .limit(300);
     const locale = localeOf(req);
     return rows.map((r) => ({ ...r, error: r.error && tr(locale, r.error) }));
+  });
+
+  /**
+   * Team courses: the workspace's courses a reviewer approved, other people's (each person's own
+   * progress on them). For a reviewer, also the ones waiting for review.
+   */
+  app.get<{ Querystring: { workspaceId: string } }>("/api/learning/team", async (req) => {
+    const u = await requireUser(ctx, req);
+    await requireModule(ctx, u, req.query.workspaceId, "learning");
+    const cid = sql.raw(`"course"."id"`);
+    const cols = {
+      id: course.id,
+      title: course.title,
+      topic: course.topic,
+      level: course.level,
+      tags: course.tags,
+      review: course.review,
+      sharedAt: course.sharedAt,
+      author: user.name,
+      lessons: sql<number>`(select count(*)::int from course_lesson l where l.course_id = ${cid} and l.current)`,
+      completed: sql<number>`(select count(*)::int from course_lesson_state s where s.course_id = ${cid} and s.user_id = ${u.id} and s.completed_at is not null)`,
+      reports: sql<number>`(select count(*)::int from course_lesson_report r where r.course_id = ${cid} and r.resolved_at is null)`,
+    };
+    const shared = await db
+      .select(cols)
+      .from(course)
+      .innerJoin(user, eq(user.id, course.userId))
+      .where(and(eq(course.workspaceId, req.query.workspaceId), ne(course.userId, u.id), isNotNull(course.sharedAt), isNull(course.archivedAt)))
+      .orderBy(desc(course.sharedAt))
+      .limit(300);
+    const toReview = (await isReviewer(ctx, u, req.query.workspaceId))
+      ? await db
+          .select(cols)
+          .from(course)
+          .innerJoin(user, eq(user.id, course.userId))
+          .where(and(eq(course.workspaceId, req.query.workspaceId), ne(course.userId, u.id), sql`${course.review}->>'status' = 'submitted'`))
+          .orderBy(asc(sql`${course.review}->>'submittedAt'`))
+          .limit(100)
+      : [];
+    return { shared, toReview };
   });
 
   /** Tags in use in the person's library. */
@@ -169,8 +242,14 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
 
   app.get<{ Params: { id: string } }>("/api/learning/courses/:id", async (req) => {
     const u = await requireUser(ctx, req);
-    const c = await ownCourse(ctx, u, req.params.id);
+    const { c, role } = await viewCourse(ctx, u, req.params.id);
     const lessons = await lessonList(db, c.id, u.id);
+    const reports = await db
+      .select({ ordinal: courseLessonReport.ordinal, n: sql<number>`count(*)::int` })
+      .from(courseLessonReport)
+      .where(and(eq(courseLessonReport.courseId, c.id), isNull(courseLessonReport.resolvedAt)))
+      .groupBy(courseLessonReport.ordinal);
+    const [author] = role === "owner" ? [{ name: u.name }] : await db.select({ name: user.name }).from(user).where(eq(user.id, c.userId));
     const locale = localeOf(req);
     // The outline's modules, each with the lessons it holds.
     const modules = c.outline
@@ -184,7 +263,16 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
         })()
       : [];
     const latest = c.latest && { ...c.latest, error: c.latest.error ? tr(locale, c.latest.error) : null };
-    return { ...c, error: c.error && tr(locale, c.error), latest, modules, lessons: lessons.map((l) => ({ ...l })) };
+    return {
+      ...c,
+      error: c.error && tr(locale, c.error),
+      latest,
+      modules,
+      lessons: lessons.map((l) => ({ ...l, reports: reports.find((r) => r.ordinal === l.ordinal)?.n ?? 0 })),
+      role,
+      author: author?.name ?? null,
+      canReview: role === "reviewer",
+    };
   });
 
   /**
@@ -249,7 +337,7 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
   /** A saved lesson (the current version, or ?version=n). Never regenerates it. */
   app.get<{ Params: { id: string; ordinal: string }; Querystring: { version?: string } }>("/api/learning/courses/:id/lessons/:ordinal", async (req) => {
     const u = await requireUser(ctx, req);
-    const c = await ownCourse(ctx, u, req.params.id);
+    const { c, role } = await viewCourse(ctx, u, req.params.id);
     const ordinal = ordinalParam(req.params.ordinal);
     const version = req.query.version ? Number(req.query.version) : null;
     const [l] = await db
@@ -263,12 +351,20 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
       .where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinal)))
       .orderBy(asc(courseLesson.version));
     const [state] = await db.select().from(courseLessonState).where(and(eq(courseLessonState.courseId, c.id), eq(courseLessonState.ordinal, ordinal), eq(courseLessonState.userId, u.id)));
-    await db.update(course).set({ lastLesson: ordinal, lastOpenedAt: new Date() }).where(eq(course.id, c.id));
+    if (role === "owner") await db.update(course).set({ lastLesson: ordinal, lastOpenedAt: new Date() }).where(eq(course.id, c.id));
     if (l.status === "ready" && l.videos?.length && (!l.videosCheckedAt || Date.now() - l.videosCheckedAt.getTime() > VIDEO_RECHECK_MS)) void ctx.learning.refreshVideos(l.id);
     const total = (await lessonList(db, c.id, u.id)).length;
     const locale = localeOf(req);
     // The organization's lesson check: "Check this lesson" is offered only when it's on.
-    const canCheck = (await getGemSettings(db)).lessonCheck;
+    const canCheck = role === "owner" && (await getGemSettings(db)).lessonCheck;
+    // Reports: all of them for the owner and a reviewer; a learner sees their own.
+    const reports = await db
+      .select({ id: courseLessonReport.id, text: courseLessonReport.text, createdAt: courseLessonReport.createdAt, resolvedAt: courseLessonReport.resolvedAt, by: user.name, mine: sql<boolean>`${courseLessonReport.userId} = ${u.id}` })
+      .from(courseLessonReport)
+      .leftJoin(user, eq(user.id, courseLessonReport.userId))
+      .where(and(eq(courseLessonReport.courseId, c.id), eq(courseLessonReport.ordinal, ordinal), role === "learner" ? eq(courseLessonReport.userId, u.id) : undefined))
+      .orderBy(desc(courseLessonReport.createdAt))
+      .limit(50);
     return {
       ...l,
       error: l.error && tr(locale, l.error),
@@ -280,6 +376,8 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
       total,
       courseTitle: c.title,
       canCheck,
+      role,
+      reports,
     };
   });
 
@@ -290,7 +388,7 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
    */
   app.put<{ Params: { id: string; ordinal: string; videoId: string } }>("/api/learning/courses/:id/lessons/:ordinal/videos/:videoId/feedback", async (req) => {
     const u = await requireUser(ctx, req);
-    const c = await ownCourse(ctx, u, req.params.id);
+    const { c } = await viewCourse(ctx, u, req.params.id);
     const ordinal = ordinalParam(req.params.ordinal);
     const body = parse(videoFeedbackSchema, req.body);
     const videoId = req.params.videoId;
@@ -406,10 +504,10 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
     return { ok: true, queued: waiting.length };
   });
 
-  /** Mark complete, bookmark, or keep a note on a lesson. */
+  /** Mark complete, bookmark, keep a note on a lesson, or record a quiz attempt (the best score is kept). */
   app.put<{ Params: { id: string; ordinal: string } }>("/api/learning/courses/:id/lessons/:ordinal/state", async (req) => {
     const u = await requireUser(ctx, req);
-    const c = await ownCourse(ctx, u, req.params.id);
+    const { c } = await viewCourse(ctx, u, req.params.id);
     const ordinal = ordinalParam(req.params.ordinal);
     const body = parse(lessonStateSchema, req.body);
     const [l] = await db.select({ id: courseLesson.id }).from(courseLesson).where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinal)));
@@ -418,11 +516,97 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
     if (body.completed !== undefined) set.completedAt = body.completed ? new Date() : null;
     if (body.bookmarked !== undefined) set.bookmarkedAt = body.bookmarked ? new Date() : null;
     if (body.note !== undefined) set.note = body.note;
+    // The best attempt: a score as a share of its total, so a quiz that changed length still compares.
+    const quiz = body.quiz
+      ? {
+          quizBest: sql`case when ${courseLessonState.quizBest} is null or ${courseLessonState.quizTotal} is null or ${body.quiz.score}::float / ${body.quiz.total} >= ${courseLessonState.quizBest}::float / greatest(${courseLessonState.quizTotal}, 1) then ${body.quiz.score} else ${courseLessonState.quizBest} end`,
+          quizTotal: sql`case when ${courseLessonState.quizBest} is null or ${courseLessonState.quizTotal} is null or ${body.quiz.score}::float / ${body.quiz.total} >= ${courseLessonState.quizBest}::float / greatest(${courseLessonState.quizTotal}, 1) then ${body.quiz.total} else ${courseLessonState.quizTotal} end`,
+        }
+      : {};
     const [row] = await db
       .insert(courseLessonState)
-      .values({ courseId: c.id, ordinal, userId: u.id, ...set })
-      .onConflictDoUpdate({ target: [courseLessonState.courseId, courseLessonState.ordinal, courseLessonState.userId], set: { ...set, updatedAt: new Date() } })
+      .values({ courseId: c.id, ordinal, userId: u.id, ...set, ...(body.quiz ? { quizBest: body.quiz.score, quizTotal: body.quiz.total } : {}) })
+      .onConflictDoUpdate({ target: [courseLessonState.courseId, courseLessonState.ordinal, courseLessonState.userId], set: { ...set, ...quiz, updatedAt: new Date() } })
       .returning();
     return row;
+  });
+
+  /**
+   * Report an error in a lesson. Anyone who can open the course can; the owner and a reviewer see
+   * every report, and "Check this lesson" has the checker verify the open ones.
+   */
+  app.post<{ Params: { id: string; ordinal: string } }>("/api/learning/courses/:id/lessons/:ordinal/reports", async (req) => {
+    const u = await requireUser(ctx, req);
+    const { c } = await viewCourse(ctx, u, req.params.id);
+    const ordinal = ordinalParam(req.params.ordinal);
+    const body = parse(lessonReportSchema, req.body);
+    const [l] = await db.select({ id: courseLesson.id }).from(courseLesson).where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinal), eq(courseLesson.current, true)));
+    if (!l) throw notFound("Lesson not found");
+    const [open] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(courseLessonReport)
+      .where(and(eq(courseLessonReport.courseId, c.id), eq(courseLessonReport.userId, u.id), isNull(courseLessonReport.resolvedAt)));
+    if ((open?.n ?? 0) >= 20) throw badRequest("You have 20 open reports on this course. Wait for a check to look at them.");
+    const [r] = await db.insert(courseLessonReport).values({ courseId: c.id, ordinal, userId: u.id, text: body.text }).returning();
+    await audit(ctx, { actor: u, action: "lesson.reported", workspaceId: c.workspaceId, targetType: "course", targetId: c.id, meta: { ordinal } });
+    return r;
+  });
+
+  /**
+   * Submit the course for expert review: a workspace admin reads it and approves it (it's shared with
+   * the workspace) or sends it back with a note. Every lesson must be written first. A course already
+   * shared stops being shared until it's approved again.
+   */
+  app.post<{ Params: { id: string } }>("/api/learning/courses/:id/submit", async (req) => {
+    const u = await requireUser(ctx, req);
+    const c = await ownCourse(ctx, u, req.params.id);
+    if (c.status !== "ready") throw badRequest("The course's outline isn't ready yet.");
+    if (c.review?.status === "submitted") return { ok: true, review: c.review };
+    const [notReady] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(courseLesson)
+      .where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.current, true), ne(courseLesson.status, "ready")));
+    if ((notReady?.n ?? 0) > 0) throw badRequest("Write every lesson before you submit the course for review.");
+    const review: CourseReview = { status: "submitted", submittedAt: new Date().toISOString() };
+    await db.update(course).set({ review, sharedAt: null }).where(eq(course.id, c.id));
+    await audit(ctx, { actor: u, action: "course.submitted", workspaceId: c.workspaceId, targetType: "course", targetId: c.id });
+    return { ok: true, review };
+  });
+
+  /** A reviewer's decision: approve (shared with the workspace from now) or send back with a note. Not on one's own course. */
+  app.post<{ Params: { id: string } }>("/api/learning/courses/:id/review", async (req) => {
+    const u = await requireUser(ctx, req);
+    const { c, role } = await viewCourse(ctx, u, req.params.id);
+    if (role === "owner") throw forbidden("Someone else must review your course.");
+    if (c.review?.status !== "submitted") throw badRequest("This course has been reviewed already.");
+    if (role !== "reviewer") throw forbidden("Only a workspace admin can review courses.");
+    const body = parse(courseReviewSchema, req.body);
+    const now = new Date();
+    const review: CourseReview = {
+      status: body.decision === "approve" ? "approved" : "changes",
+      submittedAt: c.review!.submittedAt,
+      reviewerId: u.id,
+      reviewerName: u.name,
+      reviewedAt: now.toISOString(),
+      note: body.note || null,
+    };
+    // Decided once: a second reviewer's click finds it decided already.
+    const done = await db
+      .update(course)
+      .set({ review, sharedAt: body.decision === "approve" ? now : null })
+      .where(and(eq(course.id, c.id), sql`${course.review}->>'status' = 'submitted'`))
+      .returning({ id: course.id });
+    if (!done.length) throw badRequest("This course has been reviewed already.");
+    await audit(ctx, { actor: u, action: body.decision === "approve" ? "course.approved" : "course.changes_requested", workspaceId: c.workspaceId, targetType: "course", targetId: c.id });
+    return { ok: true, review };
+  });
+
+  /** Stop sharing the course (or take it back from review). */
+  app.post<{ Params: { id: string } }>("/api/learning/courses/:id/unshare", async (req) => {
+    const u = await requireUser(ctx, req);
+    const c = await ownCourse(ctx, u, req.params.id);
+    await db.update(course).set({ review: null, sharedAt: null }).where(eq(course.id, c.id));
+    await audit(ctx, { actor: u, action: "course.unshared", workspaceId: c.workspaceId, targetType: "course", targetId: c.id });
+    return { ok: true };
   });
 }

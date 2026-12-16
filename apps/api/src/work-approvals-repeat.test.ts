@@ -33,7 +33,8 @@ describe("pictures on their way to a model", () => {
     const g = c.getContext("2d");
     g.fillStyle = "rgba(200,30,30,0.8)";
     g.fillRect(0, 0, 20, 10);
-    return `data:image/${format};base64,${(await c.encode(format)).toString("base64")}`;
+    const bytes = format === "png" ? await c.encode("png") : await c.encode("webp");
+    return `data:image/${format};base64,${bytes.toString("base64")}`;
   };
   it("WebP goes as PNG; PNG and JPEG are left alone", async () => {
     const webp = await picture("webp");

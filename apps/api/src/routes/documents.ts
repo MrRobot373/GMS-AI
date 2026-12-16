@@ -5,12 +5,19 @@ import { z } from "zod";
 import { audit, parse, requireUser, requireWorkspaceCap, type AppContext, type SessionUser } from "../context";
 import { randomToken } from "../crypto";
 import { badRequest, forbidden, HttpError, notFound } from "../errors";
-import { localeOf, tr } from "../i18n";
+import { fill, localeOf, msg, tr } from "../i18n";
 import { accessibleDocs, processDocument } from "../services/documents";
 import { getProjectAccess, requireNotGuest } from "../services/projects";
 import { isSupported, SUPPORTED_HINT } from "../services/extract";
 
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/**
+ * The largest file a library, project or chat upload takes (DOC_MAX_UPLOAD_MB, default 100). Textbooks and handbooks
+ * run to 40-60 MB (11 Dec: a power electronics benchmark's ten books, four of them over the old 25 MB).
+ */
+export const MAX_UPLOAD_MB = Number(process.env.DOC_MAX_UPLOAD_MB) || 100;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+/** What a person sees when a file is over the limit. */
+export const tooLargeMessage = () => fill(msg("Files can be up to {max} MB."), { max: MAX_UPLOAD_MB });
 
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
@@ -84,7 +91,7 @@ export async function documentRoutes(app: FastifyInstance, ctx: AppContext) {
       if (part.type === "field") fields[part.fieldname] = String(part.value);
       else {
         const data = await part.toBuffer();
-        if (part.file.truncated) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+        if (part.file.truncated) throw new HttpError(413, tooLargeMessage(), "too_large");
         file = { name: part.filename, mime: part.mimetype || "application/octet-stream", data };
       }
     }

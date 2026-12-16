@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CourseLevel } from "@aatmiq/shared";
-import { Archive, ArchiveRestore, Bookmark, BookOpenCheck, CircleAlert, Loader2, MoreHorizontal, Plus, RotateCcw, Search, Sparkles, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Bookmark, BookOpenCheck, CircleAlert, Flag, Loader2, MoreHorizontal, Plus, RotateCcw, Search, Sparkles, Trash2, UserCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,13 +19,14 @@ import { msg, useT } from "@/i18n";
 import { ApiError, del, get, patch, post } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
-import { LEVEL_NAMES, useCourses, type CourseSummary } from "@/lib/learning";
+import { LEVEL_NAMES, useCourses, useTeamCourses, type CourseSummary, type TeamCourse } from "@/lib/learning";
 
 const LEVELS: CourseLevel[] = ["basic", "intermediate", "advanced", "full"];
 /** Lesson counts offered; "" leaves it to the course designer. */
 const LESSON_COUNTS = ["", "5", "8", "10", "12", "15", "20", "25", "30"];
 const TABS = [
   { v: "courses", l: msg("Courses") },
+  { v: "team", l: msg("Team courses") },
   { v: "bookmarks", l: msg("Bookmarks") },
   { v: "archived", l: msg("Archived") },
 ] as const;
@@ -81,14 +82,14 @@ export default function LearningPage() {
                 </button>
               ))}
             </div>
-            {tab !== "bookmarks" && (
+            {tab !== "bookmarks" && tab !== "team" && (
               <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 focus-within:border-border-strong">
                 <Search className="size-3.5 text-fg-subtle" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search courses and tags")} aria-label={t("Search courses and tags")} className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-fg-subtle" />
               </label>
             )}
           </div>
-          {tab !== "bookmarks" && (tags.data?.length ?? 0) > 0 && (
+          {tab !== "bookmarks" && tab !== "team" && (tags.data?.length ?? 0) > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {tags.data!.map((x) => (
                 <button
@@ -105,6 +106,8 @@ export default function LearningPage() {
           <div className="mt-5">
             {tab === "bookmarks" ? (
               <Bookmarks />
+            ) : tab === "team" ? (
+              <TeamCourses />
             ) : courses.isLoading ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {[0, 1, 2, 3].map((i) => (
@@ -184,6 +187,15 @@ function CourseCard({ c }: { c: CourseSummary }) {
             <Bookmark className="size-3" /> {c.bookmarks}
           </Badge>
         )}
+        {c.sharedAt ? (
+          <Badge tone="success">
+            <UserCheck className="size-3" /> {t("Shared")}
+          </Badge>
+        ) : c.review?.status === "submitted" ? (
+          <Badge>{t("In review")}</Badge>
+        ) : c.review?.status === "changes" ? (
+          <Badge tone="warning">{t("Changes asked")}</Badge>
+        ) : null}
       </div>
       <div className="mt-auto pt-4">
         {c.status === "generating" ? (
@@ -227,6 +239,83 @@ function CourseCard({ c }: { c: CourseSummary }) {
         }
       />
     </div>
+  );
+}
+
+/** Courses a reviewer approved for the workspace, and (for a reviewer) the ones waiting for review. */
+function TeamCourses() {
+  const t = useT();
+  const { workspaceId } = useSession();
+  const team = useTeamCourses(workspaceId);
+  if (team.isLoading)
+    return (
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[0, 1].map((i) => (
+          <Skeleton key={i} className="h-28 rounded-xl" />
+        ))}
+      </div>
+    );
+  const { shared = [], toReview = [] } = team.data ?? {};
+  return (
+    <div className="space-y-8">
+      {toReview.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-[13px] font-medium text-fg">{t("Waiting for your review")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {toReview.map((c) => (
+              <TeamCard key={c.id} c={c} review />
+            ))}
+          </div>
+        </section>
+      )}
+      {shared.length === 0 ? (
+        <EmptyState
+          icon={<Users className="size-5" />}
+          title={t("No team courses yet")}
+          description={t("When a colleague submits a course and a workspace admin approves it, it appears here for everyone.")}
+        />
+      ) : (
+        <section>
+          <h2 className="mb-2 text-[13px] font-medium text-fg">{t("Approved for your workspace")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {shared.map((c) => (
+              <TeamCard key={c.id} c={c} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function TeamCard({ c, review }: { c: TeamCourse; review?: boolean }) {
+  const t = useT();
+  return (
+    <Link href={`/app/learning/${c.id}`} className="flex flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong">
+      <h3 className="line-clamp-2 text-[14.5px] font-medium text-fg">{c.title}</h3>
+      <p className="mt-0.5 line-clamp-1 text-[12.5px] text-fg-subtle">{t("By {author}", { author: c.author ?? t("a colleague") })}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <Badge>{t(LEVEL_NAMES[c.level])}</Badge>
+        {review ? (
+          <Badge>{t("In review")}</Badge>
+        ) : (
+          <Badge tone="success">
+            <UserCheck className="size-3" /> {t("Expert-reviewed")}
+          </Badge>
+        )}
+        {c.reports > 0 && (
+          <Badge tone="warning">
+            <Flag className="size-3" /> {t.n(c.reports, "{n} open report", "{n} open reports")}
+          </Badge>
+        )}
+      </div>
+      {!review && c.lessons > 0 && (
+        <div className="mt-auto pt-4">
+          <div className="mb-2 text-[12px] text-fg-subtle">{t("{completed} of {lessons} lessons done", { completed: c.completed, lessons: c.lessons })}</div>
+          <Meter value={c.completed / c.lessons} />
+        </div>
+      )}
+    </Link>
   );
 }
 

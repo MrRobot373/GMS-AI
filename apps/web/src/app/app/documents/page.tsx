@@ -186,7 +186,7 @@ export default function DocumentsPage() {
                   <ArtOr name="empty-documents" className="-my-4 size-40" sizes="160px" fade="radial" fallback={<UploadTile />} />
                 )}
                 <span className="text-[14px] text-fg">{q || filter !== "all" ? t("No documents match") : t("Drop files here or click to upload")}</span>
-                <span className="text-[12.5px] text-fg-subtle">{t("PDF (scans too), Word, Excel, images, text, CSV and code · up to 25 MB")}</span>
+                <span className="text-[12.5px] text-fg-subtle">{t("PDF (scans too), Word, Excel, images, text, CSV and code · up to 100 MB")}</span>
               </button>
             ) : (
               rows.map((d) => {

@@ -23,6 +23,32 @@ export interface CourseSummary {
   ready: number;
   completed: number;
   bookmarks: number;
+  review: CourseReview | null;
+  sharedAt: string | null;
+}
+
+/** Expert review before a course is shared with the workspace. */
+export interface CourseReview {
+  status: "submitted" | "approved" | "changes";
+  submittedAt: string;
+  reviewerName?: string | null;
+  reviewedAt?: string | null;
+  note?: string | null;
+}
+
+/** A course on the Team page: shared with the workspace, or waiting for this reviewer. */
+export interface TeamCourse {
+  id: string;
+  title: string;
+  topic: string;
+  level: CourseLevel;
+  tags: string[];
+  review: CourseReview | null;
+  sharedAt: string | null;
+  author: string | null;
+  lessons: number;
+  completed: number;
+  reports: number;
 }
 
 export interface LessonRow {
@@ -34,7 +60,12 @@ export interface LessonRow {
   summary?: string;
   completedAt: string | null;
   bookmarkedAt: string | null;
+  /** Error reports not yet looked at by a check. */
+  reports?: number;
 }
+
+/** How this person sees a course: theirs, theirs to review, or one shared with them. */
+export type CourseRole = "owner" | "reviewer" | "learner";
 
 export interface CourseDetail {
   id: string;
@@ -58,6 +89,11 @@ export interface CourseDetail {
   lessonCount: number | null;
   /** Key facts researched before the outline; null when there was no research. */
   facts: CourseFacts | null;
+  review: CourseReview | null;
+  sharedAt: string | null;
+  role: CourseRole;
+  author: string | null;
+  canReview: boolean;
 }
 
 /** Key facts (apps/api/src/services/learning-facts.ts). Links come from the search provider, never from a model. */
@@ -94,6 +130,9 @@ export interface LessonContent {
   videoQueries: string[];
   references: { title: string; author?: string; kind: string; note?: string }[];
   takeaways: string[];
+  /** Absent in lessons written before quizzes. */
+  quiz?: { question: string; options: string[]; answer: number; why: string }[];
+  exercises?: { problem: string; hint: string; solution: string }[];
 }
 
 export interface VideoCounts {
@@ -119,7 +158,7 @@ export interface LessonVideo {
 /** What's happening while a lesson is written (or checked). */
 export type LessonStage = "researching" | "writing" | "checking" | "videos";
 
-export type LessonPart = "objectives" | "theory" | "explanation" | "equation" | "workedExample" | "diagram" | "mistake" | "reference" | "takeaway" | "other";
+export type LessonPart = "objectives" | "theory" | "explanation" | "equation" | "workedExample" | "diagram" | "mistake" | "reference" | "takeaway" | "quiz" | "exercise" | "other";
 
 export interface LessonIssue {
   part: LessonPart;
@@ -165,11 +204,22 @@ export interface LessonDetail {
   verification: LessonVerification | null;
   /** `error`: why a version that wasn't made failed (a check that didn't finish, say). */
   versions: { version: number; status: LessonStatus; current: boolean; stage: LessonStage | null; error: string | null; createdAt: string }[];
-  state: { completedAt: string | null; bookmarkedAt: string | null; note: string | null } | null;
+  state: { completedAt: string | null; bookmarkedAt: string | null; note: string | null; quizBest: number | null; quizTotal: number | null } | null;
   total: number;
   courseTitle: string;
-  /** The organization checks lessons: "Check this lesson" is offered. */
+  /** The organization checks lessons and this is the person's course: "Check this lesson" is offered. */
   canCheck: boolean;
+  role: CourseRole;
+  /** "Report an error": all of them for the owner and a reviewer, a learner's own for a learner. */
+  reports: { id: string; text: string; createdAt: string; resolvedAt: string | null; by: string | null; mine: boolean }[];
+}
+
+export function useTeamCourses(workspaceId: string) {
+  return useQuery({
+    queryKey: ["team-courses", workspaceId],
+    queryFn: () => get<{ shared: TeamCourse[]; toReview: TeamCourse[] }>(`/api/learning/team?workspaceId=${encodeURIComponent(workspaceId)}`),
+    enabled: !!workspaceId,
+  });
 }
 
 export function useCourses(workspaceId: string, opts: { q?: string; tag?: string; archived?: boolean } = {}) {
@@ -223,6 +273,8 @@ export const PART_NAMES: Record<LessonPart, string> = {
   mistake: msg("Common mistake"),
   reference: msg("Reference"),
   takeaway: msg("Takeaway"),
+  quiz: msg("Quiz"),
+  exercise: msg("Exercise"),
   other: msg("Other"),
 };
 

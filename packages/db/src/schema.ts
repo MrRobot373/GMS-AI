@@ -1306,6 +1306,10 @@ export const course = pgTable(
     facts: jsonb("facts").$type<CourseFacts>(),
     /** What's new in the course's field, from the past year's web pages (services/learning-latest.ts); null until first asked for. */
     latest: jsonb("latest").$type<CourseLatest>(),
+    /** Expert review before the course is shared with its workspace (docs/15-gem-ai.md#expert-review); null: never submitted. */
+    review: jsonb("review").$type<CourseReview>(),
+    /** When a reviewer approved it: from then on everyone in the workspace can take it (read-only, their own progress). */
+    sharedAt: timestamp("shared_at", { withTimezone: true }),
     modelId: text("model_id").references(() => model.id, { onDelete: "set null" }),
     /** Where the person left off (lesson ordinal), for "resume". */
     lastLesson: integer("last_lesson"),
@@ -1371,9 +1375,35 @@ export const courseLessonState = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     bookmarkedAt: timestamp("bookmarked_at", { withTimezone: true }),
     note: text("note"),
+    /** The lesson's quiz: the best score so far and out of how many. */
+    quizBest: integer("quiz_best"),
+    quizTotal: integer("quiz_total"),
     updatedAt: updatedAt(),
   },
   (t) => [primaryKey({ columns: [t.courseId, t.ordinal, t.userId] }), index("lesson_state_user_idx").on(t.userId, t.bookmarkedAt)],
+);
+
+/**
+ * "Report an error" on a lesson: what a learner says is wrong. The course's owner and its reviewers
+ * see them; "Check this lesson" gives the open ones to the checker, which verifies each against
+ * sources, and marks them resolved with the version it made.
+ */
+export const courseLessonReport = pgTable(
+  "course_lesson_report",
+  {
+    id: id(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => course.id, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+    /** When a check looked at it, and the lesson version that check made. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedVersion: integer("resolved_version"),
+  },
+  (t) => [index("lesson_report_course_idx").on(t.courseId, t.ordinal)],
 );
 
 /** YouTube search results, so repeated searches don't spend API quota. */
@@ -1560,13 +1590,17 @@ export interface LessonContent {
   videoQueries: string[];
   references: { title: string; author?: string; kind: string; note?: string }[];
   takeaways: string[];
+  /** Multiple-choice questions (answer: the right option's index), marked in the browser. Absent in lessons written before quizzes. */
+  quiz?: { question: string; options: string[]; answer: number; why: string }[];
+  /** Practice problems, each with a hint and the full solution. */
+  exercises?: { problem: string; hint: string; solution: string }[];
 }
 
 export type LessonStage = "researching" | "writing" | "checking" | "videos";
 
 /** One thing the checker corrected (or, with `open`, an arithmetic error still in the lesson). */
 export interface LessonIssue {
-  part: "objectives" | "theory" | "explanation" | "equation" | "workedExample" | "diagram" | "mistake" | "reference" | "takeaway" | "other";
+  part: "objectives" | "theory" | "explanation" | "equation" | "workedExample" | "diagram" | "mistake" | "reference" | "takeaway" | "quiz" | "exercise" | "other";
   problem: string;
   fix: string;
   severity: "high" | "medium" | "low";
@@ -1614,6 +1648,18 @@ export interface CourseFacts {
   provider: LessonVerification["provider"];
   generatedAt: string;
   modelId?: string | null;
+}
+
+/** Where a course is in expert review (docs/15-gem-ai.md#expert-review). */
+export interface CourseReview {
+  /** "submitted": waiting for a reviewer; "approved": shared with the workspace; "changes": sent back with a note. */
+  status: "submitted" | "approved" | "changes";
+  submittedAt: string;
+  reviewerId?: string | null;
+  reviewerName?: string | null;
+  reviewedAt?: string | null;
+  /** The reviewer's note to the author (always with "changes"). */
+  note?: string | null;
 }
 
 /** One development in a course's "Latest developments", from the sources it cites. */

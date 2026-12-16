@@ -119,7 +119,7 @@ export const HI: Record<string, string> = {
   "Couldn't start signing in.": "साइन इन शुरू नहीं हो सका।",
   "Document not found": "दस्तावेज़ नहीं मिला",
   "Send the file as multipart/form-data": "फ़ाइल multipart/form-data के रूप में भेजें",
-  "Files can be up to 25 MB.": "फ़ाइलें 25 MB तक की हो सकती हैं।",
+  "Files can be up to {max} MB.": "फ़ाइलें {max} MB तक की हो सकती हैं।",
   "No file was uploaded": "कोई फ़ाइल अपलोड नहीं हुई",
   "This file type isn't supported yet. Upload {SUPPORTED_HINT}.": "इस तरह की फ़ाइल अभी समर्थित नहीं है। {SUPPORTED_HINT} अपलोड करें।",
   "The file is empty": "फ़ाइल खाली है",
@@ -515,4 +515,9 @@ export const HI: Record<string, string> = {
   "Choose an option or write your answer.": "कोई विकल्प चुनें या अपना जवाब लिखें।",
   "A question about: {title}": "इसके बारे में एक सवाल: {title}",
   "A task has a question for you": "एक टास्क का आपसे एक सवाल है",
+  "You have 20 open reports on this course. Wait for a check to look at them.": "इस कोर्स पर आपकी 20 रिपोर्टें खुली हैं। किसी जाँच के उन्हें देखने का इंतज़ार करें।",
+  "Write every lesson before you submit the course for review.": "कोर्स को समीक्षा के लिए भेजने से पहले हर पाठ लिखें।",
+  "Someone else must review your course.": "आपके कोर्स की समीक्षा किसी और को करनी होगी।",
+  "Only a workspace admin can review courses.": "केवल वर्कस्पेस एडमिन ही कोर्स की समीक्षा कर सकते हैं।",
+  "This course has been reviewed already.": "इस कोर्स की समीक्षा पहले ही हो चुकी है।",
 };

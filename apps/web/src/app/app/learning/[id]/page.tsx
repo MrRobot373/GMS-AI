@@ -11,6 +11,13 @@ import {
   BookOpenCheck,
   Check,
   CircleAlert,
+  CircleCheck,
+  CircleX,
+  Flag,
+  GraduationCap,
+  PencilRuler,
+  Send,
+  UserCheck,
   CircleDashed,
   Globe,
   Image as ImageIcon,
@@ -33,7 +40,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type { VideoRating, VideoReason } from "@aatmiq/shared";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { TopBar, TopBarButton } from "@/components/app/frame";
 import { useCanUseModule } from "@/components/app/session";
@@ -114,10 +121,12 @@ function CoursePage() {
         }
         title={c?.title ?? t("Course")}
         actions={
-          c?.status === "ready" && waiting > 0 ? (
+          c?.role === "owner" && c.status === "ready" && waiting > 0 ? (
             <TopBarButton onClick={() => generateAll.mutate()} disabled={generateAll.isPending}>
               <Sparkles /> {t("Write the remaining lessons")}
             </TopBarButton>
+          ) : c?.status === "ready" ? (
+            <ReviewActions c={c} waiting={waiting} />
           ) : undefined
         }
       />
@@ -133,6 +142,7 @@ function CoursePage() {
               </div>
             ) : (
               <>
+                <ReviewStatus c={c} />
                 <div className="flex flex-wrap gap-1.5">
                   <Badge>{t(LEVEL_NAMES[c.level])}</Badge>
                   {c.tags.map((x) => (
@@ -477,7 +487,7 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
   const check = useMutation({ mutationFn: () => post(`/api/learning/courses/${courseId}/lessons/${ordinal}/check`), onSuccess: () => { refresh(); toast(t("The lesson is being checked. This version stays until the checked one is ready.")); }, onError: (e: Error) => toast.error(e.message) });
   const restore = useMutation({ mutationFn: (v: number) => post(`/api/learning/courses/${courseId}/lessons/${ordinal}/restore`, { version: v }), onSuccess: () => { setVersion(null); refresh(); } });
   const state = useMutation({
-    mutationFn: (body: { completed?: boolean; bookmarked?: boolean; note?: string | null }) => put(`/api/learning/courses/${courseId}/lessons/${ordinal}/state`, body),
+    mutationFn: (body: { completed?: boolean; bookmarked?: boolean; note?: string | null; quiz?: { score: number; total: number } }) => put(`/api/learning/courses/${courseId}/lessons/${ordinal}/state`, body),
     onSuccess: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
@@ -559,7 +569,7 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
           />
         </div>
       ) : l.content ? (
-        <LessonBody l={l} courseId={courseId} />
+        <LessonBody l={l} courseId={courseId} onQuizDone={(score, total) => state.mutate({ quiz: { score, total } })} />
       ) : null}
 
       {/* 10. Save, bookmark, mark complete */}
@@ -572,9 +582,11 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
             <Button onClick={() => state.mutate({ bookmarked: !l.state?.bookmarkedAt })} aria-pressed={!!l.state?.bookmarkedAt}>
               {l.state?.bookmarkedAt ? <BookmarkCheck className="size-3.5" /> : <Bookmark className="size-3.5" />} {l.state?.bookmarkedAt ? t("Bookmarked") : t("Bookmark")}
             </Button>
-            <Button variant="ghost" onClick={() => regenerate.mutate()} loading={regenerate.isPending} disabled={!!newer}>
-              <RefreshCw className="size-3.5" /> {t("Write a new version")}
-            </Button>
+            {l.role === "owner" && (
+              <Button variant="ghost" onClick={() => regenerate.mutate()} loading={regenerate.isPending} disabled={!!newer}>
+                <RefreshCw className="size-3.5" /> {t("Write a new version")}
+              </Button>
+            )}
             {/* The check works on the current version, so it's offered only there. */}
             {l.canCheck && l.current && (
               <Button variant="ghost" onClick={() => check.mutate()} loading={check.isPending} disabled={!!newer}>
@@ -582,6 +594,7 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
               </Button>
             )}
           </div>
+          <ReportBox key={`${l.id}-report`} l={l} courseId={courseId} onDone={refresh} />
           <NoteBox key={`${l.id}-note`} initial={l.state?.note ?? ""} onSave={(note) => state.mutate({ note: note || null })} />
           <div className="flex justify-between">
             <Button variant="ghost" disabled={ordinal === 0} onClick={() => onGo(ordinal - 1)}>
@@ -616,7 +629,7 @@ function NoteBox({ initial, onSave }: { initial: string; onSave: (s: string) => 
   );
 }
 
-function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
+function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: string; onQuizDone: (score: number, total: number) => void }) {
   const t = useT();
   const c = l.content!;
   const [checkOpen, setCheckOpen] = useState(false);
@@ -721,9 +734,20 @@ function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
         </div>
       </Part>
 
-      {/* 6. Diagrams: only real, referenced figures */}
+      {/* 6. Practice: the learner's own problems, solutions hidden until asked for */}
+      {(c.exercises?.length ?? 0) > 0 && (
+        <Part n={6} icon={<PencilRuler />} title={t("Practice exercises")}>
+          <div className="space-y-3">
+            {c.exercises!.map((x, i) => (
+              <Exercise key={i} n={i + 1} x={x} />
+            ))}
+          </div>
+        </Part>
+      )}
+
+      {/* 7. Diagrams: only real, referenced figures */}
       {c.diagrams.length > 0 && (
-        <Part n={6} icon={<ImageIcon />} title={t("Diagrams to look at")}>
+        <Part n={7} icon={<ImageIcon />} title={t("Diagrams to look at")}>
           <p className="mb-3 text-[12.5px] text-fg-subtle">{t("GEM AI doesn't draw made-up figures. These are published figures worth finding.")}</p>
           <div className="space-y-2">
             {c.diagrams.map((d, i) => (
@@ -740,7 +764,7 @@ function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
       )}
 
       {/* 7. Common mistakes */}
-      <Part n={7} icon={<AlertTriangle />} title={t("Common mistakes")}>
+      <Part n={8} icon={<AlertTriangle />} title={t("Common mistakes")}>
         <ul className="space-y-1.5 text-[13.5px]">
           {c.commonMistakes.map((m, i) => (
             <li key={i} className="flex gap-2">
@@ -752,7 +776,7 @@ function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
       </Part>
 
       {/* 8. Videos (YouTube search: yt-dlp or the Data API) and references */}
-      <Part n={8} icon={<PlayCircle />} title={t("Videos and references")}>
+      <Part n={9} icon={<PlayCircle />} title={t("Videos and references")}>
         {l.videos && l.videos.length > 0 ? (
           <LessonVideos courseId={courseId} ordinal={l.ordinal} videos={l.videos} />
         ) : (
@@ -786,7 +810,7 @@ function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
       </Part>
 
       {/* 9. Takeaways */}
-      <Part n={9} icon={<Check />} title={t("Takeaways")}>
+      <Part n={10} icon={<Check />} title={t("Takeaways")}>
         <ul className="space-y-1.5 text-[13.5px]">
           {c.takeaways.map((k, i) => (
             <li key={i} className="flex gap-2">
@@ -797,8 +821,270 @@ function LessonBody({ l, courseId }: { l: LessonDetail; courseId: string }) {
         </ul>
       </Part>
 
+      {/* 11. Quiz: marked here, the best score kept */}
+      {(c.quiz?.length ?? 0) > 0 && (
+        <Part n={11} icon={<GraduationCap />} title={t("Quiz")}>
+          <Quiz key={`${l.id}-quiz`} questions={c.quiz!} best={l.state?.quizBest ?? null} bestOf={l.state?.quizTotal ?? null} onDone={onQuizDone} />
+        </Part>
+      )}
+
       {l.verification && <CheckDetails v={l.verification} open={checkOpen} onToggle={setCheckOpen} />}
     </div>
+  );
+}
+
+/** One practice problem: the hint and the worked solution are shown when asked for. */
+function Exercise({ n, x }: { n: number; x: { problem: string; hint: string; solution: string } }) {
+  const t = useT();
+  const [show, setShow] = useState<"none" | "hint" | "solution">("none");
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <div className="mb-1 text-[12px] font-medium text-fg-subtle uppercase">{t("Exercise {n}", { n })}</div>
+      <MathMarkdown content={x.problem} />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {x.hint && show === "none" && (
+          <Button size="sm" variant="outline" onClick={() => setShow("hint")}>
+            <Lightbulb className="size-3.5" /> {t("Show a hint")}
+          </Button>
+        )}
+        {show !== "solution" && (
+          <Button size="sm" variant="ghost" onClick={() => setShow("solution")}>
+            {t("Show the solution")}
+          </Button>
+        )}
+      </div>
+      {show !== "none" && x.hint && (
+        <div className="mt-3 rounded-lg bg-bg-subtle px-3 py-2 text-[13px] text-fg-muted">
+          <span className="font-medium">{t("Hint:")}</span> <MathMarkdown content={x.hint} className="inline" />
+        </div>
+      )}
+      {show === "solution" && (
+        <div className="mt-3 rounded-lg border border-success/30 bg-success-soft/40 px-3 py-2">
+          <div className="mb-1 text-[12px] font-medium text-success uppercase">{t("Solution")}</div>
+          <MathMarkdown content={x.solution} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The lesson's quiz: pick an answer for each question, then see the score and why each answer is right. */
+function Quiz({ questions, best, bestOf, onDone }: { questions: { question: string; options: string[]; answer: number; why: string }[]; best: number | null; bestOf: number | null; onDone: (score: number, total: number) => void }) {
+  const t = useT();
+  const [picked, setPicked] = useState<(number | null)[]>(() => questions.map(() => null));
+  const [marked, setMarked] = useState(false);
+  const score = useMemo(() => picked.filter((p, i) => p === questions[i]!.answer).length, [picked, questions]);
+  const all = picked.every((p) => p !== null);
+  return (
+    <div className="space-y-4">
+      {best !== null && bestOf !== null && <p className="text-[12.5px] text-fg-subtle">{t("Your best score: {score} of {total}", { score: best, total: bestOf })}</p>}
+      {questions.map((q, i) => (
+        <fieldset key={i} className="rounded-xl border border-border bg-surface p-4">
+          <legend className="sr-only">{t("Question {n}", { n: i + 1 })}</legend>
+          <div className="flex gap-2 text-[13.5px] font-medium text-fg">
+            <span className="text-fg-subtle">{i + 1}.</span> <MathMarkdown content={q.question} />
+          </div>
+          <div className="mt-2 space-y-1.5">
+            {q.options.map((o, j) => {
+              const chosen = picked[i] === j;
+              const right = marked && j === q.answer;
+              const wrong = marked && chosen && j !== q.answer;
+              return (
+                <label
+                  key={j}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-[13px]",
+                    right ? "border-success/50 bg-success-soft/50" : wrong ? "border-danger/50 bg-danger-soft/50" : chosen ? "border-border-strong bg-surface-2" : "border-border hover:bg-surface-2",
+                    marked && "cursor-default",
+                  )}
+                >
+                  <input type="radio" name={`q${i}`} className="mt-1" checked={chosen} disabled={marked} onChange={() => setPicked((p) => p.map((x, k) => (k === i ? j : x)))} />
+                  <MathMarkdown content={o} className="inline" />
+                  {right && <CircleCheck className="ml-auto size-4 shrink-0 text-success" aria-label={t("Right answer")} />}
+                  {wrong && <CircleX className="ml-auto size-4 shrink-0 text-danger" aria-label={t("Your answer, wrong")} />}
+                </label>
+              );
+            })}
+          </div>
+          {marked && (
+            <div className="mt-2 rounded-lg bg-bg-subtle px-3 py-2 text-[12.5px] text-fg-muted">
+              <MathMarkdown content={q.why} />
+            </div>
+          )}
+        </fieldset>
+      ))}
+      <div className="flex flex-wrap items-center gap-3">
+        {!marked ? (
+          <Button
+            disabled={!all}
+            onClick={() => {
+              setMarked(true);
+              onDone(score, questions.length);
+            }}
+          >
+            <Check className="size-3.5" /> {t("Check my answers")}
+          </Button>
+        ) : (
+          <>
+            <span className={cn("text-[14px] font-medium", score === questions.length ? "text-success" : "text-fg")} role="status">
+              {t("You scored {score} of {total}", { score, total: questions.length })}
+            </span>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPicked(questions.map(() => null));
+                setMarked(false);
+              }}
+            >
+              <RefreshCw className="size-3.5" /> {t("Try again")}
+            </Button>
+          </>
+        )}
+        {!marked && !all && <span className="text-[12px] text-fg-subtle">{t("Answer every question to check your answers.")}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** "Report an error": what the learner says is wrong; the owner's next check verifies it. Reports so far below. */
+function ReportBox({ l, courseId, onDone }: { l: LessonDetail; courseId: string; onDone: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const send = useMutation({
+    mutationFn: () => post(`/api/learning/courses/${courseId}/lessons/${l.ordinal}/reports`, { text }),
+    onSuccess: () => {
+      setText("");
+      setOpen(false);
+      onDone();
+      toast(l.role === "owner" ? t("Reported. Check this lesson to have it verified.") : t("Thanks. The course's author will have it checked."));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const openReports = l.reports.filter((r) => !r.resolvedAt);
+  return (
+    <div className="rounded-xl border border-border p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <Flag className="size-3.5" /> {t("Report an error")}
+        </Button>
+        {openReports.length > 0 && (
+          <span className="text-[12px] text-warning">{t.n(openReports.length, "{n} report waiting for a check", "{n} reports waiting for a check")}</span>
+        )}
+      </div>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            placeholder={t("What's wrong, and what's right instead (a source helps)")}
+            aria-label={t("What's wrong")}
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] outline-none placeholder:text-fg-subtle focus:border-border-strong"
+          />
+          <Button size="sm" onClick={() => send.mutate()} loading={send.isPending} disabled={text.trim().length < 5}>
+            <Send className="size-3.5" /> {t("Send report")}
+          </Button>
+        </div>
+      )}
+      {l.reports.length > 0 && (
+        <ul className="mt-2 space-y-1.5 text-[12.5px]">
+          {l.reports.map((r) => (
+            <li key={r.id} className="flex gap-2">
+              {r.resolvedAt ? <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-label={t("Checked")} /> : <Flag className="mt-0.5 size-3.5 shrink-0 text-warning" aria-label={t("Waiting for a check")} />}
+              <span className="text-fg-muted">
+                {r.text}
+                <span className="text-fg-subtle"> · {r.mine ? t("you") : (r.by ?? t("someone"))}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Where the course is in expert review, at the top of its outline. */
+function ReviewStatus({ c }: { c: CourseDetail }) {
+  const t = useT();
+  const r = c.review;
+  if (c.role === "learner")
+    return (
+      <div className="mb-3 flex items-center gap-1.5 text-[12px] text-success">
+        <UserCheck className="size-3.5" /> {t("Expert-reviewed · by {author}", { author: c.author ?? t("a colleague") })}
+      </div>
+    );
+  if (!r) return null;
+  return (
+    <div className={cn("mb-3 rounded-lg px-3 py-2 text-[12px]", r.status === "approved" ? "bg-success-soft text-success" : r.status === "changes" ? "bg-warning-soft text-warning" : "bg-surface-2 text-fg-muted")}>
+      {r.status === "approved"
+        ? t("Approved by {name}: shared with your workspace", { name: r.reviewerName ?? t("a reviewer") })
+        : r.status === "changes"
+          ? t("{name} asked for changes", { name: r.reviewerName ?? t("The reviewer") })
+          : c.role === "reviewer"
+            ? t("{author} asked you to review this course", { author: c.author ?? t("A colleague") })
+            : t("Waiting for review")}
+      {r.note && <p className="mt-1 text-fg-muted">“{r.note}”</p>}
+    </div>
+  );
+}
+
+/** Submit for review (the owner), or approve / send back (a reviewer). */
+function ReviewActions({ c, waiting }: { c: CourseDetail; waiting: number }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [note, setNote] = useState("");
+  const [asking, setAsking] = useState(false);
+  const done = () => {
+    qc.invalidateQueries({ queryKey: ["course", c.id] });
+    qc.invalidateQueries({ queryKey: ["courses"] });
+    qc.invalidateQueries({ queryKey: ["team-courses"] });
+  };
+  const submit = useMutation({ mutationFn: () => post(`/api/learning/courses/${c.id}/submit`), onSuccess: () => { done(); toast(t("Submitted. A workspace admin will review it.")); }, onError: (e: Error) => toast.error(e.message) });
+  const unshare = useMutation({ mutationFn: () => post(`/api/learning/courses/${c.id}/unshare`), onSuccess: done, onError: (e: Error) => toast.error(e.message) });
+  const review = useMutation({
+    mutationFn: (decision: "approve" | "changes") => post(`/api/learning/courses/${c.id}/review`, decision === "approve" ? { decision } : { decision, note }),
+    onSuccess: (_, decision) => {
+      done();
+      setAsking(false);
+      toast(decision === "approve" ? t("Approved: everyone in the workspace can take this course now.") : t("Sent back to the author with your note."));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (c.role === "reviewer")
+    return asking ? (
+      <div className="flex items-center gap-2">
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t("What should change?")}
+          aria-label={t("What should change?")}
+          className="h-8 w-64 rounded-lg border border-border bg-surface px-2 text-[13px] outline-none focus:border-border-strong"
+        />
+        <TopBarButton onClick={() => review.mutate("changes")} disabled={review.isPending || note.trim().length < 5}>
+          <Send /> {t("Send back")}
+        </TopBarButton>
+      </div>
+    ) : (
+      <div className="flex items-center gap-2">
+        <TopBarButton onClick={() => setAsking(true)}>{t("Ask for changes")}</TopBarButton>
+        <TopBarButton onClick={() => review.mutate("approve")} disabled={review.isPending}>
+          <UserCheck /> {t("Approve and share")}
+        </TopBarButton>
+      </div>
+    );
+  if (c.role !== "owner") return null;
+  if (c.review?.status === "submitted" || c.sharedAt)
+    return (
+      <TopBarButton onClick={() => unshare.mutate()} disabled={unshare.isPending}>
+        {c.sharedAt ? t("Stop sharing") : t("Withdraw from review")}
+      </TopBarButton>
+    );
+  return (
+    <TopBarButton onClick={() => submit.mutate()} disabled={submit.isPending || waiting > 0} title={waiting > 0 ? t("Write every lesson first") : undefined}>
+      <Send /> {t("Submit for review")}
+    </TopBarButton>
   );
 }
 

@@ -9,7 +9,7 @@ import type { ChatMessage } from "@aatmiq/model-gateway";
 import { z } from "zod";
 import { msg } from "../i18n";
 import { asData, domainOf, searchSources } from "./chat-web";
-import { OFF_TOPIC, rankFor } from "./learning-check";
+import { notASource, OFF_TOPIC, rankFor } from "./learning-check";
 import { WebSearchError, type WebResult, type WebSearchDeps } from "./web-search";
 
 const RESULTS_PER_QUERY = 5;
@@ -30,7 +30,7 @@ export function latestFallbackQueries(topic: string, year = new Date().getFullYe
 
 /** The pages of about the past year, trusted sites first; a search that fails throws its WebSearchError. */
 export function latestSources(deps: WebSearchDeps, queries: string[], about: string[] = []): Promise<WebResult[]> {
-  return searchSources(deps, queries, { perQuery: RESULTS_PER_QUERY, keep: LATEST_SOURCES_MAX, read: LATEST_SOURCES_MAX, maxChars: PAGE_CHARS, recent: true, rank: rankFor(about), minRank: OFF_TOPIC + 1 });
+  return searchSources(deps, queries, { perQuery: RESULTS_PER_QUERY, keep: LATEST_SOURCES_MAX, read: LATEST_SOURCES_MAX, maxChars: PAGE_CHARS, recent: true, rank: rankFor(about), minRank: OFF_TOPIC + 1, exclude: notASource });
 }
 
 /** The sources as numbered extracts with their dates (a date the provider didn't give isn't guessed). */

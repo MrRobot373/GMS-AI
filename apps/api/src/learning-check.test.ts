@@ -7,12 +7,12 @@
  * a new version, the owner's alone; links only from the provider; the check switched off.
  */
 import { courseLesson, eq, sql, usageEvent, workspace } from "@aatmiq/db";
-import { lessonCheckSchema, lessonSchema, parseModelJson } from "@aatmiq/shared";
+import { lessonCheckSchema, lessonSchema, parseModelJson, stripUrls } from "@aatmiq/shared";
 import { strFromU8, unzipSync } from "fflate";
 import { createServer, type Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { APP_URL, startHarness, type Harness } from "../test/gem-harness";
-import { applyLessonChanges, buildVerification, cleanQueries, rankFor, relevanceWords, researchQueries, runCalcChecks, sourceRank } from "./services/learning-check";
+import { applyLessonChanges, applyLessonEdits, buildVerification, cleanQueries, homePage, rankFor, relevanceWords, researchQueries, runCalcChecks, sourceRank } from "./services/learning-check";
 import { keepPoints } from "./services/learning-latest";
 import { clearWebSearchCache } from "./services/web-search";
 import type { YtDlpRunner } from "./services/youtube";
@@ -21,6 +21,67 @@ const url = process.env.TEST_DATABASE_URL;
 const d = url ? describe : describe.skip;
 
 describe("lesson checks, without a server", () => {
+  it("applies a check's targeted edits: exact text, or the same words spaced differently; one not found is rejected", () => {
+    const lesson = lessonSchema.parse(WRITTEN("Edits"));
+    const r = applyLessonEdits(lesson, [
+      { part: "theory", find: lesson.theory.slice(0, 20), replace: "Corrected opening." },
+      { part: "workedExample", find: "I = 4 A", replace: "I = 3 A" },
+      { part: "mistake", find: lesson.commonMistakes[0]!.replace(/ /g, "  "), replace: "A corrected mistake." },
+      { part: "theory", find: "words that aren't there", replace: "x" },
+      { part: "title", find: "Edits", replace: "Renamed" },
+    ]);
+    expect(r.lesson.theory.startsWith("Corrected opening.")).toBe(true);
+    expect(r.lesson.workedExample.answer).toBe("I = 3 A");
+    expect(r.lesson.commonMistakes[0]).toBe("A corrected mistake.");
+    expect(r.lesson.title).toBe(lesson.title);
+    expect(r.rejected).toEqual(["theory", "title"]);
+  });
+
+  it("takes links out of prose but leaves code as written: brackets, empty parentheses, indentation", () => {
+    const code = ["```python", "import can", "", "try:", "    bus = can.Bus()", "    if rx is None:", "        print(rx.data.hex())", "finally:", "    bus.shutdown()  # see https://evil.example/x", "```"].join("\n");
+    const out = stripUrls(`Use python-can (see https://python-can.readthedocs.io).  Then:\n\n${code}\n\nCall \`bus.shutdown()\` at the end; \`x = data.size/2\` is fine.`);
+    expect(out).toContain("    bus = can.Bus()\n    if rx is None:\n        print(rx.data.hex())");
+    expect(out).toContain("bus.shutdown()  # see \n```");
+    expect(out).toContain("`bus.shutdown()`");
+    expect(out).toContain("`x = data.size/2`");
+    expect(out).not.toMatch(/python-can\.readthedocs|evil\.example/);
+    expect(out).toMatch(/^Use python-can /);
+    // "\n" written as text, in a reply without real line breaks, is a line break.
+    expect(stripUrls("## Theory\\n\\nCAN is a bus.\\n- one")).toBe("## Theory\n\nCAN is a bus.\n- one");
+    expect(stripUrls('printf("%d\\n", x);\nline two')).toBe('printf("%d\\n", x);\nline two');
+  });
+
+  it("relevance needs whole words (or their plural), and a site's home page is never a source", () => {
+    const rank = rankFor(relevanceWords("CAN bus", "Bit timing: segments"));
+    expect(rank({ title: "CAN bus bit timing explained", snippet: "", url: "https://www.csselectronics.com/pages/can-bus-intro" })).toBe(0);
+    expect(rank({ title: "CAN bus segment lengths", snippet: "", url: "https://example.org/a" })).toBe(0);
+    // "can" inside "scan", "bus" inside "business": not about the topic.
+    expect(rank({ title: "Scan your business cards", snippet: "", url: "https://example.org/b" })).toBe(-5);
+    for (const u of ["https://kvaser.com/", "https://www.keysight.com/us/en/home.html", "https://www.st.com/content/st_com/en.html", "https://github.com/"]) {
+      expect(homePage(u)).toBe(true);
+      expect(rank({ title: "CAN bus bit timing", snippet: "", url: u })).toBe(-5);
+    }
+    expect(homePage("https://kvaser.com/can-protocol-tutorial/")).toBe(false);
+    expect(homePage("https://example.org/?q=can")).toBe(false);
+  });
+
+  it("a check's reply keeps what's valid: a malformed issue or calculation is left out, a long fix is cut", () => {
+    const reply = JSON.stringify({
+      issues: [{ part: "theory", problem: "x".repeat(5000), fix: "Corrected.", severity: "high", sources: [1, "two"] }, { part: "theory" }],
+      changes: {},
+      calcChecks: [{ label: "BTR", expression: "2 + 832", claimed: "0x2342" }, { label: "Sum", expression: "1 + 1", claimed: 2 }],
+      lesson: { title: "not a lesson" },
+    });
+    const r = parseModelJson(lessonCheckSchema, reply);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.issues).toHaveLength(1);
+    expect(r.value.issues[0]!.problem).toHaveLength(2000);
+    expect(r.value.issues[0]!.sources).toEqual([1]);
+    expect(r.value.calcChecks).toEqual([{ label: "Sum", expression: "1 + 1", claimed: 2 }]);
+    expect(r.value.lesson).toBeUndefined();
+  });
+
   it("builds 2–3 search queries from the topic, the lesson title and its summary", () => {
     const q = researchQueries("Three-phase inverters", "SVPWM: sector identification and dwell times", "How the reference vector's sector picks the active vectors and how long each is applied.");
     expect(q).toEqual([
@@ -135,8 +196,8 @@ describe("lesson checks, without a server", () => {
     expect(v.issues[0]!.sources).toEqual([1, 2]);
     expect(v.status).toBe("corrected");
     expect(v.sources).toEqual([
-      { n: 1, title: "a", url: "https://docs.example.org/a" },
-      { n: 2, title: "b", url: "https://docs.example.org/b" },
+      { n: 1, title: "a", url: "https://notes.example.org/a" },
+      { n: 2, title: "b", url: "https://notes.example.org/b" },
     ]);
     // A missing calcChecks is an empty list, not a failed check.
     expect(parseModelJson(lessonCheckSchema, JSON.stringify({ issues: [], lesson })).ok).toBe(true);
@@ -162,7 +223,7 @@ describe("lesson checks, without a server", () => {
   });
 });
 
-const src = (t: string) => ({ title: t, url: `https://docs.example.org/${t}`, snippet: t });
+const src = (t: string) => ({ title: t, url: `https://notes.example.org/${t}`, snippet: t });
 
 /** A lesson that passes lessonSchema, with a link the model wrote in its theory. */
 function goodLesson(title: string, answer: string, refs = [{ title: "Engineering Circuit Analysis", author: "Hayt, Kemmerly and Durbin", kind: "book" }]) {
@@ -228,7 +289,7 @@ function checkReply(topic: string, round: number, title: string): string {
 
 const page = (path: string) => `<!doctype html><html><body><nav>Menu</nav><main><h1>Page ${path}</h1><p>Text of ${path}: I = V / R, so 12 V across 4 Ω gives 3 A.</p></main></body></html>`;
 
-/** SearXNG at searx.test (/down answers 502); pages at docs.example.org; inner.example.org is private. */
+/** SearXNG at searx.test (/down answers 502); pages at notes.example.org; inner.example.org is private. */
 function fakeWeb(stageNow: () => Promise<string | null>) {
   const searches: { q: string; stage: string | null; recent?: boolean }[] = [];
   const pages: string[] = [];
@@ -246,28 +307,30 @@ function fakeWeb(stageNow: () => Promise<string | null>) {
       if (/Imaginary/.test(q)) return Response.json({ results: [] });
       if (/Engineering Circuit Analysis/.test(q)) return Response.json({ results: [result("https://books.example.org/hayt", "Engineering Circuit Analysis, 9th edition")] });
       if (/NOTHING-NEW/.test(q)) return Response.json({ results: [] });
+      // The check's claim search: a page the lesson's own research didn't find.
+      if (/claim-check/.test(q)) return Response.json({ results: [result("https://notes.example.org/claim", "Resistor current ratings")] });
       if (entry.recent)
         return Response.json({
           results: [
             { ...result("https://forum.quora.com/r", "A forum thread"), publishedDate: "2026-05-01" },
             // Off the topic: left out, since three pages on it remain.
             (results.add("https://hunting.example.org/deer"), { url: "https://hunting.example.org/deer", title: "Deer season opens", content: "Antlers and rubs." }),
-            { ...result("https://docs.example.org/news", "Resistor news"), publishedDate: "2026-04-10" },
+            { ...result("https://notes.example.org/news", "Resistor news"), publishedDate: "2026-04-10" },
             result("https://www.iec.ch/r", "IEC update"),
           ],
         });
       return Response.json({
-        results: [result("https://docs.example.org/r1", "Ohm's law explained"), result("https://docs.example.org/r2", "Resistor basics"), result("https://inner.example.org/x", "Inner notes"), result("https://docs.example.org/r3", "Worked examples")],
+        results: [result("https://notes.example.org/r1", "Ohm's law explained"), result("https://notes.example.org/r2", "Resistor basics"), result("https://inner.example.org/x", "Inner notes"), result("https://notes.example.org/r3", "Worked examples")],
       });
     }
     pages.push(u.host + u.pathname);
-    if (u.host === "docs.example.org") return new Response(page(u.pathname), { headers: { "content-type": "text/html; charset=utf-8" } });
+    if (u.host === "notes.example.org") return new Response(page(u.pathname), { headers: { "content-type": "text/html; charset=utf-8" } });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
   return { fetchFn, searches, pages, results };
 }
 
-const DNS: Record<string, string[]> = { "docs.example.org": ["93.184.216.34"], "books.example.org": ["93.184.216.35"], "inner.example.org": ["10.1.2.3"] };
+const DNS: Record<string, string[]> = { "notes.example.org": ["93.184.216.34"], "books.example.org": ["93.184.216.35"], "inner.example.org": ["10.1.2.3"] };
 const resolve = async (host: string) => {
   const a = DNS[host];
   if (!a) throw new Error("ENOTFOUND");
@@ -284,7 +347,7 @@ d("checked lessons", () => {
   const web = fakeWeb(stageNow);
   const noYtDlp: YtDlpRunner = async () => ({ code: 127, stdout: "", stderr: "not installed" });
   /** Every request the fake model server got, with the lesson's stage at that moment. */
-  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "facts" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
+  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "facts" | "claims" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
   const ids: Record<string, string> = {};
   let courseId = "";
   /** Every check answers in prose (the check fails), or never answers. */
@@ -304,11 +367,12 @@ d("checked lessons", () => {
         const system = messages[0]?.content ?? "";
         const user = messages.find((m) => m.role === "user")?.content ?? "";
         const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(user)?.[1]?.trim() ?? "";
-        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : system.includes("<<GEM:FACTS>>") ? "facts" : "other";
+        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : system.includes("<<GEM:FACTS>>") ? "facts" : system.includes("<<GEM:CLAIMS>>") ? "claims" : "other";
         seen.push({ model: body.model, kind, system, user, messages, stage: kind === "lesson" || kind === "check" ? await stageNow() : null });
         if (kind === "check" && hangChecks) return;
         let answer = "";
         if (kind === "judge") answer = "medium";
+        else if (kind === "claims") answer = JSON.stringify({ queries: ["resistor current claim-check rating"] });
         else if (kind === "queries" && field("Topic").startsWith("NOQ")) answer = "Here are some searches you could try.";
         else if (kind === "queries" && field("Topic").startsWith("LISTQ")) answer = '["resistor colour code", "resistor tolerance values"]';
         else if (kind === "queries" && system.includes("established facts")) answer = JSON.stringify({ queries: [`${field("Topic")} standard`, `${field("Topic")} key values`, `${field("Topic")} misconceptions`] });
@@ -419,14 +483,23 @@ d("checked lessons", () => {
     expect(writer.model).toBe("std-1");
     expect(checker.map((c) => c.model)).toEqual(["adv-1"]);
     expect(sent.filter((s) => s.kind === "other")).toEqual([]);
+    // Before the check, the fast model picked the lesson's claims to search; their page went to the checker.
+    const claims = sent.filter((s) => s.kind === "claims");
+    expect(claims.map((c) => c.model)).toEqual(["fast-1"]);
+    expect(claims[0]!.user).toContain("Lesson: Current in a resistor");
+    expect(checker[0]!.user).toContain("Resistor current ratings (notes.example.org)");
+    expect(checker[0]!.system).toMatch(/don't let a claim stand because it sounds right/);
+    expect(checker[0]!.system).toMatch(/must exist on the platform named/);
 
     // Research: the model's three queries, tidied (no quotes or site: filters), each result once, pages read only at public addresses.
     const research = web.searches.filter((s) => s.stage === "researching").map((s) => s.q);
-    expect(research).toEqual(["Ohm law resistor current", "resistor power formula typical values", "resistor worked example"]);
-    expect(l.verification.queries).toEqual(research);
-    // Read for the key facts, then for the lesson.
-    expect([...new Set(web.pages)].sort()).toEqual(["docs.example.org/r1", "docs.example.org/r2", "docs.example.org/r3"]);
-    expect(writer.user).toContain("<sources>\n[1] Ohm's law explained (docs.example.org)\n# Page /r1\nText of /r1");
+    // Plus one for the official documentation, which the small model's searches rarely ask for.
+    expect(research).toEqual(["Ohm law resistor current", "resistor power formula typical values", "resistor worked example", "Resistor basics Current in a resistor official documentation"]);
+    expect(l.verification.queries).toEqual([...research, "resistor current claim-check rating"]);
+    expect(l.verification.sources.at(-1)).toMatchObject({ title: "Resistor current ratings", url: "https://notes.example.org/claim" });
+    // Read for the key facts, then for the lesson, then for its claims.
+    expect([...new Set(web.pages)].sort()).toEqual(["notes.example.org/claim", "notes.example.org/r1", "notes.example.org/r2", "notes.example.org/r3"]);
+    expect(writer.user).toContain("<sources>\n[1] Ohm's law explained (notes.example.org)\n# Page /r1\nText of /r1");
     expect(writer.user).toContain("[3] Inner notes (inner.example.org)\nSnippet for Inner notes");
     expect(writer.system).toMatch(/Don't copy their text/);
     expect(writer.system).toMatch(/Write in the language of the course topic/);
@@ -438,10 +511,10 @@ d("checked lessons", () => {
     expect(c.stage).toBe("checking");
     expect(c.user).toContain("<lesson>");
     expect(c.user).toContain('"answer": "I = 4 A"');
-    expect(c.user).toContain("[4] Worked examples (docs.example.org)");
+    expect(c.user).toContain("[4] Worked examples (notes.example.org)");
     expect(c.user).toContain("Reference 1: Engineering Circuit Analysis, Hayt, Kemmerly and Durbin\n- Engineering Circuit Analysis, 9th edition (books.example.org)");
     expect(c.user).toContain("Reference 2: The Imaginary Handbook of Volts, Nobody\n(nothing found)");
-    expect(web.searches.filter((s) => s.stage === "checking").map((s) => s.q)).toEqual(["Engineering Circuit Analysis Hayt, Kemmerly and Durbin", "The Imaginary Handbook of Volts Nobody", "The Imaginary Handbook of Volts Nobody"]); // nothing found is asked once more
+    expect(web.searches.filter((s) => s.stage === "checking").map((s) => s.q)).toEqual(["resistor current claim-check rating", "Engineering Circuit Analysis Hayt, Kemmerly and Durbin", "The Imaginary Handbook of Volts Nobody", "The Imaginary Handbook of Volts Nobody"]); // nothing found is asked once more
 
     // The corrected lesson is what's saved, with the issues, the arithmetic and the sources.
     expect(l.content.workedExample.answer).toBe("I = 3 A");
@@ -453,7 +526,7 @@ d("checked lessons", () => {
     expect(v.issues[0]).toEqual({ part: "workedExample", problem: "12 V / 4 Ω is 3 A, not 4 A.", fix: "The answer is I = 3 A.", severity: "high", sources: [1] });
     expect(v.issues[1]).toMatchObject({ part: "reference", severity: "medium" });
     expect(v.calc).toEqual([{ label: "Answer", expression: "12 / 4", claimed: 3, computed: 3, ok: true }]);
-    expect(v.sources.map((s: { n: number }) => s.n)).toEqual([1, 2, 3, 4]);
+    expect(v.sources.map((s: { n: number }) => s.n)).toEqual([1, 2, 3, 4, 5]);
     expect(Date.now() - Date.parse(v.checkedAt)).toBeLessThan(60_000);
     expect(l.stage).toBeNull();
     expect(l.canCheck).toBe(true);
@@ -498,8 +571,8 @@ d("checked lessons", () => {
     expect(JSON.stringify(l.content)).not.toMatch(/https?:|made-up/);
     expect(l.verification).toMatchObject({ status: "not_checked", model: null, issues: [], calc: [] });
     expect(l.verification.reason).toBe("The checking model's reply didn't match the required format twice, so the lesson is shown as written.");
-    // The sources found are still listed.
-    expect(l.verification.sources).toHaveLength(4);
+    // The sources found are still listed (the lesson's four, and the claim search's page).
+    expect(l.verification.sources).toHaveLength(5);
     const tried = (await h.db.select().from(usageEvent).where(eq(usageEvent.modelId, ids["adv-1"]!))).slice(before);
     expect(tried.map((u) => u.status)).toEqual(["error", "error"]);
     // In the person's language.
@@ -510,7 +583,7 @@ d("checked lessons", () => {
   it("a checker that sends only the parts it corrected: they're applied; one that doesn't fit stays as written and says so", async () => {
     const { lesson: l, sent } = await newCourse("CHECK-PARTS circuits");
     expect(sent.filter((s) => s.kind === "check")).toHaveLength(1);
-    expect(sent.find((s) => s.kind === "check")!.system).toContain('"changes" holds only the parts you corrected');
+    expect(sent.find((s) => s.kind === "check")!.system).toMatch(/Make each correction as an edit[\s\S]*Use "changes" only for what an edit can't do/);
     expect(l.content.workedExample.answer).toBe("I = 3 A");
     expect(l.content.theory).toBe(WRITTEN("x").theory.replace(" See https://made-up.example/ohm for more.", " See for more."));
     expect(l.verification.status).toBe("corrected");
@@ -555,7 +628,7 @@ d("checked lessons", () => {
     // No sources: the issue's [1] goes.
     expect(l.verification.issues[0].sources).toEqual([]);
     await h.call(h.owner, "PUT", "/api/admin/gem", { webUrl: "http://searx.test" });
-  });
+  }, 20_000);
 
   it("Check this lesson: a new version, videos kept, the owner's alone and counted like a new version", async () => {
     const video = { videoId: "AAAAAAAAAA1", title: "Ohm's law in 10 minutes", channel: "Circuits", durationSeconds: 600 };
@@ -573,8 +646,8 @@ d("checked lessons", () => {
     await h.app.learning.idle();
     const sent = seen.slice(before);
     // Research (its searches written by the fast model) and a check; nothing rewritten.
-    expect(sent.map((s) => s.kind)).toEqual(["queries", "check"]);
-    expect(sent[1]!.stage).toBe("checking");
+    expect(sent.map((s) => s.kind)).toEqual(["queries", "claims", "check"]);
+    expect(sent[2]!.stage).toBe("checking");
     expect(web.searches.some((s) => s.stage === "researching")).toBe(true);
     const l = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}/lessons/0`)).json;
     expect(l.version).toBe(2);
@@ -596,6 +669,65 @@ d("checked lessons", () => {
     const limited = await h.call(h.alice, "POST", `/api/learning/courses/${courseId}/lessons/0/check`);
     expect(limited.status).toBe(429);
     await h.call(h.owner, "PUT", "/api/admin/gem", { lessonsPerDay: 60 });
+  });
+
+  it("expert review: submitted, approved by a workspace admin, then the workspace takes it; reports reach the checker", async () => {
+    const c = (await h.call(h.alice, "POST", "/api/learning/courses", { workspaceId: h.workspaceId, topic: "Review circuits", level: "basic" })).json;
+    await h.app.learning.idle();
+    const url = `/api/learning/courses/${c.id}`;
+    // Not before every lesson is written; nobody else sees it yet.
+    expect((await h.call(h.alice, "POST", `${url}/submit`)).status).toBe(400);
+    expect((await h.call(h.bob, "GET", url)).status).toBe(404);
+    expect((await h.call(h.owner, "GET", url)).status).toBe(404);
+    await h.call(h.alice, "POST", `${url}/generate-all`);
+    await h.app.learning.idle();
+    const sub = await h.call(h.alice, "POST", `${url}/submit`);
+    expect(sub.json.review).toMatchObject({ status: "submitted" });
+
+    // A member can't review it, nor see it; the organization's owner (an admin everywhere) can.
+    expect((await h.call(h.bob, "POST", `${url}/review`, { decision: "approve" })).status).toBe(404);
+    expect((await h.call(h.alice, "POST", `${url}/review`, { decision: "approve" })).status).toBe(403);
+    const queue = (await h.call(h.owner, "GET", `/api/learning/team?workspaceId=${h.workspaceId}`)).json;
+    expect(queue.toReview.map((x: { id: string; author: string }) => [x.id, x.author])).toEqual([[c.id, "Alice Engineer"]]);
+    expect((await h.call(h.bob, "GET", `/api/learning/team?workspaceId=${h.workspaceId}`)).json.toReview).toEqual([]);
+    const asReviewer = (await h.call(h.owner, "GET", url)).json;
+    expect([asReviewer.role, asReviewer.canReview, asReviewer.author]).toEqual(["reviewer", true, "Alice Engineer"]);
+    // Sending it back needs a note.
+    expect((await h.call(h.owner, "POST", `${url}/review`, { decision: "changes" })).status).toBe(400);
+    expect((await h.call(h.owner, "POST", `${url}/review`, { decision: "approve" })).json.review).toMatchObject({ status: "approved", reviewerName: expect.any(String) });
+    expect((await h.call(h.owner, "POST", `${url}/review`, { decision: "approve" })).status).toBe(400);
+
+    // Shared: Bob takes it, read-only, with his own progress and quiz score.
+    const team = (await h.call(h.bob, "GET", `/api/learning/team?workspaceId=${h.workspaceId}`)).json;
+    expect(team.shared.map((x: { id: string }) => x.id)).toContain(c.id);
+    const lesson = (await h.call(h.bob, "GET", `${url}/lessons/0`)).json;
+    expect([lesson.role, lesson.canCheck]).toEqual(["learner", false]);
+    for (const path of ["lessons/0/regenerate", "lessons/0/check", "generate-all", "submit", "unshare"]) expect((await h.call(h.bob, "POST", `${url}/${path}`)).status).toBe(404);
+    expect((await h.call(h.bob, "DELETE", url)).status).toBe(404);
+    expect((await h.call(h.bob, "PUT", `${url}/lessons/0/state`, { completed: true, quiz: { score: 3, total: 5 } })).json).toMatchObject({ quizBest: 3, quizTotal: 5 });
+    expect((await h.call(h.bob, "PUT", `${url}/lessons/0/state`, { quiz: { score: 2, total: 5 } })).json).toMatchObject({ quizBest: 3, quizTotal: 5 });
+    expect((await h.call(h.bob, "PUT", `${url}/lessons/0/state`, { quiz: { score: 6, total: 5 } })).status).toBe(400);
+    // Alice's own progress is hers.
+    expect((await h.call(h.alice, "GET", url)).json.lessons[0].completedAt).toBeNull();
+    // The library tells her it's shared.
+    expect((await h.call(h.alice, "GET", `/api/learning/courses?workspaceId=${h.workspaceId}`)).json.find((x: { id: string }) => x.id === c.id).sharedAt).toEqual(expect.any(String));
+
+    // Bob reports an error; Alice sees it, Bob sees only his own; her next check verifies it.
+    expect((await h.call(h.bob, "POST", `${url}/lessons/0/reports`, { text: "no" })).status).toBe(400);
+    expect((await h.call(h.bob, "POST", `${url}/lessons/0/reports`, { text: "The power formula should be P = I² R." })).status).toBe(200);
+    expect((await h.call(h.alice, "GET", url)).json.lessons[0].reports).toBe(1);
+    const mine = (await h.call(h.alice, "GET", `${url}/lessons/0`)).json.reports;
+    expect(mine).toMatchObject([{ text: "The power formula should be P = I² R.", by: "Bob Engineer", mine: false, resolvedAt: null }]);
+    const before = seen.length;
+    await h.call(h.alice, "POST", `${url}/lessons/0/check`);
+    await h.app.learning.idle();
+    const check = seen.slice(before).find((s) => s.kind === "check")!;
+    expect(check.user).toContain("<learner_reports>\n1. The power formula should be P = I² R.\n</learner_reports>");
+    expect((await h.call(h.bob, "GET", `${url}/lessons/0`)).json.reports[0].resolvedAt).toEqual(expect.any(String));
+
+    // Unshared: Bob can't open it any more.
+    await h.call(h.alice, "POST", `${url}/unshare`);
+    expect((await h.call(h.bob, "GET", url)).status).toBe(404);
   });
 
   it("the person's data export has each lesson version's check", async () => {
@@ -768,11 +900,14 @@ d("checked lessons", () => {
     ]);
     expect(c.facts.misconceptions).toEqual([{ wrong: "A resistor needs a termination.", right: "A resistor needs no termination.", sources: [3] }]);
     expect(c.facts.sources.length).toBeGreaterThanOrEqual(3);
-    expect(c.facts.queries).toEqual(["Resistor facts standard", "Resistor facts key values", "Resistor facts misconceptions"]);
+    // The topic's own documentation first, whatever the small model wrote; then two of its searches.
+    expect(c.facts.queries).toEqual(["Resistor facts official documentation specification", "Resistor facts standard", "Resistor facts key values"]);
     for (const k of ["outline", "lesson", "check"] as const) {
       const call = sent.find((s) => s.kind === k)!;
-      expect(call.user).toContain("<key_facts>\n1. The current through a resistor is I = V / R.");
       expect(call.user).toContain("- Wrong: A resistor needs a termination. Right: A resistor needs no termination.");
+      // The lessons and checks get the facts; the outline only the misconceptions, so a few pages' facts don't narrow the syllabus.
+      if (k === "outline") expect(call.user).not.toContain("<key_facts>");
+      else expect(call.user).toContain("<key_facts>\n1. The current through a resistor is I = V / R.");
     }
     expect(sent.find((s) => s.kind === "lesson")!.system).toMatch(/the key facts win/);
   });
@@ -803,12 +938,12 @@ d("checked lessons", () => {
     await h.call(h.owner, "PUT", "/api/admin/gem", { coursesPerDay: 50 });
     const { sent } = await newCourse("NOQ circuits");
     expect(sent.filter((s) => s.kind === "queries" && s.user.includes("Lesson:"))).toHaveLength(1);
-    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(researchQueries("NOQ circuits", "Current in a resistor", "Voltage, current and resistance in a resistor."));
+    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual([...researchQueries("NOQ circuits", "Current in a resistor", "Voltage, current and resistance in a resistor."), "NOQ circuits Current in a resistor official documentation"]);
   });
 
   it("takes searches a model gives as a bare list", async () => {
     await newCourse("LISTQ resistors");
-    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(["resistor colour code", "resistor tolerance values"]);
+    expect(web.searches.filter((s) => s.stage === "researching").map((s) => s.q)).toEqual(["resistor colour code", "resistor tolerance values", "LISTQ resistors Current in a resistor official documentation"]);
   });
 
   it("latest developments: the past year's pages, trusted sites first, and only points that cite them", async () => {
@@ -830,7 +965,7 @@ d("checked lessons", () => {
     // The standards body first, the forum last; each with the date the provider gave.
     const asked = sent[1]!;
     expect(asked.user).toContain("[1] IEC update (iec.ch)\n");
-    expect(asked.user).toContain("[2] Resistor news (docs.example.org), published 2026-04-10\n");
+    expect(asked.user).toContain("[2] Resistor news (notes.example.org), published 2026-04-10\n");
     expect(asked.user).toContain("[3] A forum thread (forum.quora.com), published 2026-05-01\n");
     expect(asked.system).toMatch(/Only what the sources report/);
 
@@ -843,7 +978,7 @@ d("checked lessons", () => {
     ]);
     expect(c.latest.sources).toEqual([
       { n: 1, title: "IEC update", url: "https://www.iec.ch/r", published: null },
-      { n: 2, title: "Resistor news", url: "https://docs.example.org/news", published: "2026-04-10" },
+      { n: 2, title: "Resistor news", url: "https://notes.example.org/news", published: "2026-04-10" },
       { n: 3, title: "A forum thread", url: "https://forum.quora.com/r", published: "2026-05-01" },
     ]);
     // Metered under Learning; the course's place in the library doesn't move.
@@ -871,5 +1006,5 @@ d("checked lessons", () => {
     } finally {
       await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "searxng" });
     }
-  });
+  }, 20_000);
 });

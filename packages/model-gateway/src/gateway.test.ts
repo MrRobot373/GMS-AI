@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { collapseRepeat, completeChat, embed, firstJsonObject, listModels, mockEmbed, modelInfo, openAiBase, streamChat, testProvider, thinkingParams, type FunctionTool } from "./index";
+import { collapseRepeat, completeChat, looping, embed, firstJsonObject, listModels, mockEmbed, modelInfo, openAiBase, streamChat, testProvider, thinkingParams, type FunctionTool } from "./index";
 
 let server: Server;
 let base = "";
@@ -256,5 +256,19 @@ describe("a model server that can't be reached", () => {
     const stop = new AbortController();
     stop.abort();
     await expect(read(stop.signal)).rejects.not.toMatchObject({ status: 503 });
+  });
+});
+
+describe("looping", () => {
+  it("tells a model stuck repeating itself from one that's writing", () => {
+    const prose = Array.from({ length: 120 }, (_, i) => `Sentence ${i} says something new about CAN bit timing and sample points.`).join(" ");
+    expect(looping(prose)).toBe(false);
+    expect(looping(prose + "x".repeat(600))).toBe(true);
+    expect(looping(prose + " ".repeat(600))).toBe(true);
+    const stuck = "OK, I'll stop. The worked example says the mask goes in FMR? No. Actually, I recall now: FA1R? No.\n\n";
+    expect(looping(prose + stuck.repeat(6))).toBe(true);
+    expect(looping(prose + stuck.repeat(2))).toBe(false);
+    // A table or a list repeats its shape, not its text.
+    expect(looping(prose + Array.from({ length: 40 }, (_, i) => `| row ${i} | ${i * 3} | V |`).join("\n"))).toBe(false);
   });
 });

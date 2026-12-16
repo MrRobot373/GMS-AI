@@ -572,19 +572,64 @@ export function streamChat(
   return streamOpenAiCompatible(cfg, modelKey, messages, opts);
 }
 
-/** Non-streaming helper built on streamChat (used for titles, tests). */
+/**
+ * Whether a model is stuck repeating itself at the end of what it has written: one character (or
+ * whitespace) hundreds of times over, or the same passage (up to 2,500 characters) three times in a
+ * row. 10 Dec: inkling's reasoning ran to 67,000 characters ending in "xxxx…", to 373,000 of spaces,
+ * and round "OK, I'll stop. …" until it hit the token limit, 10 to 15 minutes each time.
+ */
+export function looping(s: string): boolean {
+  const tail = s.slice(-8000);
+  if (tail.length < 600) return false;
+  if (/(.)\1{499}$/s.test(tail)) return true;
+  const needle = tail.slice(-150);
+  const at: number[] = [];
+  for (let i = tail.length - 150; at.length < 3; ) {
+    i = tail.lastIndexOf(needle, i - 1);
+    if (i < 0) break;
+    at.push(i);
+  }
+  if (at.length < 3) return false;
+  const period = tail.length - 150 - at[0]!;
+  return period > 0 && period <= 2500 && at[1] === at[0]! - period && at[2] === at[1]! - period;
+}
+
+/**
+ * Non-streaming helper built on streamChat (titles, tests, Learning's JSON calls). With `stopOnLoop`,
+ * a reply (or its reasoning) that gets stuck repeating itself is given up at once, with `looped` set,
+ * rather than left to run to its token limit.
+ */
 export async function completeChat(
   cfg: ProviderConfig,
   modelKey: string,
   messages: ChatMessage[],
-  opts: StreamOptions = {},
-): Promise<{ text: string; usage: Usage }> {
+  opts: StreamOptions & { stopOnLoop?: boolean } = {},
+): Promise<{ text: string; usage: Usage; reasoning: string; looped?: boolean }> {
   let text = "";
-  for await (const ev of streamChat(cfg, modelKey, messages, opts)) {
-    if (ev.type === "delta") text += ev.text;
-    else if (ev.type === "done") return { text, usage: ev.usage };
+  // The model's thinking, kept apart (it isn't the answer): its length and end say why a reply came back empty.
+  let reasoning = "";
+  const stop = new AbortController();
+  const signal = opts.signal ? AbortSignal.any([opts.signal, stop.signal]) : stop.signal;
+  let checkedAt = 0;
+  try {
+    for await (const ev of streamChat(cfg, modelKey, messages, { ...opts, signal })) {
+      if (ev.type === "delta") text += ev.text;
+      else if (ev.type === "reasoning") reasoning += ev.text;
+      else if (ev.type === "done") return { text, usage: ev.usage, reasoning };
+      // Looked at every 2,000 characters or so: cheap next to the model's own speed.
+      const n = text.length + reasoning.length;
+      if (opts.stopOnLoop && n - checkedAt >= 2000) {
+        checkedAt = n;
+        if (looping(reasoning) || looping(text)) {
+          stop.abort();
+          return { text, usage: estimateUsage(messages, reasoning + text), reasoning, looped: true };
+        }
+      }
+    }
+  } catch (e) {
+    if (!stop.signal.aborted) throw e;
   }
-  return { text, usage: estimateUsage(messages, text) };
+  return { text, usage: estimateUsage(messages, text), reasoning };
 }
 
 /* ───────────── Embeddings ───────────── */

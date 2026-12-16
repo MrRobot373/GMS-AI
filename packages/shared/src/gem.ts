@@ -41,7 +41,7 @@ export interface GemSettings {
   chatWebSearch: boolean;
   /** Lessons are written from web sources, and anyone can have one checked by the Advanced model (Check this lesson). */
   lessonCheck: boolean;
-  /** Each new lesson is also checked as it's written (minutes longer per lesson); off by default. */
+  /** Each new lesson is also checked as it's written (minutes longer per lesson); on by default: an unchecked lesson isn't one to rely on. */
   lessonCheckAuto: boolean;
   /** Chat AI may run Python in each chat's private folder (files, charts, Excel, Word, PowerPoint, PDF). */
   chatSandbox: boolean;
@@ -60,7 +60,7 @@ export const DEFAULT_GEM_SETTINGS: GemSettings = {
   webUrl: null,
   chatWebSearch: true,
   lessonCheck: true,
-  lessonCheckAuto: false,
+  lessonCheckAuto: true,
   chatSandbox: true,
   chatConnectors: true,
 };
@@ -120,7 +120,21 @@ export const lessonStateSchema = z.object({
   completed: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
   note: z.string().max(4000).nullable().optional(),
+  /** A finished quiz attempt: the best score is kept. */
+  quiz: z
+    .object({ score: z.number().int().min(0).max(50), total: z.number().int().min(1).max(50) })
+    .refine((q) => q.score <= q.total, "The score can't be more than the total.")
+    .optional(),
 });
+
+/** "Report an error" on a lesson: what's wrong, in the learner's words. */
+export const lessonReportSchema = z.object({ text: z.string().trim().min(5, "Say what's wrong in a few words.").max(2000) });
+
+/** A reviewer's decision on a course submitted for review: approve (share it) or send it back with a note. */
+export const courseReviewSchema = z.discriminatedUnion("decision", [
+  z.object({ decision: z.literal("approve"), note: z.string().trim().max(2000).optional() }),
+  z.object({ decision: z.literal("changes"), note: z.string().trim().min(5, "Tell the author what to change.").max(2000) }),
+]);
 
 /** How a lesson video helped: Helpful, Okay, Not helpful. */
 export const VIDEO_RATINGS = ["up", "ok", "down"] as const;
@@ -149,13 +163,29 @@ export const videoBlockSchema = z.object({
  * bare domains with a path (ti.com/lit/…) are removed.
  */
 const URL_RE = /<?\b(?:(?:https?|ftp):\/\/|mailto:|www\.)[^\s<>]*[^\s<>.,;:!?)]>?|(?<![\w:/])\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s)]*|\b(?:[a-z0-9-]+\.)+[a-z]{2,24}\/[^\s)]*/gi;
-export const stripUrls = (s: string) =>
+/** Links in code: only those with a scheme (a bare "a.b/c" in code is arithmetic or a path, not a link). */
+const CODE_URL_RE = /\b(?:(?:https?|ftp):\/\/|www\.)[^\s"'`<>)]*/gi;
+const proseWithoutUrls = (s: string) =>
   s
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(URL_RE, "")
-    .replace(/\(\s*(?:see|see also|at|on|via|from)?\s*\)/gi, "")
-    .replace(/[ \t]{2,}/g, " ")
+    // What a removed link leaves: "text (see )" or "text ()", after a space. A call written in a sentence, super() or
+    // len(), has no space before its brackets and stays.
+    .replace(/(^|\s)\(\s*(?:see|see also|at|on|via|from)?\s*\)/gi, "$1")
+    .replace(/[ \t]{2,}/g, " ");
+/**
+ * Code blocks (```…```) and inline `code` keep their spacing, brackets and empty parentheses: only
+ * links with a scheme are taken out of them. The prose around them loses every link.
+ */
+export const stripUrls = (raw: string) => {
+  // A model that wrote "\n" as text, in a reply with no real line breaks, meant line breaks.
+  const s = !raw.includes("\n") && /\\n.*\\n/s.test(raw) ? raw.replace(/\\r\\n|\\n/g, "\n") : raw;
+  return s
+    .split(/(```[\s\S]*?(?:```|$)|`[^`\n]+`)/)
+    .map((part, i) => (i % 2 ? part.replace(CODE_URL_RE, "") : proseWithoutUrls(part)))
+    .join("")
     .trim();
+};
 
 const text = (max: number, min = 1) => z.string().transform(stripUrls).pipe(z.string().min(min).max(max));
 const list = (item: z.ZodType<string>, min: number, max: number) => z.array(item).min(min).max(max);
@@ -209,11 +239,22 @@ export const lessonSchema = z.object({
     .array(z.object({ title: text(400), author: z.string().max(300).transform(stripUrls).optional(), kind: text(60), note: z.string().max(600).transform(stripUrls).optional() }))
     .max(12),
   takeaways: list(text(600), 1, 12),
+  /** Multiple-choice questions, marked in the browser: `answer` is the index of the right option. Lessons written before quizzes have none. */
+  quiz: z
+    .array(
+      z
+        .object({ question: text(1000), options: list(text(400), 2, 6), answer: z.number().int().min(0), why: text(1500) })
+        .refine((q) => q.answer < q.options.length, "answer must be the index of one of the options"),
+    )
+    .max(12)
+    .default([]),
+  /** Practice problems for the learner to work, each with a hint and the full solution. */
+  exercises: z.array(z.object({ problem: text(4000, 10), hint: z.string().max(1000).transform(stripUrls).default(""), solution: text(12000, 10) })).max(8).default([]),
 });
 export type LessonOutput = z.infer<typeof lessonSchema>;
 
 /** The parts of a lesson a check can correct. */
-export const LESSON_PARTS = ["objectives", "theory", "explanation", "equation", "workedExample", "diagram", "mistake", "reference", "takeaway", "other"] as const;
+export const LESSON_PARTS = ["objectives", "theory", "explanation", "equation", "workedExample", "diagram", "mistake", "reference", "takeaway", "quiz", "exercise", "other"] as const;
 export type LessonPart = (typeof LESSON_PARTS)[number];
 export const LESSON_ISSUE_SEVERITIES = ["high", "medium", "low"] as const;
 export type LessonIssueSeverity = (typeof LESSON_ISSUE_SEVERITIES)[number];
@@ -230,6 +271,8 @@ const lessonPart = (v: string): LessonPart => {
   if (k.includes("mistake")) return "mistake";
   if (k.startsWith("reference")) return "reference";
   if (k.startsWith("takeaway")) return "takeaway";
+  if (k.startsWith("quiz") || k.startsWith("question")) return "quiz";
+  if (k.startsWith("exercise") || k.startsWith("practice")) return "exercise";
   return "other";
 };
 const severity = (v: string): LessonIssueSeverity => {
@@ -244,15 +287,32 @@ const upTo = <T extends z.ZodType>(item: T, max: number) => z.array(item).defaul
  * lesson, and the lesson's calculations as plain-number expressions, which the server works out
  * with the calculators' engine. URLs are stripped from all of it.
  */
+/**
+ * A list where each item that doesn't fit is left out rather than failing the whole reply: a long
+ * check with one malformed issue (or one calculation written in hex) still corrects the lesson.
+ */
+const eachValid = <T extends z.ZodType>(item: T, max: number) =>
+  z
+    .array(z.unknown())
+    .default([])
+    .transform((a) =>
+      a.flatMap((x) => {
+        const r = item.safeParse(x);
+        return r.success ? [r.data as z.output<T>] : [];
+      }).slice(0, max),
+    );
+/** Text cut to `max` rather than refused (a fix that quotes a corrected code block runs long). */
+const clipped = (max: number) => z.string().transform((s) => stripUrls(s).slice(0, max)).pipe(z.string().min(1));
+
 export const lessonCheckSchema = z.object({
-  issues: upTo(
+  issues: eachValid(
     z.object({
       part: z.string().max(60).transform(lessonPart),
-      problem: text(2000),
-      fix: text(2000),
+      problem: clipped(2000),
+      fix: clipped(2000),
       severity: z.string().max(20).default("medium").transform(severity),
       /** The numbers of the sources that show it. */
-      sources: upTo(z.number().int(), 10),
+      sources: eachValid(z.number().int(), 10),
     }),
     40,
   ),
@@ -261,9 +321,21 @@ export const lessonCheckSchema = z.object({
    * lesson stays as written. Applied and validated by the caller (applyLessonChanges).
    */
   changes: z.record(z.string(), z.unknown()).default({}),
-  /** A whole corrected lesson, from a checker that sends one anyway: used instead of `changes`. */
-  lesson: lessonSchema.optional(),
-  calcChecks: upTo(
+  /**
+   * Targeted corrections: in one part of the lesson, this exact text becomes that. Far shorter than
+   * a part written out whole (a long lesson's corrected theory and explanation ran past the reply's
+   * 16,000 tokens and cut it off); applied by the caller (applyLessonEdits).
+   */
+  edits: eachValid(z.object({ part: z.string().max(60), find: z.string().min(1).max(4000), replace: z.string().max(8000) }), 60),
+  /** A whole corrected lesson, from a checker that sends one anyway: used instead of `changes` (ignored when it isn't a valid lesson). */
+  lesson: z
+    .unknown()
+    .optional()
+    .transform((v) => {
+      const r = v === undefined ? null : lessonSchema.safeParse(v);
+      return r?.success ? r.data : undefined;
+    }),
+  calcChecks: eachValid(
     z.object({
       label: text(200),
       expression: z.string().trim().min(1).max(500),

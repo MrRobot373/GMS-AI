@@ -10,13 +10,14 @@ import type { CourseFacts } from "@aatmiq/db";
 import type { ChatMessage } from "@aatmiq/model-gateway";
 import { z } from "zod";
 import { asData, domainOf, searchSources } from "./chat-web";
-import { OFF_TOPIC, rankFor } from "./learning-check";
+import { notASource, OFF_TOPIC, rankFor } from "./learning-check";
 import type { WebResult, WebSearchDeps } from "./web-search";
 
 /** More results than a lesson's: the pages kept are chosen from them, about the topic and trusted ones first. */
 const RESULTS_PER_QUERY = 8;
 export const FACT_SOURCES_MAX = 8;
-const PAGE_CHARS = 3000;
+/** Enough of a page to reach its numbers and rules (an encyclopedia's first 3,000 characters are only its introduction). */
+const PAGE_CHARS = 6000;
 const FACTS_MAX = 25;
 const MISCONCEPTIONS_MAX = 8;
 /** The most the sources add to the prompt (8 pages of 3,000 characters, with titles), in tokens. */
@@ -25,11 +26,11 @@ export const FACT_SOURCES_TOKENS_MAX = Math.ceil((FACT_SOURCES_MAX * (PAGE_CHARS
 /** Searches when no model wrote them: the topic with words that find specifications and references. */
 export function factFallbackQueries(topic: string): string[] {
   const t = topic.replace(/\s+/g, " ").trim().slice(0, 80);
-  return [`${t} specification standard`, `${t} key parameters typical values`, `${t} common misconceptions`];
+  return [`${t} official documentation specification`, `${t} key concepts rules`, `${t} common misconceptions`];
 }
 
 export function factSources(deps: WebSearchDeps, queries: string[], about: string[]): Promise<WebResult[]> {
-  return searchSources(deps, queries, { perQuery: RESULTS_PER_QUERY, keep: FACT_SOURCES_MAX, read: FACT_SOURCES_MAX, maxChars: PAGE_CHARS, rank: rankFor(about), minRank: OFF_TOPIC + 1 });
+  return searchSources(deps, queries, { perQuery: RESULTS_PER_QUERY, keep: FACT_SOURCES_MAX, read: FACT_SOURCES_MAX, maxChars: PAGE_CHARS, rank: rankFor(about), minRank: OFF_TOPIC + 1, exclude: notASource });
 }
 
 export function factsMessages(o: { product: string; topic: string; level: string; brief: string | null; sources: WebResult[] }): ChatMessage[] {
@@ -44,6 +45,8 @@ export function factsMessages(o: { product: string; topic: string; level: string
         "- Only what the sources state. Each fact and each correction cites the numbers of the sources it comes from (at least one). Never add a fact, a figure or a name that isn't in them.",
         `- 8 to ${FACTS_MAX} facts, the most fundamental first: definitions, structure, how it works, the numbers that define it (values, limits, formats, field sizes, units), the standards and versions that govern it, and where it is and isn't used.`,
         "- Each fact is one precise, self-contained sentence with its numbers and units, written so a lesson can rely on it.",
+        "- Each fact states something specific a learner could be tested on: a value, a limit, a size, a rule, a format, a sequence, a formula or a named requirement. Never a fact that only says something exists, matters, is used, is \"central\" or \"can be calculated\", or that two things \"differ\" without saying how.",
+        "- The current state of the topic: leave out what only applies to obsolete versions (say which version a fact belongs to when it differs between versions in use).",
         "- Facts about the topic in general, true wherever it's used: not about one product, part, listing, video or paper. Leave out a product's own ratings, prices and claims (a shop page or a datasheet for one part is no source for a general limit); keep a value only when the sources present it as how the topic works in general or as what a standard requires.",
         "- Prefer standards, textbooks, universities and makers' application notes over shops, forums and videos; where they disagree, the authoritative source wins.",
         `- Up to ${MISCONCEPTIONS_MAX} misconceptions: something commonly assumed (often carried over from a similar technology) that the sources show is wrong, with what is right instead. None when the sources show none.`,
@@ -104,6 +107,12 @@ export function factsBlock(f: Pick<CourseFacts, "facts" | "misconceptions"> | nu
     ...(f.misconceptions.length ? ["Common misconceptions (never teach the wrong idea):", ...f.misconceptions.map((m) => `- Wrong: ${asData(m.wrong)} Right: ${asData(m.right)}`)] : []),
     "</key_facts>",
   ];
+}
+
+/** The misconceptions alone, for the outline (none: nothing). */
+export function misconceptionsBlock(f: Pick<CourseFacts, "misconceptions"> | null | undefined): string[] {
+  if (!f?.misconceptions.length) return [];
+  return ["", "Common misconceptions about this topic, from reliable sources: the course must never teach the wrong idea.", "<misconceptions>", ...f.misconceptions.map((m) => `- Wrong: ${asData(m.wrong)} Right: ${asData(m.right)}`), "</misconceptions>"];
 }
 
 /** The learner's brief for the outline and a lesson (none: nothing). */

@@ -494,7 +494,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     for await (const part of req.parts({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })) {
       if (part.type !== "file") continue;
       const data = await part.toBuffer();
-      if (part.file.truncated) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+      if (part.file.truncated) throw new HttpError(413, fill(msg("Files can be up to {max} MB."), { max: 25 }), "too_large");
       const name = basename(part.filename || "upload").replace(/[\\/\0]/g, "_").slice(0, 200) || "upload";
       await work.prepareFolder(t.id, t.runUid);
       const target = join(work.filesDir(t.id), name);
@@ -520,7 +520,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     const full = await safePath(root, path);
     const s = await stat(full).catch(() => null);
     if (!s?.isFile()) throw notFound("File not found");
-    if (s.size > MAX_UPLOAD_BYTES) throw new HttpError(413, "Files can be up to 25 MB.", "too_large");
+    if (s.size > MAX_UPLOAD_BYTES) throw new HttpError(413, fill(msg("Files can be up to {max} MB."), { max: 25 }), "too_large");
     if (s.size === 0) throw badRequest("The file is empty");
     const name = basename(full).slice(0, 200);
     if (!isSupported(name)) throw new HttpError(415, `This file type can't be a project source. Sources can be ${SUPPORTED_HINT}.`, "unsupported");
