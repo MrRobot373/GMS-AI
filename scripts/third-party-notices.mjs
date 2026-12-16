@@ -17,8 +17,9 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LIST = join(ROOT, "legal", "third-party", "npm-packages.md");
 const SHIPPED = ["@aatmiq/api", "@aatmiq/web", "@aatmiq/desktop"];
 

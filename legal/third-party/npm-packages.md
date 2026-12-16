@@ -5,7 +5,7 @@ ship (production dependencies). CI fails when it's out of date or a license need
 license texts go into each image as `THIRD_PARTY_NOTICES.txt`; container images, system packages,
 fonts and models are in [../THIRD-PARTY.md](../THIRD-PARTY.md).
 
-577 packages: MIT 481, Apache-2.0 41, ISC 26, BSD-3-Clause 10, BSD-2-Clause 6, OFL-1.1 3, LGPL-3.0-or-later 1, CC-BY-4.0 1, BSD 1, SIL OPEN FONT LICENSE 1, (MIT OR GPL-3.0-or-later) 1, MIT-0 1, (MIT AND Zlib) 1, Unlicense 1, BlueOak-1.0.0 1, 0BSD 1.
+578 packages: MIT 481, Apache-2.0 42, ISC 26, BSD-3-Clause 10, BSD-2-Clause 6, OFL-1.1 3, LGPL-3.0-or-later 1, CC-BY-4.0 1, BSD 1, SIL OPEN FONT LICENSE 1, (MIT OR GPL-3.0-or-later) 1, MIT-0 1, (MIT AND Zlib) 1, Unlicense 1, BlueOak-1.0.0 1, 0BSD 1.
 
 | Package | Version | License |
 |---|---|---|
@@ -463,6 +463,7 @@ fonts and models are in [../THIRD-PARTY.md](../THIRD-PARTY.md).
 | parse5 | 7.3.0 | MIT |
 | path-exists | 4.0.0 | MIT |
 | path-is-absolute | 1.0.1 | MIT |
+| pdfjs-dist | 6.1.200 | Apache-2.0 |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 4.0.7 | MIT |
 | pino | 10.3.1 | MIT |
