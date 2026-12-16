@@ -33,3 +33,8 @@ apps/web/public/third-party-notices.txt
 
 # Originals from scripts/generate-images.mjs (the web app uses the exported WebP files)
 design/generated/
+
+# Not part of this project
+New folder.zip
+hiring-academy/
+eval-rerun/
