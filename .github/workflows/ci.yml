@@ -30,12 +30,12 @@ jobs:
     timeout-minutes: 60
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: mirror.gcr.io/pgvector/pgvector:pg16
         env: { POSTGRES_USER: aatmiq, POSTGRES_PASSWORD: aatmiq, POSTGRES_DB: aatmiq_test }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U aatmiq" --health-interval 5s --health-timeout 3s --health-retries 20
       valkey:
-        image: valkey/valkey:8-alpine
+        image: mirror.gcr.io/valkey/valkey:8-alpine
         ports: ["6379:6379"]
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
     timeout-minutes: 60
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: mirror.gcr.io/pgvector/pgvector:pg16
         env: { POSTGRES_USER: aatmiq, POSTGRES_PASSWORD: aatmiq, POSTGRES_DB: aatmiq }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U aatmiq" --health-interval 5s --health-timeout 3s --health-retries 20
