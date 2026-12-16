@@ -21,7 +21,7 @@ export async function dshCli(): Promise<string> {
   const pkgPath = resolveFromHarness("@deepseek-ai/dsh/package.json");
   const pkg = JSON.parse(await readFile(pkgPath, "utf8")) as { bin?: string | Record<string, string> };
   const bin = typeof pkg.bin === "string" ? pkg.bin : (pkg.bin?.dsh ?? Object.values(pkg.bin ?? {})[0]);
-  if (!bin) throw new Error("The DeepSeek Harness package has no CLI entry");
+  if (!bin) throw new Error("The Work AI agent runtime has no program to start");
   return join(dirname(pkgPath), bin);
 }
 

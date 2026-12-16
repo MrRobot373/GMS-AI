@@ -451,7 +451,7 @@ function AddModelsDialog({ provider, onClose, onDone }: { provider: Provider; on
                 setManual(e.target.value);
                 setManualKind(kindFor(e.target.value));
               }}
-              placeholder={t("e.g. deepseek-v4:32b")}
+              placeholder={t("e.g. qwen3:32b")}
               className="font-mono text-[13px]"
             />
             <select

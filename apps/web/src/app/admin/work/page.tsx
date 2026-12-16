@@ -163,15 +163,15 @@ export default function AdminWorkPage() {
       </Section>
       )}
 
-      <Section title={t("Agent AI")} description={t("A third engine for tasks: opencode, an open-source agent (MIT), running on the same models. Fast and light on tokens; like Super AI, its tasks are plain, without Work AI's checklist or reviewer.")}>
+      <Section title={t("Agent AI")} description={t("A third engine for tasks, running on the same models. Fast and light on tokens; like Super AI, its tasks are plain, without Work AI's checklist or reviewer.")}>
         <Card className="divide-y divide-border">
           <div className="flex items-start gap-4 p-5">
             <div className="min-w-0 flex-1">
               <div className="text-[13.5px] text-fg">{t("Offer Agent AI")}</div>
               <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">
                 {d.agentAiInstalled
-                  ? t("Adds an Agent AI tab under Super AI. It uses your Work AI models, quotas and approvals, and runs the opencode program on this server, without plugins or update checks.")
-                  : t("The opencode engine isn't installed on this server. It is an optional package of the harness (opencode-ai).")}
+                  ? t("Adds an Agent AI tab under Super AI. It uses your Work AI models, quotas and approvals, and runs the Agent AI engine on this server, without plugins or update checks.")
+                  : t("The Agent AI engine isn't installed on this server. It is an optional package.")}
               </p>
             </div>
             <Switch checked={form.agentAi && d.agentAiInstalled} disabled={!d.agentAiInstalled || d.isolation === "container"} onCheckedChange={(v) => setForm({ ...form, agentAi: v })} label={t("Offer Agent AI")} data-testid="agent-ai-switch" />

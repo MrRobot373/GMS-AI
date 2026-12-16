@@ -375,7 +375,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
                 </NavItem>
               )}
               {can("work") && hasAgent && (
-                <NavItem href="/app/work/agent" icon={<Bot />} active={inAgent} hint={t("The opencode engine: fast and light, to compare with Work AI.")}>
+                <NavItem href="/app/work/agent" icon={<Bot />} active={inAgent} hint={t("A fast, light engine, to compare with Work AI.")}>
                   {t("Agent AI")}
                 </NavItem>
               )}

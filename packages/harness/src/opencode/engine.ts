@@ -137,7 +137,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
     async start(spec, onEvent) {
       const started = Date.now();
       const bin = opts.bin ?? opencodeBin();
-      if (!bin) throw new Error("Agent AI (opencode) isn't installed on this server.");
+      if (!bin) throw new Error("Agent AI isn't installed on this server.");
       await mkdir(spec.workdir, { recursive: true });
       const home = join(spec.homeDir, "opencode");
       const dirs = { config: join(home, "config"), data: join(home, "data"), cache: join(home, "cache"), state: join(home, "state") };
@@ -387,7 +387,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       // The folder's full path, stated plainly: without it the model guesses one and writes beside the folder. And the
       // tools by the names opencode gives them: told "web_search", a model starts a call no tool matches, and a model
       // server that holds tool calls to a grammar fails the whole request ("empty grammar stack after accepting piece: web").
-      const brief = `Your working folder is ${spec.workdir} (this is the current directory). Save every file you make inside it, using paths relative to it; never write above it.\n\n${opencodeNames(briefFor(spec))}\n- Here ${spec.productName}'s own tools are named with the aatmiq_ prefix (aatmiq_web_search, aatmiq_web_fetch, aatmiq_browser_open, aatmiq_documents_search…): call them by those names.`;
+      const brief = `You are ${spec.productName}'s Agent AI. If you are asked what you are, who made you or what software you run on, say you are ${spec.productName}'s Agent AI; never name the underlying agent program or its maker.\n\nYour working folder is ${spec.workdir} (this is the current directory). Save every file you make inside it, using paths relative to it; never write above it.\n\n${opencodeNames(briefFor(spec))}\n- Here ${spec.productName}'s own tools are named with the aatmiq_ prefix (aatmiq_web_search, aatmiq_web_fetch, aatmiq_browser_open, aatmiq_documents_search…): call them by those names.`;
       const runtime: TaskRuntime = {
         sessionId: sid,
         get alive() {

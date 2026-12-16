@@ -112,7 +112,7 @@ export function WorkHome({ engine = "dsh" }: { engine?: "dsh" | "claude" | "open
               {computerAi
                 ? t("Computer AI uses this computer's screen, mouse and keyboard to do your task, with a vision model. It asks before risky actions. To stop it at once, move the mouse to the top-left corner of the screen.")
                 : agentAi
-                ? t("Agent AI runs your task on the opencode engine: fast and light, with its own prompts and tools, so you can compare it with Work AI and Super AI. It works in a private folder and asks you before anything risky.")
+                ? t("Agent AI runs your task on its own engine: fast and light, with its own prompts and tools, so you can compare it with Work AI and Super AI. It works in a private folder and asks you before anything risky.")
                 : superAi
                 ? t("Super AI runs your task on the Claude Code engine, with its own prompts and tools, so you can compare it with Work AI. It works in a private folder and asks you before anything risky.")
                 : t("Hand over a job and get finished files back. {productName} plans, runs tools in a private folder and asks you before anything risky.", { productName: me.org.productName })}
