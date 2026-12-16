@@ -143,7 +143,7 @@ d("Python in chat", () => {
 
     const failed = await ask(chatId, "FAIL: go");
     expect(seen.at(-1)!.messages.find((m) => m.role === "tool")!.content).toMatch(/Exit code 1\.[\s\S]*ValueError: bad input/);
-    expect(failed.saved.steps).toEqual([{ tool: "run_python", detail: "Run FAIL", outcome: "failed" }]);
+    expect(failed.saved.steps).toEqual([{ tool: "run_python", detail: "Run FAIL", outcome: "failed", why: "ValueError: bad input" }]);
   });
 
   it("stops a program that runs too long, and the whole process group with it", async () => {

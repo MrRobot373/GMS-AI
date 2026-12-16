@@ -386,17 +386,17 @@ d("Work AI", () => {
   }, 60_000);
 
   it("asks before deleting: rejection keeps the file, approval removes it", async () => {
-    await call("POST", `/api/work/tasks/${taskId}/messages`, { prompt: "run: rm report.txt" });
+    await call("POST", `/api/work/tasks/${taskId}/messages`, { prompt: "run: rm report*.txt" });
     await waitStatus(taskId, "needs_approval");
     const pending = await call("GET", "/api/work/approvals");
     expect(pending.json).toHaveLength(1);
-    expect(pending.json[0]).toMatchObject({ toolName: "bash", reason: "Deletes files", detail: { command: "rm report.txt" } });
+    expect(pending.json[0]).toMatchObject({ toolName: "bash", reason: "Deletes files", detail: { command: "rm report*.txt" } });
     expect((await call("POST", `/api/work/approvals/${pending.json[0].id}`, { decision: "reject" })).json.status).toBe("rejected");
     await waitStatus(taskId, "completed");
     expect((await call("GET", `/api/work/tasks/${taskId}/files`)).json.files).toHaveLength(1);
     expect((await call("POST", `/api/work/approvals/${pending.json[0].id}`, { decision: "approve" })).status).toBe(409);
 
-    await call("POST", `/api/work/tasks/${taskId}/messages`, { prompt: "run: rm report.txt" });
+    await call("POST", `/api/work/tasks/${taskId}/messages`, { prompt: "run: rm report*.txt" });
     await waitStatus(taskId, "needs_approval");
     const again = (await call("GET", "/api/work/approvals")).json;
     await call("POST", `/api/work/approvals/${again[0].id}`, { decision: "approve" });
@@ -925,7 +925,7 @@ d("Work AI", () => {
       expect(progress).toContain("## Stage 2 of 3: Features");
       expect(JSON.parse(await readFile(join(files, ".task", "state.json"), "utf8"))).toMatchObject({ milestone: 3, reviewRound: 1 });
       const { execFileSync } = await import("node:child_process");
-      expect(execFileSync("git", ["-c", "safe.directory=*", "log", "--format=%s"], { cwd: files, encoding: "utf8" }).trim().split("\n")).toEqual(["Stage 2 of 3: Features", "Stage 1 of 3: Core"]);
+      expect(execFileSync("git", ["-c", "safe.directory=*", `--git-dir=${join(files, ".task", "history.git")}`, "log", "--format=%s"], { cwd: files, encoding: "utf8" }).trim().split("\n")).toEqual(["Stage 2 of 3: Features", "Stage 1 of 3: Core"]);
       // The whole is reviewed after the last stage.
       const v = (await db.select({ v: workTask.verification }).from(workTask).where(eq(workTask.id, r.json.id)))[0]!.v!;
       expect(v).toMatchObject({ rounds: 1, passed: 10, total: 10 });
@@ -1224,7 +1224,7 @@ d("Work AI", () => {
     const w = await waitStatus(warm, "completed");
     expect(w.task.result).toContain("You said: and again");
     // A task waiting for someone's approval doesn't hold the slot.
-    const gated = (await call("POST", "/api/work/tasks", { workspaceId, prompt: "run: rm -f nothing.txt" })).json.id;
+    const gated = (await call("POST", "/api/work/tasks", { workspaceId, prompt: "run: rm -f nothing*.txt" })).json.id;
     await waitStatus(gated, "needs_approval");
     const next = (await call("POST", "/api/work/tasks", { workspaceId, prompt: "still moving?" })).json.id;
     expect((await waitStatus(next, "completed", "failed")).task.status).toBe("completed");
@@ -1237,7 +1237,8 @@ d("Work AI", () => {
     const t = await call("POST", "/api/work/tasks", { workspaceId, prompt: `run: id -u; ls ${other}; ls ${storageDir}` });
     const done = await waitStatus(t.json.id, "completed", "failed");
     const out = String(done.events.find((e) => e.kind === "tool_result")?.data.text);
-    expect(Number(out.split("\n")[0])).toBeGreaterThanOrEqual(100000);
+    // `id -u` prints the task's own user id on a line of its own, wherever the runtime puts its output.
+    expect(Number(/^\s*(\d+)\s*$/m.exec(out)?.[1])).toBeGreaterThanOrEqual(100000);
     expect(out.match(/permission denied/gi)?.length).toBe(2);
   }, 60_000);
 

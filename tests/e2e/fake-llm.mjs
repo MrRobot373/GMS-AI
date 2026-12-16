@@ -1,7 +1,7 @@
 // Fake model server: speaks Ollama (/api/tags) and OpenAI-compatible (/v1/*) with streaming + usage.
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-const MODELS = ["qwen3:8b", "deepseek-v4:32b", "gemma3:12b"];
+const MODELS = ["qwen3:8b", "llama3.3:70b", "gemma3:12b"];
 // A GPU's pace for load tests: FAKE_LLM_FIRST_MS before the first word, FAKE_LLM_WORD_MS per word.
 const FIRST_MS = Number(process.env.FAKE_LLM_FIRST_MS ?? 0);
 const WORD_MS = process.env.FAKE_LLM_WORD_MS ? Number(process.env.FAKE_LLM_WORD_MS) : null;

@@ -80,6 +80,22 @@ function fill(value: unknown, results: string[]): unknown {
   return value;
 }
 
+/** The JSON array after `marker`: the shortest one that parses, so text added after the script (a project's sources, a reminder) doesn't break it. */
+function firstArray(text: string, marker: string): unknown[] {
+  const from = text.indexOf(marker);
+  if (from < 0) return [];
+  const start = from + marker.length;
+  for (let end = text.indexOf("]", start); end >= 0; end = text.indexOf("]", end + 1)) {
+    try {
+      const v: unknown = JSON.parse(text.slice(start, end + 1));
+      if (Array.isArray(v)) return v;
+    } catch {
+      // Not the end of the array yet.
+    }
+  }
+  return [];
+}
+
 function fakeModel(body: { messages: Msg[]; tools?: { function: { name: string } }[] }, res: import("node:http").ServerResponse) {
   lastTools = (body.tools ?? []).map((t) => t.function.name);
   imagesSeen = JSON.stringify(body.messages).split('"image_url"').length - 1;
@@ -88,8 +104,7 @@ function fakeModel(body: { messages: Msg[]; tools?: { function: { name: string }
   // This turn: everything after the person's message that carries the script.
   const start = body.messages.findLastIndex((m) => m.role === "user" && /steps: \[/.test(textOf(m.content)));
   if (start < 0) return say("Hello.");
-  const script = /steps: (\[[\s\S]*\])/.exec(textOf(body.messages[start]!.content).split("</earlier-conversation>").at(-1)!)?.[1];
-  const steps = JSON.parse(script ?? "[]") as [string, Record<string, unknown>][];
+  const steps = firstArray(textOf(body.messages[start]!.content).split("</earlier-conversation>").at(-1)!, "steps: ") as [string, Record<string, unknown>][];
   const results = body.messages.slice(start + 1).filter((m) => m.role === "tool").map((m) => textOf(m.content));
   // Placeholders may use any earlier result in the conversation (a follow-up builds on the last turn).
   const earlier = body.messages.filter((m) => m.role === "tool").map((m) => textOf(m.content));
@@ -287,6 +302,8 @@ d("Work AI tools", () => {
   const ALL_TOOLS = [
     "bash", "read", "write", "edit", "glob", "grep", "read_image", "todo_write", "web_search", "web_fetch", "skill",
     "subagent", "subagent_fork", "send_message", "list_agents", "interrupt_agent", "job_list", "job_output", "job_kill",
+    // It asks the person when a choice is theirs to make.
+    "question",
     "documents_search", "documents_read", "documents_save",
     // The owner is an org admin and Calculators is on by default, so the tested calculators come too.
     "calculators_search", "calculators_run",

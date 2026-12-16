@@ -91,7 +91,7 @@ await step("Tasks", "Work home: greeting, starters, model and policy hints", pag
   await page.goto(`${APP}/app/work`);
   await page.getByText("What should I work on, Asha?").waitFor();
   await page.getByText("Analyze a spreadsheet").waitFor();
-  await page.getByText("Private web search on").waitFor();
+  await page.getByText("Web search on").waitFor();
   await page.getByText("Qwen3 8B").first().waitFor();
   await shot(page, "work-home-empty");
 });
@@ -133,11 +133,11 @@ await step("Files", "Files panel lists the outputs; preview and download a file"
 
 /* ═════════════ Approvals ═════════════ */
 await step("Approvals", "A delete waits for approval: card, sidebar badge, inbox", page, async () => {
-  await send(page, "run: rm sales.csv");
+  await send(page, "run: rm sales*.csv");
   await waitStatus(page, "needs_approval");
   const card = page.getByTestId("approval-card");
   await card.getByText("Deletes files").waitFor();
-  await card.getByText("rm sales.csv").waitFor();
+  await card.getByText("rm sales*.csv").waitFor();
   await page.getByLabel("1 waiting for approval").waitFor();
   await shot(page, "approval");
 });
@@ -148,7 +148,7 @@ await step("Approvals", "Reject keeps the file; the agent is told no", page, asy
   await page.getByTestId("files").getByText("sales.csv").waitFor();
 });
 await step("Approvals", "Approve from the Work home inbox; the file is deleted", page, async () => {
-  await send(page, "run: rm sales.csv");
+  await send(page, "run: rm sales*.csv");
   await waitStatus(page, "needs_approval");
   await page.goto(`${APP}/app/work`);
   await page.getByTestId("approvals-inbox").getByText("Review").click();

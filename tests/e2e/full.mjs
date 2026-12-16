@@ -251,10 +251,10 @@ await step("Models", "Discover models from the provider and add two", owner, asy
     await row.getByText("Added").waitFor();
   };
   await add("qwen3:8b");
-  await add("deepseek-v4:32b");
+  await add("llama3.3:70b");
 });
 await step("Models", "Add a model by name", owner, async () => {
-  await owner.fill('input[placeholder="e.g. deepseek-v4:32b"]', "gemma3:12b");
+  await owner.fill('input[placeholder="e.g. qwen3:32b"]', "gemma3:12b");
   await owner.locator('[role="dialog"] button:has-text("Add")').last().click();
   await wait(700);
   await owner.keyboard.press("Escape");
@@ -314,7 +314,7 @@ await step("Chat", "Model picker lists workspace models and routes to the chosen
   await owner.locator("form button", { hasText: "Qwen3 8B" }).click();
   await owner.getByRole("menuitem", { name: /Deepseek V4 32B/ }).click();
   await send(owner, "Which model are you?");
-  await owner.locator(".prose-chat", { hasText: "deepseek-v4:32b" }).waitFor();
+  await owner.locator(".prose-chat", { hasText: "llama3.3:70b" }).waitFor();
 });
 await step("Chat", "Stop button halts a long reply and keeps partial text", owner, async () => {
   await owner.locator("textarea").fill("please be slow");
@@ -353,7 +353,7 @@ await step("Auto", "Chat starts on Auto: a greeting gets the fast model, a desig
   await owner.locator(".prose-chat", { hasText: "qwen3:8b" }).waitFor();
   await owner.locator('[data-testid="routed"][data-tier="fast"]').waitFor();
   await send(owner, "Design a database schema for a hospital appointment system with doctors and billing");
-  await owner.locator(".prose-chat", { hasText: "deepseek-v4:32b" }).waitFor();
+  await owner.locator(".prose-chat", { hasText: "llama3.3:70b" }).waitFor();
   await owner.locator('[data-testid="routed"][data-tier="advanced"]').waitFor();
   await owner.locator('[data-testid="routed"][data-tier="advanced"]').hover();
   await owner.getByText(/Auto picked Deepseek V4 32B: a system to design/).first().waitFor();
