@@ -124,11 +124,15 @@ await step("Files", "Files panel lists the outputs; preview and download a file"
   await files.getByText("report.md").waitFor();
   await files.getByText("sales.csv").waitFor();
   await files.getByText("report.md").click();
-  await page.getByTestId("file-preview").filter({ hasText: "# Sales report" }).waitFor();
+  // The file opens in the viewer beside the conversation; markdown is shown rendered.
+  const viewer = page.getByTestId("file-viewer");
+  await viewer.getByTestId("file-markdown").filter({ hasText: "Sales report" }).waitFor();
   await shot(page, "file-preview");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[role="dialog"] >> text=Download')]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), viewer.getByLabel("Download report.md").click()]);
   expect(dl.suggestedFilename() === "report.md", dl.suggestedFilename());
-  await page.keyboard.press("Escape");
+  // Closing the viewer brings the Files list back.
+  await viewer.getByLabel("Close the files").click();
+  await files.getByText("sales.csv").waitFor();
 });
 
 /* ═════════════ Approvals ═════════════ */

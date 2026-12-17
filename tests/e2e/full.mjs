@@ -303,7 +303,7 @@ await step("Workspaces", "Enable models for General and set default", owner, asy
   generalId = owner.url().split("/").pop();
   await owner.click("button:has-text('Models')");
   const mrow = (m) => owner.locator("div.gap-4", { hasText: m });
-  for (const m of ["Qwen3 8B", "Deepseek V4 32B"]) await mrow(m).getByRole("switch").click();
+  for (const m of ["Qwen3 8B", "Llama3.3 70B"]) await mrow(m).getByRole("switch").click();
   await mrow("Qwen3 8B").getByRole("button", { name: "Make default" }).click();
   await owner.click("button:has-text('Save changes')");
   await toast(owner, "Models updated");
@@ -312,7 +312,7 @@ await step("Chat", "Model picker lists workspace models and routes to the chosen
   await owner.goto(`${BASE}/app/chat`);
   await owner.locator("button", { hasText: "Qwen3 8B" }).first().waitFor();
   await owner.locator("form button", { hasText: "Qwen3 8B" }).click();
-  await owner.getByRole("menuitem", { name: /Deepseek V4 32B/ }).click();
+  await owner.getByRole("menuitem", { name: /Llama3.3 70B/ }).click();
   await send(owner, "Which model are you?");
   await owner.locator(".prose-chat", { hasText: "llama3.3:70b" }).waitFor();
 });
@@ -335,12 +335,12 @@ await step("Auto", "Admin puts models in tiers; Auto shows them and tries a mess
     await wait(500);
   };
   await tier("Qwen3 8B", "fast");
-  await tier("Deepseek V4 32B", "advanced");
+  await tier("Llama3.3 70B", "advanced");
   await owner.getByTestId("tier-fast").filter({ hasText: "Qwen3 8B" }).waitFor();
-  await owner.getByTestId("tier-advanced").filter({ hasText: "Deepseek V4 32B" }).waitFor();
+  await owner.getByTestId("tier-advanced").filter({ hasText: "Llama3.3 70B" }).waitFor();
   await owner.getByTestId("auto-try-input").fill("Design a database schema for a hospital appointment system with doctors and billing");
   await owner.getByRole("button", { name: "Try" }).click();
-  await owner.getByTestId("auto-try-result").filter({ hasText: "Deepseek V4 32B (advanced): a system to design" }).waitFor();
+  await owner.getByTestId("auto-try-result").filter({ hasText: "Llama3.3 70B (advanced): a system to design" }).waitFor();
   await owner.getByTestId("auto-try-input").fill("thanks!");
   await owner.getByRole("button", { name: "Try" }).click();
   await owner.getByTestId("auto-try-result").filter({ hasText: "Qwen3 8B (fast): a greeting or a thank-you" }).waitFor();
@@ -356,7 +356,7 @@ await step("Auto", "Chat starts on Auto: a greeting gets the fast model, a desig
   await owner.locator(".prose-chat", { hasText: "llama3.3:70b" }).waitFor();
   await owner.locator('[data-testid="routed"][data-tier="advanced"]').waitFor();
   await owner.locator('[data-testid="routed"][data-tier="advanced"]').hover();
-  await owner.getByText(/Auto picked Deepseek V4 32B: a system to design/).first().waitFor();
+  await owner.getByText(/Auto picked Llama3.3 70B: a system to design/).first().waitFor();
   await owner.screenshot({ path: `${OUT}auto-chat.png` });
   // Reopened, the chat is still on Auto and remembers each answer's pick.
   await owner.reload();
@@ -395,7 +395,7 @@ await step("Documents", "Ask about a document: cited answer and source preview",
   await owner.locator("form span", { hasText: "report.pdf" }).first().waitFor();
   await send(owner, "How much did revenue grow?");
   await owner.locator('button[data-cite="1"]').first().waitFor();
-  await owner.getByText("Sources").waitFor();
+  await owner.getByText("Sources").first().waitFor();
   await owner.locator('button[data-cite="1"]').first().click();
   await owner.locator('[role="dialog"]', { hasText: "revenue grew 18 percent" }).waitFor();
   await owner.keyboard.press("Escape");
@@ -1116,7 +1116,7 @@ await step("Usage", "Usage totals, ranges and workspace filter", owner, async ()
   await owner.locator("select").selectOption({ label: "General" });
   await wait(800);
   await owner.getByText("Dev Kumar").first().waitFor();
-  await owner.getByText("Deepseek V4 32B").first().waitFor();
+  await owner.getByText("Llama3.3 70B").first().waitFor();
 });
 await step("Usage", "Chart tooltip appears on hover", owner, async () => {
   await owner.locator('[aria-label*="tokens"]').last().hover();

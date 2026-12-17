@@ -1234,11 +1234,14 @@ d("Work AI", () => {
 
   it.runIf(process.getuid?.() === 0)("isolates tasks: own Unix user, no access to other tasks or documents", async () => {
     const other = join(workDir, taskId, "files");
-    const t = await call("POST", "/api/work/tasks", { workspaceId, prompt: `run: id -u; ls ${other}; ls ${storageDir}` });
+    const t = await call("POST", "/api/work/tasks", { workspaceId, prompt: `run: echo "uid=$(id -u)"; ls ${other}; ls ${storageDir}` });
     const done = await waitStatus(t.json.id, "completed", "failed");
-    const out = String(done.events.find((e) => e.kind === "tool_result")?.data.text);
-    // `id -u` prints the task's own user id on a line of its own, wherever the runtime puts its output.
-    expect(Number(/^\s*(\d+)\s*$/m.exec(out)?.[1])).toBeGreaterThanOrEqual(100000);
+    const out = done.events
+      .filter((e) => e.kind === "tool_result")
+      .map((e) => String(e.data.text))
+      .join("\n");
+    // The task runs as its own user: a high, per-task user id, not root's or the server's.
+    expect(Number(/uid=(\d+)/.exec(out)?.[1]), out).toBeGreaterThanOrEqual(100000);
     expect(out.match(/permission denied/gi)?.length).toBe(2);
   }, 60_000);
 
