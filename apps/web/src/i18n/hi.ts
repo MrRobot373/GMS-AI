@@ -488,7 +488,6 @@ export const HI: Record<string, string> = {
   "Open task": "टास्क खोलें",
   "Download document": "दस्तावेज़ डाउनलोड करें",
   "Remove {name}": "{name} हटाएँ",
-  "Skills · coming with Work AI": "स्किल · Work AI के साथ आ रही हैं",
   "Voice input · coming soon": "आवाज़ से लिखना · जल्द आ रहा है",
   "Stop generating": "जवाब बनाना रोकें",
   "Stop": "रोकें",

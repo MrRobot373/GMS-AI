@@ -178,11 +178,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         {thinking && <ThinkToggle on={thinking.on} onToggle={thinking.onToggle} disabled={disabled} />}
         {research && <ResearchToggle on={research.on} onToggle={research.onToggle} disabled={disabled || research.unavailable} unavailable={research.unavailable} />}
         <span className="mx-1.5 h-4 w-px bg-border max-sm:hidden" />
-        <span className="max-sm:hidden">
-          <ToolButton label={t("Skills · coming with Work AI")} disabled wide>
-            <Sparkles /> <span>{t("Skills")}</span>
-          </ToolButton>
-        </span>
         <ModelPicker models={models} value={model} onChange={onModelChange} />
         <span className="flex-1" />
         <span className="max-sm:hidden">
