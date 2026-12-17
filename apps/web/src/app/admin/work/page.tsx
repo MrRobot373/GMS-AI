@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { SUPER_AI_HIDDEN } from "@/lib/work";
 
 import { msg, useT } from "@/i18n";
+import { useProductName } from "@/components/app/session";
 interface WorkSettings {
   approvals: "risky" | "always" | "never";
   searxngUrl: string | null;
@@ -58,6 +59,7 @@ const APPROVALS: { value: WorkSettings["approvals"]; title: string; desc: string
 
 export default function AdminWorkPage() {
   const t = useT();
+  const productName = useProductName();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["admin-work"], queryFn: () => get<AdminWork>("/api/admin/work") });
   const [form, setForm] = useState<WorkSettings | null>(null);
@@ -179,7 +181,7 @@ export default function AdminWorkPage() {
         </Card>
       </Section>
 
-      <Section title={t("Computer AI")} description={t("Tasks that use the screen, mouse and keyboard of the computer Aatmiq runs on, with a vision model: for apps that have no other way in. Only admins can use it, one task at a time.")}>
+      <Section title={t("Computer AI")} description={t("Tasks that use the screen, mouse and keyboard of the computer {productName} runs on, with a vision model: for apps that have no other way in. Only admins can use it, one task at a time.", { productName })}>
         <Card className="divide-y divide-border">
           <div className="flex items-start gap-4 p-5">
             <div className="min-w-0 flex-1">
@@ -203,7 +205,7 @@ export default function AdminWorkPage() {
               <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">
                 {d.browserInstalled
                   ? t("It opens pages, clicks and fills in forms. Submitting a form asks the person first (with approvals before risky actions). Screenshots and downloads land in the task's files.")
-                  : t("Chromium isn't installed on this server (it is in the Aatmiq Docker image; elsewhere set BROWSER_PATH).")}
+                  : t("Chromium isn't installed on this server (it is in the {productName} Docker image; elsewhere set BROWSER_PATH).", { productName })}
               </p>
             </div>
             <Switch checked={form.browser && d.browserInstalled} disabled={!d.browserInstalled} onCheckedChange={(v) => setForm({ ...form, browser: v })} label={t("Allow the browser")} />
@@ -233,7 +235,7 @@ export default function AdminWorkPage() {
         <Card className="p-5">
           <Field
             label={t("Allowed folders")}
-            hint={t("One full path per line, for example E:\\Projects or /data/projects. People type a folder inside one of these in the task box; Aatmiq's own data folders can never be used. Empty: tasks use private copies only.")}
+            hint={t("One full path per line, for example E:\\Projects or /data/projects. People type a folder inside one of these in the task box; {productName}'s own data folders can never be used. Empty: tasks use private copies only.", { productName })}
           >
             <Textarea
               rows={4}
@@ -264,8 +266,8 @@ export default function AdminWorkPage() {
             </Field>
             <Field label={t("Internet")} hint={t("Private addresses are refused, except the internal sites listed under Browser.")}>
               <Select value={form.containerNetwork} onChange={(e) => setForm({ ...form, containerNetwork: e.target.value as WorkSettings["containerNetwork"] })} data-testid="container-network">
-                <option value="proxy">{t("Public internet, through Aatmiq")}</option>
-                <option value="none">{t("None (only Aatmiq itself)")}</option>
+                <option value="proxy">{t("Public internet, through {productName}", { productName })}</option>
+                <option value="none">{t("None (only {productName} itself)", { productName })}</option>
               </Select>
             </Field>
           </Card>

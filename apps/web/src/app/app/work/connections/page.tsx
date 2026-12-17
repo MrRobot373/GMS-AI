@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/app/frame";
-import { useSession } from "@/components/app/session";
+import { useProductName, useSession } from "@/components/app/session";
 import { WorkTabs } from "@/components/work/parts";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/misc";
@@ -38,6 +38,7 @@ export default function ConnectionsPage() {
 
 function Connections() {
   const t = useT();
+  const productName = useProductName();
   const qc = useQueryClient();
   const { me } = useSession();
   const router = useRouter();
@@ -155,7 +156,7 @@ function Connections() {
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
         title={t("Disconnect {displayName}?", { displayName: removing?.displayName })}
-        description={t("Your tasks stop using it, and Aatmiq forgets your sign-in. You can connect again any time.")}
+        description={t("Your tasks stop using it, and {productName} forgets your sign-in. You can connect again any time.", { productName })}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRemoving(null)}>{t("Cancel")}</Button>

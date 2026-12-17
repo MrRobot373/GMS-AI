@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { APPROVAL_LABELS, approvalPresetOf, approvalSummary, AUTH_LABELS, ConnectorIcon, type ApprovalPreset } from "@/lib/connectors";
 
 import { useT } from "@/i18n";
+import { useProductName } from "@/components/app/session";
 export interface AdminConnector {
   id: string;
   name: string;
@@ -286,6 +287,7 @@ function ConnectorForm({
   onSaved: () => void;
 }) {
   const t = useT();
+  const productName = useProductName();
   const catalog = useQuery({ queryKey: ["connector-catalog"], queryFn: () => get<CatalogInfo>("/api/admin/connectors/catalog"), enabled: !!connector });
   const source = entry ?? catalog.data?.catalog.find((c) => c.id === connector?.catalogId);
   const redirect = redirectUri ?? catalog.data?.redirectUri ?? "";
@@ -413,7 +415,7 @@ function ConnectorForm({
           <div className="space-y-3 rounded-xl border border-border p-4">
             <p className="text-[12.5px] leading-relaxed text-fg-muted">
               {t("Each person connects their own account in Work AI → Connections; the agent acts with their access only.")}
-              {!needsClient && " " + t("Aatmiq registers itself with the service automatically, so there's nothing to set up.")}
+              {!needsClient && " " + t("{productName} registers itself with the service automatically, so there's nothing to set up.", { productName })}
             </p>
             {!needsClient && !custom && connector?.oauthClient !== "admin" && source?.setup && (
               <p className="text-[12.5px] leading-relaxed text-fg-subtle" data-testid="connector-prerequisite">

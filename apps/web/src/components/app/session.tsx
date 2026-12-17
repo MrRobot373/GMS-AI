@@ -49,6 +49,12 @@ export function useMe() {
   return useQuery({ queryKey: ["me"], queryFn: () => get<Me>("/api/me"), staleTime: 30_000 });
 }
 
+/** The organization's own name for the product (Admin → Settings → Product name), wherever the text speaks of it. */
+export function useProductName(): string {
+  const { data } = useMe();
+  return data?.org.productName || "Aatmiq";
+}
+
 /** Loads the signed-in user or redirects to /login. Provides the current workspace. */
 export function SessionGate({ children, requireAdmin }: { children: ReactNode; requireAdmin?: "org" | "any" }) {
   const router = useRouter();
@@ -71,6 +77,11 @@ export function SessionGate({ children, requireAdmin }: { children: ReactNode; r
 
   useEffect(() => applyAccent(me?.org.accentColor), [me?.org.accentColor]);
   useEffect(() => applyFavicon(me?.org.logoUrl), [me?.org.logoUrl]);
+  // The browser tab carries the organization's name for the product, not the vendor's.
+  const productName = me?.org.productName;
+  useEffect(() => {
+    if (productName) document.title = productName;
+  }, [productName, pathname]);
 
   const setupFirst = !!me?.user.twoFactorSetupRequired;
   useEffect(() => {

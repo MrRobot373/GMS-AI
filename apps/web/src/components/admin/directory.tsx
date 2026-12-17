@@ -15,6 +15,7 @@ import { del, get, post, put } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { WorkspaceRow } from "@/lib/types";
 import { useT } from "@/i18n";
+import { useProductName } from "@/components/app/session";
 
 interface LdapSettings {
   enabled: boolean;
@@ -304,6 +305,7 @@ function LdapDialog({
   onRemove: () => void;
 }) {
   const t = useT();
+  const productName = useProductName();
   const [form, setForm] = useState({
     enabled: current?.enabled ?? true,
     url: current?.url ?? "",
@@ -347,7 +349,7 @@ function LdapDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("LDAP / Active Directory")}
-      description={t("Aatmiq signs in with a read-only service account and reads people (and, optionally, groups).")}
+      description={t("{productName} signs in with a read-only service account and reads people (and, optionally, groups).", { productName })}
       className="max-w-2xl"
       footer={
         <>

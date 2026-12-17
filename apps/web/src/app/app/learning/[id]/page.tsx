@@ -43,7 +43,7 @@ import type { VideoRating, VideoReason } from "@aatmiq/shared";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { TopBar, TopBarButton } from "@/components/app/frame";
-import { useCanUseModule } from "@/components/app/session";
+import { useCanUseModule, useProductName } from "@/components/app/session";
 import { domainOf, webHref } from "@/components/chat/citations";
 import { Equation, MathMarkdown } from "@/components/learning/math-markdown";
 import { Button } from "@/components/ui/button";
@@ -631,6 +631,7 @@ function NoteBox({ initial, onSave }: { initial: string; onSave: (s: string) => 
 
 function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: string; onQuizDone: (score: number, total: number) => void }) {
   const t = useT();
+  const productName = useProductName();
   const c = l.content!;
   const [checkOpen, setCheckOpen] = useState(false);
   return (
@@ -748,7 +749,7 @@ function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: st
       {/* 7. Diagrams: only real, referenced figures */}
       {c.diagrams.length > 0 && (
         <Part n={7} icon={<ImageIcon />} title={t("Diagrams to look at")}>
-          <p className="mb-3 text-[12.5px] text-fg-subtle">{t("GEM AI doesn't draw made-up figures. These are published figures worth finding.")}</p>
+          <p className="mb-3 text-[12.5px] text-fg-subtle">{t("{productName} doesn't draw made-up figures. These are published figures worth finding.", { productName })}</p>
           <div className="space-y-2">
             {c.diagrams.map((d, i) => (
               <div key={i} className="rounded-xl border border-border bg-surface p-4">

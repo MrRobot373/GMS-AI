@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/app/frame";
-import { useSession } from "@/components/app/session";
+import { useProductName, useSession } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/misc";
@@ -48,6 +48,7 @@ function CodeHidden() {
 
 function CodeHome() {
   const t = useT();
+  const productName = useProductName();
   const { workspaceId } = useSession();
   const qc = useQueryClient();
   const router = useRouter();
@@ -85,14 +86,14 @@ function CodeHome() {
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
           <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em]">{t("Code")}</h1>
           <p className="mt-1 max-w-2xl text-[13px] text-fg-subtle">
-            {t("Aatmiq Code is a full VS Code–based editor running on your organization's servers, with terminals, Git and Open VSX extensions. The Aatmiq panel on the right is a coding agent that works in your workspace.")}
+            {t("{productName} Code is a full VS Code–based editor running on your organization's servers, with terminals, Git and Open VSX extensions. The {productName} panel on the right is a coding agent that works in your workspace.", { productName })}
           </p>
 
           {notInstalled && (
             <div className="mt-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-surface px-4 py-3 text-[13px]">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
-                <div className="text-fg">{t("Aatmiq Code isn't installed on this server yet.")}</div>
+                <div className="text-fg">{t("{productName} Code isn't installed on this server yet.", { productName })}</div>
                 <div className="text-fg-subtle">
                   {t("An administrator can build it with {command} (the Docker image includes it).", { command: <code className="font-mono text-[12px]">pnpm --filter @aatmiq/code build</code> })}
                 </div>
@@ -161,12 +162,12 @@ function CodeHome() {
           <div className="mt-10 grid gap-3 sm:grid-cols-3">
             {[
               { icon: Terminal, title: msg("Terminals and Git"), text: msg("A real shell on the server, Git with your name on commits, and extensions from Open VSX.") },
-              { icon: Sparkles, title: msg("Aatmiq panel"), text: msg("Ask the agent to explain, change or test code. It edits your files and asks before anything risky.") },
+              { icon: Sparkles, title: msg("{productName} panel"), text: msg("Ask the agent to explain, change or test code. It edits your files and asks before anything risky.") },
               { icon: Folder, title: msg("Private to you"), text: msg("Your workspaces run as your own user on the server. Nobody else can open them.") },
             ].map((f) => (
               <div key={f.title} className="rounded-xl border border-border p-4">
                 <f.icon className="size-4 text-fg-subtle" />
-                <div className="mt-2 text-[13px] text-fg">{t(f.title)}</div>
+                <div className="mt-2 text-[13px] text-fg">{t(f.title, { productName })}</div>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">{t(f.text)}</p>
               </div>
             ))}

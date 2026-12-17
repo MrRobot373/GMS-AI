@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/spinner";
 import { get, patch } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n";
+import { useProductName } from "@/components/app/session";
 
 interface LibrarySkill {
   slug: string;
@@ -31,6 +32,7 @@ const CATEGORIES = ["Software development", "Data", "Documents & writing", "Busi
 /** Aatmiq's built-in skills: everyone can browse and read them; admins switch them on or off. */
 export function SkillLibrary({ canManage }: { canManage: boolean }) {
   const t = useT();
+  const productName = useProductName();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["skill-library"], queryFn: () => get<LibrarySkill[]>("/api/work/skills/library") });
   const [q, setQ] = useState("");
@@ -54,7 +56,7 @@ export function SkillLibrary({ canManage }: { canManage: boolean }) {
       <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-fg">
         <Library className="size-3.5 text-fg-subtle" /> {t("Library")}
         <span className="text-[12px] text-fg-subtle">
-          · {t("Built into Aatmiq.")} {canManage ? t("{on} of {total} on for everyone.", { on, total: all.length }) : t("The agent picks the right one for each task.")}
+          · {t("Built into {productName}.", { productName })} {canManage ? t("{on} of {total} on for everyone.", { on, total: all.length }) : t("The agent picks the right one for each task.")}
         </span>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">

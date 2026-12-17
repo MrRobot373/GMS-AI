@@ -877,7 +877,7 @@ export function ChatView({
                       }
                       onEdit={!readOnly && !streaming && m.role === "user" ? (text) => send(text, { parentId: m.parentId }) : undefined}
                       onExport={chatId && !/^[ua]-\d+$/.test(m.id) && m.role === "assistant" ? (format) => exportChat(format, m.id) : undefined}
-                      modelLabel={modelName(m.model) ?? model?.displayName ?? "Aatmiq"}
+                      modelLabel={modelName(m.model) ?? model?.displayName ?? me.org.productName}
                       isLast={i === messages.length - 1}
                       onRegenerate={!streaming && !readOnly ? regenerate : undefined}
                       onCite={openSource}

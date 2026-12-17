@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { TopBar, TopBarButton } from "@/components/app/frame";
-import { useSession } from "@/components/app/session";
+import { useProductName, useSession } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { post } from "@/lib/api";
 import { useCodeWorkspaces } from "@/lib/code";
@@ -15,6 +15,7 @@ import { useT } from "@/i18n";
 /** The IDE, full height inside the Aatmiq window. It starts the person's IDE server if needed. */
 export default function CodeWorkspacePage() {
   const t = useT();
+  const productName = useProductName();
   const { id } = useParams<{ id: string }>();
   const { workspaceId } = useSession();
   const list = useCodeWorkspaces(workspaceId);
@@ -79,7 +80,7 @@ export default function CodeWorkspacePage() {
           <iframe
             key={open.data.url}
             src={open.data.url}
-            title={t("{workspace} in Aatmiq Code", { workspace: w?.name ?? t("Workspace") })}
+            title={t("{workspace} in {productName} Code", { workspace: w?.name ?? t("Workspace"), productName })}
             className="absolute inset-0 h-full w-full border-0"
             // On its own host (IDE_URL) the frame is cross-origin and inherits nothing, so name the
             // features the IDE uses as a same-origin frame would have them (each still asks first).

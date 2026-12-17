@@ -6,7 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Section, Table, Td } from "@/components/admin/table";
 import { PageHeader } from "@/components/app/page-header";
-import { useSections } from "@/components/app/session";
+import { useProductName, useSections } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Badge, Card, EmptyState, Switch, Tooltip } from "@/components/ui/misc";
@@ -286,6 +286,7 @@ export default function ModelsPage() {
 
 function AddProviderDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const t = useT();
+  const productName = useProductName();
   const [type, setType] = useState<"ollama" | "openai_compatible">("ollama");
   const [name, setName] = useState("Ollama");
   const [baseUrl, setBaseUrl] = useState("http://localhost:11434");
@@ -304,7 +305,7 @@ function AddProviderDialog({ open, onOpenChange, onDone }: { open: boolean; onOp
       open={open}
       onOpenChange={onOpenChange}
       title={t("Add a model provider")}
-      description={t("Aatmiq connects to it from your server. Nothing is sent to third parties.")}
+      description={t("{productName} connects to it from your server. Nothing is sent to third parties.", { productName })}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
@@ -347,11 +348,12 @@ function AddProviderDialog({ open, onOpenChange, onDone }: { open: boolean; onOp
 /** One API key per line; Aatmiq moves to the next when one reaches its usage limit. */
 function ApiKeysField({ value, onChange, hint }: { value: string; onChange: (v: string) => void; hint?: string }) {
   const t = useT();
+  const productName = useProductName();
   const count = value.split(/[\n,]+/).filter((k) => k.trim()).length;
   return (
     <Field
       label={count > 1 ? t("API keys ({count})", { count: count }) : t("API key")}
-      hint={hint ?? t("Optional. Stored encrypted. Several keys? One per line: when one reaches its usage limit, Aatmiq uses the next and comes back to it later.")}
+      hint={hint ?? t("Optional. Stored encrypted. Several keys? One per line: when one reaches its usage limit, {productName} uses the next and comes back to it later.", { productName })}
     >
       <Textarea
         value={value}
@@ -369,6 +371,7 @@ function ApiKeysField({ value, onChange, hint }: { value: string; onChange: (v: 
 
 function ProviderKeysDialog({ provider, onClose, onDone }: { provider: Provider; onClose: () => void; onDone: () => void }) {
   const t = useT();
+  const productName = useProductName();
   const [keys, setKeys] = useState("");
   const m = useMutation({
     mutationFn: () => patch(`/api/admin/providers/${provider.id}`, { apiKey: keys.trim() }),
@@ -392,7 +395,7 @@ function ProviderKeysDialog({ provider, onClose, onDone }: { provider: Provider;
         </>
       }
     >
-      <ApiKeysField value={keys} onChange={setKeys} hint={t("One per line. Aatmiq uses them in order and moves on when one reaches its limit.")} />
+      <ApiKeysField value={keys} onChange={setKeys} hint={t("One per line. {productName} uses them in order and moves on when one reaches its limit.", { productName })} />
     </Dialog>
   );
 }

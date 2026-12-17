@@ -15,6 +15,10 @@ export function usePublicStatus() {
   const q = useQuery({ queryKey: ["public-status"], queryFn: () => get<PublicStatus>("/api/public/status") });
   useEffect(() => applyAccent(q.data?.org.accentColor), [q.data?.org.accentColor]);
   useEffect(() => applyFavicon(q.data?.org.logoUrl), [q.data?.org.logoUrl]);
+  // The tab title too: the organization's name for the product.
+  useEffect(() => {
+    if (q.data?.org.productName) document.title = q.data.org.productName;
+  }, [q.data?.org.productName]);
   return q;
 }
 
