@@ -27,7 +27,6 @@ import {
   RefreshCw,
   SquarePen,
   TriangleAlert,
-  Telescope,
   Users,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -87,8 +86,6 @@ interface UiMessage {
   files?: { path: string; size: number }[];
   /** A connected app's action waiting for the person's OK (docs/09-connectors.md, "In chat"). */
   approval?: PendingApproval | null;
-  /** A deep research answer (it carries on if the page is closed). */
-  research?: boolean;
 }
 
 /** Attached pictures shown as pictures (the model reads them too). */
@@ -150,8 +147,6 @@ export function ChatView({
   // for the chat's messages until switched off (a chat that searched last time opens with it on).
   const webAvailable = !!me.gem?.webSearch;
   const [webOn, setWebOn] = useState(false);
-  // Deep research for the next message only.
-  const [researchOn, setResearchOn] = useState(false);
   // "Think": the person decides whether the model thinks before answering, for every model; remembered in this browser.
   const [thinkOn, setThinkOn] = useState(false);
   useEffect(() => {
@@ -187,9 +182,8 @@ export function ChatView({
     queryFn: () => get<ChatDetail>(`/api/chats/${initialId}`),
     enabled: !!initialId,
     staleTime: Infinity,
-    // A deep research started earlier is still running: look again until its report is in. A group chat: others write
-    // in it too, so look for their messages every few seconds (not while an answer streams here).
-    refetchInterval: (q) => (q.state.data?.researching ? 5000 : q.state.data?.sharedToProject && !streamingRef.current ? 8000 : false),
+    // A group chat: others write in it too, so look for their messages every few seconds (not while an answer streams here).
+    refetchInterval: (q) => (q.state.data?.sharedToProject && !streamingRef.current ? 8000 : false),
   });
   const chats = useChats(workspaceId);
   const project = existing.data ? existing.data.project : newChatProject;
@@ -332,8 +326,6 @@ export function ChatView({
       const content = text.trim();
       if ((!content && !opts.regenerateOf) || streaming || !workspaceId) return;
       const webSearch = webAvailable && webOn ? true : undefined;
-      const research = webAvailable && researchOn && !opts.regenerateOf ? true : undefined;
-      if (research) setResearchOn(false);
       const sending = opts.regenerateOf ? [] : (attachments.filter((a) => a.id && a.status !== "failed") as (Attachment & { id: string })[]);
       const forFolder = opts.regenerateOf ? [] : attachments.filter((a) => a.file);
       if (!opts.regenerateOf && opts.parentId === undefined) {
@@ -380,7 +372,6 @@ export function ChatView({
         content: "",
         streaming: true,
         model: model?.id,
-        research: !!research,
       };
       setTree((all) => [...all, ...(tempUser ? [tempUser] : []), tempAsst]);
       setLeafId(tempAsst.id);
@@ -403,7 +394,7 @@ export function ChatView({
           body: JSON.stringify(
             opts.regenerateOf
               ? { regenerateOf: opts.regenerateOf, modelId: model?.id, webSearch, thinking: thinkOn }
-              : { content, parentId, modelId: model?.id, documentIds: sending.length ? sending.map((a) => a.id) : undefined, webSearch, research, thinking: thinkOn },
+              : { content, parentId, modelId: model?.id, documentIds: sending.length ? sending.map((a) => a.id) : undefined, webSearch, thinking: thinkOn },
           ),
           signal: ctrl.signal,
         });
@@ -498,7 +489,7 @@ export function ChatView({
         }
       }
     },
-    [attachments, chatId, leafId, model?.id, onCreated, project, qc, renameNode, researchOn, streaming, temporary, thinkOn, webAvailable, webOn, workspaceId],
+    [attachments, chatId, leafId, model?.id, onCreated, project, qc, renameNode, streaming, temporary, thinkOn, webAvailable, webOn, workspaceId],
   );
 
   /** Show another version of a message (and the newest branch under it). */
@@ -623,7 +614,6 @@ export function ChatView({
       onRemoveAttachment={(key) => setAttachments((l) => l.filter((a) => a.key !== key))}
       library={library.data}
       webSearch={webAvailable ? { on: webOn, onToggle: () => setWebOn((v) => !v) } : undefined}
-      research={{ on: webAvailable && researchOn, onToggle: () => setResearchOn((v) => !v), unavailable: !webAvailable }}
       thinking={{ on: thinkOn, onToggle: toggleThink }}
     />
   );
@@ -845,12 +835,6 @@ export function ChatView({
                     );
                   })}
                 </AnimatePresence>
-                {existing.data?.researching && !streaming && (
-                  <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-fg-muted" data-testid="research-running">
-                    <Telescope className="size-4 shrink-0 animate-pulse text-fg-subtle" />
-                    {t("Deep research is still running. The report appears here when it's done.")}
-                  </div>
-                )}
                 {existing.data?.unanswered && !streaming && !readOnly && (
                   <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-fg-muted" data-testid="unanswered">
                     <TriangleAlert className="size-4 shrink-0 text-warning" />
@@ -1053,12 +1037,6 @@ function MessageBlock({
       </div>
       <div className="pl-6">
         {m.web && <WebSearchLine web={m.web} citations={m.citations} streaming={m.streaming} />}
-        {m.research && m.streaming && (
-          <p className="mb-2 flex items-center gap-1.5 text-[12.5px] text-fg-subtle" data-testid="research-note">
-            <Telescope className="size-3.5 shrink-0" />
-            {t("Deep research takes a few minutes. You can leave this page: the report will be here.")}
-          </p>
-        )}
         {!!m.reasoning?.trim() && <ThinkingBlock text={m.reasoning} live={!!m.streaming && !m.content} />}
         {!!m.steps?.length && <ToolSteps steps={m.steps} />}
         {m.approval && m.streaming && chatId && <ApprovalCard chatId={chatId} approval={m.approval} />}

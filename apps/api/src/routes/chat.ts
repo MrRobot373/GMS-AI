@@ -20,7 +20,7 @@ import { quotaFor, quotaMessage } from "../services/quota";
 import { fill, localeOf, msg, tr } from "../i18n";
 import { calcContext, findCalculation, saveChatCalculation } from "../services/calc-tool";
 import { awaitApproval, callConnectorTool, chatConnectorTools, decideApproval, waitingApprovals } from "../services/chat-connectors";
-import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, RESEARCH_CALLS_PER_ROUND, RESEARCH_PAGE_READS, RESEARCH_ROUNDS, RESEARCH_WEB_SEARCHES, researchPrompt, runChatTool, type ChatToolSet } from "../services/chat-tools";
+import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, runChatTool, type ChatToolSet } from "../services/chat-tools";
 import { getGemSettings, webSearchDeps } from "../services/gem";
 import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { asData, chatWebSearch, domainOf, dropModelImages, dropUnknownCitations, queryModel } from "../services/chat-web";
@@ -82,12 +82,6 @@ const FILE_TYPES: Record<string, string> = {
 /** A file's media type, by its extension (anything unknown downloads as bytes). */
 const chatFileType = (name: string) => FILE_TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
 
-/** Chats with a deep research running (it carries on when the page is closed), and since when. */
-const researching = new Map<string, number>();
-const isResearching = (chatId: string) => {
-  const since = researching.get(chatId);
-  return since !== undefined && Date.now() - since < 60 * 60_000;
-};
 /**
  * Chats with an answer being written now, and since when. A question at the end of a chat with no answer and none
  * being written was interrupted (the server restarted mid-answer): the chat says so and offers to answer again.
@@ -234,10 +228,8 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     const locale = localeOf(req);
     return {
       ...c,
-      // A deep research is still running: its answer arrives when it's done.
-      researching: isResearching(c.id),
       // The last question has no answer and none is coming: it was interrupted.
-      unanswered: !!c.leafMessageId && !isAnswering(c.id) && !isResearching(c.id) && messages.some((m) => m.id === c.leafMessageId && m.role === "user") && !messages.some((m) => m.parentId === c.leafMessageId),
+      unanswered: !!c.leafMessageId && !isAnswering(c.id) && messages.some((m) => m.id === c.leafMessageId && m.role === "user") && !messages.some((m) => m.parentId === c.leafMessageId),
       messages: messages.map((m) => ({
         ...m,
         authorName: m.authorId ? (authorNames.get(m.authorId) ?? null) : null,
@@ -460,10 +452,6 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     // The model may also search the web on its own (the web_search tool) wherever the organization allows web search in
     // chat; "Search the web" makes it search before answering.
     const searchDeps = gem.chatWebSearch ? await webSearchDeps(ctx).then((d) => (webSearchReady(d) ? d : null)).catch(() => null) : null;
-    // Deep research works from the web, so it needs web search; one at a time per chat.
-    const research = !!body.research;
-    if (research && !searchDeps) throw badRequest("Deep research needs web search in chat. An admin can set a provider in Admin → Settings → GEM AI.");
-    if (research && isResearching(c.id)) throw new HttpError(409, "A deep research is already running in this chat.", "research_running");
     if (body.webSearch && !isSmallTalk(content)) {
       if (!gem.chatWebSearch) webOff = msg("Web search is turned off for your organization.");
       else if (searchDeps) webDeps = searchDeps;
@@ -493,7 +481,6 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
       needsVision: pictures.length > 0,
       hasSources: Boolean(chatDocIds.length || projectDocIds.length || body.documentIds?.length),
       webSearch: !!webDeps,
-      research,
       follows: history.find((h) => h.role === "assistant")?.routing?.difficulty ?? null,
       unfinished: (() => {
         const last = history.find((h) => h.role === "assistant");
@@ -655,7 +642,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
 
     // Tools the model calls on its own: the web (where allowed), the person's documents, the calculators.
     // With "Search the web" off, the model may still search when the question needs it, but asks the person first.
-    const toolSet: ChatToolSet = { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps && !research, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
+    const toolSet: ChatToolSet = { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
     // The person's connected apps (Gmail, Drive…), as the project allows; a connector that fails is left out.
     const conn = gem.chatConnectors && !isSmallTalk(content)
       ? await chatConnectorTools(db, ctx.connectors, { userId: u.id, only: proj?.connectorIds ?? null, fetch: ctx.fetch }).catch(() => null)
@@ -690,7 +677,6 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
           (connNames.length
             ? `\nThe person's connected apps: ${connNames.join(", ")}. Use their tools (named <app>__<tool>) when the question is about their mail, files, calendar or other data there. A tool that changes something (sends, creates, deletes) is shown to the person to approve when you call it: call it directly, don't ask in your reply first.`
             : "") +
-          (research ? researchPrompt() : "") +
           pictureNote,
       },
       ...history
@@ -729,10 +715,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     }, 10_000);
     res.on("close", () => clearInterval(heartbeat));
     const abort = new AbortController();
-    // Deep research carries on when the page is closed; anything else stops with it.
-    res.on("close", () => {
-      if (!research) abort.abort();
-    });
+    res.on("close", () => abort.abort());
 
     send("start", {
       userMessageId: userMsgId,
@@ -796,15 +779,14 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     let allowTools = tools.length > 0;
     const pending: ChatMessage[] = [];
     let thought = false;
-    const maxRounds = research ? RESEARCH_ROUNDS : MAX_TOOL_ROUNDS;
+    const maxRounds = MAX_TOOL_ROUNDS;
     // Web search with the switch off: asked once per answer, then allowed or not for the rest of it.
     let webAsk: "ask" | "granted" | "declined" | "unanswered" = toolSet.webAskFirst ? "ask" : "granted";
     // Searches and page reads for this answer, against their limits.
     const used = { web_search: 0, read_page: 0 };
-    const limits = { web_search: research ? RESEARCH_WEB_SEARCHES : MAX_WEB_SEARCHES, read_page: research ? RESEARCH_PAGE_READS : MAX_PAGE_READS };
+    const limits = { web_search: MAX_WEB_SEARCHES, read_page: MAX_PAGE_READS };
     let reasoning = "";
-    const maxCalls = research ? RESEARCH_CALLS_PER_ROUND : MAX_CALLS_PER_ROUND;
-    if (research) researching.set(c.id, Date.now());
+    const maxCalls = MAX_CALLS_PER_ROUND;
     // Every request is kept inside the model's window: a long chat drops its oldest turns, large tool results are shortened.
     const window = m.contextLength ?? DEFAULT_CHAT_WINDOW;
     const extraBody = contextRequest(provider, m.contextLength);
@@ -1028,7 +1010,6 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
       assistant = undefined;
     }
     if (assistant) await record("assistant", error ? `[error] ${error}` : text, m.displayName);
-    researching.delete(c.id);
     answering.delete(c.id);
     await db.insert(usageEvent).values({
       workspaceId: c.workspaceId,

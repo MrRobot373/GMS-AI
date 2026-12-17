@@ -9,6 +9,8 @@ without one.
 
 ## Unreleased
 
+- **Deep research removed from chat.** The telescope button, its longer search limits and its report prompt are gone;
+  chat answers use the normal tool limits. The microphone and Skills placeholders in the message box are gone too.
 - **Knowledge, redesigned.** Ask keeps every answer of the visit (newest first) with your recent questions beside them,
   cited sources as cards, Copy answer and Ask again, and says up front when a project has nothing to search yet. Sources
   takes dropped files, filters a long list and shows each document's state at a glance; General references sits beside

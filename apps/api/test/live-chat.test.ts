@@ -23,7 +23,6 @@ type ModelPick = "auto" | "standard" | "advanced" | "fast";
 interface Turn {
   text: string;
   webSearch?: boolean;
-  research?: boolean;
   docs?: string[];
 }
 interface Check {
@@ -119,7 +118,6 @@ const SCENARIOS: Scenario[] = [
   { id: "calc", area: "tools", title: "Calculators", model: "auto", turns: ["What current flows through a 46 ohm resistor at 230 V?"], checks: [noError, has(/\b5(\.0+)?\s*A\b|5 amp/i)] },
   { id: "limit", area: "tools", title: "Search limit", model: "auto", turns: [{ text: "List the current CEO of each of these 10 companies, each checked on the web: Tata Motors, Infosys, Wipro, HCL, TCS, Reliance, Adani Ports, Bajaj Auto, Mahindra, Larsen & Toubro.", webSearch: true }], checks: [noError, { name: "no more than 6 searches run", test: (r) => r.steps.filter((s) => s.tool === "web_search" && s.outcome !== "limit").length <= 6 }] },
   { id: "think", area: "tools", title: "Thinking is shown and kept", model: "standard", turns: ["Is 1001 a prime number? Explain briefly."], checks: [noError, thinks, has(/7\s*[×x*]\s*11\s*[×x*]\s*13|not (a )?prime/i)] },
-  { id: "research", area: "tools", title: "Deep research", model: "auto", turns: [{ text: "Write a short research brief on the IEC 61439 standard: what it covers, its parts, and what changed in the 2020/2021 editions.", webSearch: true, research: true }], checks: [noError, searched, usedOk("read_page"), cited, tier("advanced")] },
 
   // ── Chat features ──
   { id: "project", area: "features", title: "Project: its instructions and notes", model: "auto", project: true, turns: ["What switching frequency does our converter use?"], checks: [noError, has(/250\s*kHz/i), { name: "follows the project's 3-bullet rule", test: (r) => (r.answer.match(/^\s*[-*•]\s/gm) ?? []).length === 3 }] },
@@ -184,7 +182,6 @@ d("live chat regression", () => {
       content: t.text,
       modelId: ids[model],
       ...(t.webSearch !== undefined ? { webSearch: t.webSearch } : {}),
-      ...(t.research ? { research: true } : {}),
       ...(t.docs?.length ? { documentIds: t.docs.map((n) => docs.get(n)!) } : {}),
       ...extra,
     });

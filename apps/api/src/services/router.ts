@@ -44,8 +44,6 @@ export interface RuleInput {
   unfinished?: boolean;
   /** A Work AI or Code task: an agent that has to use tools well (web research, long jobs count as hard). */
   agent?: boolean;
-  /** Deep research in chat: many sources to read, compare and cite into a report. */
-  research?: boolean;
 }
 
 const SOCIAL =
@@ -167,7 +165,6 @@ export function judgeByRules(input: RuleInput): { difficulty: Difficulty | null;
   const words = t.split(/\s+/).filter(Boolean).length;
   // "OK" after an answer that stopped halfway is a request to carry on, not a thank-you.
   if (SOCIAL.test(t) && !(input.unfinished && input.follows)) return { difficulty: "easy", reason: "a greeting or a thank-you" };
-  if (input.research) return { difficulty: "hard", reason: "deep research: many sources to read, compare and cite" };
 
   let found: { difficulty: Difficulty | null; reason: string };
   const code = CODE_BLOCK.test(t) || STACK_TRACE.test(t);
@@ -364,8 +361,6 @@ export interface ChooseInput {
   unfinished?: boolean;
   /** Images to look at: prefer models that read images. */
   needsVision?: boolean;
-  /** Deep research: Auto takes it as hard. */
-  research?: boolean;
   /** "auto" came from what was saved (a chat on Auto), not from the request: without Auto, use the default. */
   savedAuto?: boolean;
   /**
@@ -411,7 +406,7 @@ export async function chooseModel(db: DB, box: SecretBox, input: ChooseInput): P
   }
 
   const agent = input.section === "work" || input.section === "code";
-  let { difficulty, reason } = judgeByRules({ text: input.text, hasSources: input.hasSources, webSearch: input.webSearch, follows: input.follows, unfinished: input.unfinished, agent, research: input.research });
+  let { difficulty, reason } = judgeByRules({ text: input.text, hasSources: input.hasSources, webSearch: input.webSearch, follows: input.follows, unfinished: input.unfinished, agent });
   let by: Routing["by"] = "rules";
   if (difficulty === null && settings.judge === "model") {
     const judge = await judgeModel(db, box, models, settings);

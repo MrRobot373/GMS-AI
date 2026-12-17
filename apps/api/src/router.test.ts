@@ -58,8 +58,6 @@ describe("rules", () => {
     // A comparison with money worked out (payback, ROI) is analysis with several parts.
     expect(level("Compare IE2 and IE3 motors for a 24×7 pump: energy saved per year at 30 kW, payback, and a recommendation.")).toBe("hard");
     expect(level("Explain how a VFD controls motor speed")).not.toBe("hard");
-    // Deep research is hard, whatever the words.
-    expect(judgeByRules({ text: "Write a short brief on IEC 61439 and what changed in 2020/2021", research: true }).difficulty).toBe("hard");
   });
 
   it("hard: code to debug, math, and analysis with several parts", () => {
