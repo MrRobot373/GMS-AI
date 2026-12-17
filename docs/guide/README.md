@@ -11,3 +11,4 @@ detailed specifications.)
 | [Releases and updating](../13-releases.md) | Admins, when a new version comes out |
 | [Personal data](../12-personal-data.md) | Admins, for privacy requests |
 | [Security overview](security-overview.md) | A buyer's IT and security team, before buying |
+| [The 10-minute demo](demo-script.md) | Whoever shows Aatmiq to a prospective customer |
