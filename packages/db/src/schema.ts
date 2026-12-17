@@ -763,6 +763,11 @@ export const project = pgTable(
      * "review" holds everything for a person with edit access to accept, "off" neither learns nor is used.
      */
     brainMode: text("brain_mode").$type<"auto" | "review" | "off">().notNull().default("auto"),
+    /**
+     * Chats in the project recall the person's other chats there (and chats and tasks shared to it). Off: each
+     * chat stands alone with the project's instructions and sources, for example a set of independent questions.
+     */
+    chatMemory: boolean("chat_memory").notNull().default(true),
     /** The project's shared folder on the server: its Work AI and Super AI tasks work there directly (no copies). */
     workFolder: text("work_folder"),
     /**

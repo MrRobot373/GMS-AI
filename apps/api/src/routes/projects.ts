@@ -56,6 +56,8 @@ const updateSchema = z.object({
   connectorIds: z.array(z.string()).max(200).nullable().optional(),
   /** The project's shared folder on the server (inside an allowed folder); null or "" removes it. */
   workFolder: z.string().trim().max(1000).nullable().optional(),
+  /** Chats in the project recall the person's other chats there; off, each chat stands alone. */
+  chatMemory: z.boolean().optional(),
 });
 /** One person (from any team), or every member of a group at once. */
 const memberSchema = z

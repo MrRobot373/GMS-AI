@@ -539,6 +539,20 @@ d("Projects", () => {
     expect(chatCites[0].snippet).toContain("3200");
   });
 
+  it("with chat memory off, each project chat stands alone", async () => {
+    const off = await call(member, "PATCH", `/api/projects/${projectId}`, { chatMemory: false });
+    expect(off.status).toBe(200);
+    expect(off.json.chatMemory).toBe(false);
+    try {
+      const c = await call(member, "POST", "/api/chats", { workspaceId, projectId });
+      const r = await call(member, "POST", `/api/chats/${c.json.id}/messages`, { content: "What was the catering budget?" });
+      // No other chat is recalled (the project brain is separate, with its own switch).
+      expect(startOf(r.body).citations.filter((x: { kind: string }) => x.kind === "chat")).toHaveLength(0);
+    } finally {
+      await call(member, "PATCH", `/api/projects/${projectId}`, { chatMemory: true });
+    }
+  });
+
   it("shares with a member: sources and instructions yes, private chats no", async () => {
     expect((await call(member, "PUT", `/api/projects/${projectId}/members`, { userId: otherId, role: "chat" })).status).toBe(200);
     const p = await call(other, "GET", `/api/projects/${projectId}`);

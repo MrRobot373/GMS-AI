@@ -539,6 +539,9 @@ export const HI: Record<string, string> = {
   "Chats and Work AI tasks in this project follow these instead of each person's own custom instructions.": "इस प्रोजेक्ट की चैट और Work AI टास्क हर व्यक्ति के अपने कस्टम निर्देशों की जगह इनका पालन करते हैं।",
   "e.g. You are helping the finance team. Always cite the source file. Use INR.": "जैसे, आप फ़ाइनेंस टीम की मदद कर रहे हैं। हमेशा स्रोत फ़ाइल बताएँ। INR इस्तेमाल करें।",
   "Connectors for Work AI tasks": "Work AI टास्क के लिए कनेक्टर",
+  "Chats remember each other": "चैट एक-दूसरे को याद रखें",
+  "A chat can use what you said in your other chats in this project. Turn this off when each chat should stand alone, for example a set of independent questions.":
+    "कोई चैट इस प्रोजेक्ट की आपकी दूसरी चैट में कही गई बातों का उपयोग कर सकती है। जब हर चैट अलग रहनी चाहिए, जैसे अलग-अलग स्वतंत्र प्रश्नों का सेट, तब इसे बंद करें।",
   "Tasks in this project can use only the apps chosen here (each person still signs in to their own).": "इस प्रोजेक्ट के टास्क सिर्फ़ यहाँ चुने गए ऐप इस्तेमाल कर सकते हैं (हर व्यक्ति फिर भी अपने खाते से साइन इन करता है)।",
   "All the organization's connectors": "संगठन के सभी कनेक्टर",
   "Only the ones chosen below": "सिर्फ़ नीचे चुने गए",

@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "chat_memory" boolean DEFAULT true NOT NULL;

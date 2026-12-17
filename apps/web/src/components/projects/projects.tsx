@@ -158,6 +158,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange }: { project
     enabled: open && canWork,
   });
   const [connectorIds, setConnectorIds] = useState<string[] | null>(project.connectorIds);
+  const [chatMemory, setChatMemory] = useState(project.chatMemory ?? true);
   useEffect(() => {
     if (!open) return;
     setName(project.name);
@@ -166,6 +167,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange }: { project
     setInstructions(project.instructions ?? "");
     setWorkFolder(project.workFolder ?? "");
     setConnectorIds(project.connectorIds);
+    setChatMemory(project.chatMemory ?? true);
   }, [open, project]);
   const save = useMutation({
     mutationFn: () =>
@@ -174,6 +176,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange }: { project
         color,
         description: description.trim() || null,
         instructions: instructions.trim() || null,
+        chatMemory,
         ...(folders.data?.folders ? { workFolder: workFolder.trim() || null } : {}),
         // Only once the list has loaded, so a quick save never clears the choice.
         ...(canWork && connectors.data ? { connectorIds: connectorIds?.filter((id) => connectors.data.some((c) => c.id === id)) ?? null } : {}),
@@ -218,6 +221,15 @@ export function ProjectSettingsDialog({ project, open, onOpenChange }: { project
             data-testid="project-instructions"
           />
         </Field>
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
+          <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={chatMemory} onChange={(e) => setChatMemory(e.target.checked)} data-testid="project-chat-memory" />
+          <span>
+            <span className="text-fg">{t("Chats remember each other")}</span>
+            <span className="mt-0.5 block text-fg-subtle">
+              {t("A chat can use what you said in your other chats in this project. Turn this off when each chat should stand alone, for example a set of independent questions.")}
+            </span>
+          </span>
+        </label>
         {folders.data?.folders && (
           <Field label={t("Shared folder")} hint={t("Optional. A folder on the server the project's Work AI and Super AI tasks work in by default, so everyone works on the same files. One task at a time can use it.")}>
             <div className="flex items-center gap-2">

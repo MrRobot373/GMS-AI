@@ -615,7 +615,8 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
         documentIds: [...new Set([...chatDocIds, ...projectDocIds])],
         query: content,
       }),
-      proj ? recallProjectChats(db, { projectId: proj.id, chatId: c.id, userId: u.id, query: content }) : [],
+      // The project's memory of other chats, unless the project turned it off (independent questions).
+      proj?.chatMemory ? recallProjectChats(db, { projectId: proj.id, chatId: c.id, userId: u.id, query: content }) : [],
     ]);
     const docContext = buildContext(retrieval.chunks, recollections);
 

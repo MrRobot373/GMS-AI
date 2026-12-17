@@ -180,6 +180,8 @@ export interface ProjectDetail {
   tasks: { id: string; title: string; status: import("./work").TaskStatus; updatedAt: string; userId: string; userName: string; sharedToProject: boolean; scheduleId: string | null }[];
   /** Connectors its Work AI tasks may use; null: all. */
   connectorIds: string[] | null;
+  /** Chats in the project recall the person's other chats there; off, each chat stands alone. */
+  chatMemory: boolean;
 }
 
 export interface Person {

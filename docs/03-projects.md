@@ -23,7 +23,7 @@ answer, chat; if you want something delivered, use Work AI.*
 |---|---|
 | **Instructions** | Added to every chat in the project. They **replace** each person's personal custom instructions inside the project. |
 | **Sources** | Uploaded files, pasted text (stored as Markdown) and saved answers. Library documents can be linked too. Every chat in the project can use them **without attaching**. |
-| **Project memory** | When answering, the assistant also searches earlier chats in the same project: the user's own and those shared to the project. It uses Postgres full-text search, so no extra model is needed. Recalled passages are cited like documents ("Earlier chat in this project"). |
+| **Project memory** | When answering, the assistant also searches earlier chats in the same project: the user's own and those shared to the project. It uses Postgres full-text search, so no extra model is needed. Recalled passages are cited like documents ("Earlier chat in this project"). An editor can turn it off in **Project settings → Chats remember each other** (`project.chat_memory`). Each chat then stands alone with the project's instructions and sources, which suits a set of independent questions such as a test or an exam bank. The project brain has its own switch. |
 | **Project brain** | What the project has established (requirements, decisions, design values, results), kept as short entries with their sources and given to every chat and Work AI task in the project, so everyone works from the same facts. See [21-project-brain.md](21-project-brain.md). |
 | **Chats** | Chats started in a project live there, not in Recents. Existing chats can be moved in or out. |
 
