@@ -777,23 +777,6 @@ await step("Phase B", "Download one answer as Word", owner, async () => {
   const [one] = await Promise.all([owner.waitForEvent("download"), owner.getByRole("menuitem", { name: "Word document" }).click()]);
   expect(one.suggestedFilename().endsWith(".docx"), "no docx");
 });
-await step("Phase B", "Temporary chats stay out of history until kept", owner, async () => {
-  await owner.goto(`${BASE}/app/chat`);
-  await owner.getByTestId("temporary-toggle").click();
-  await owner.getByTestId("temporary-notice").waitFor();
-  await send(owner, "Temporary zebra note");
-  await owner.getByTestId("temporary-notice").waitFor();
-  await wait(500);
-  expect((await owner.locator("aside a", { hasText: "Temporary zebra note" }).count()) === 0, "temporary chat listed");
-  await owner.keyboard.press("Control+k");
-  await owner.getByTestId("search-input").fill("zebra");
-  await wait(900);
-  expect((await owner.locator('[role="dialog"] button', { hasText: "zebra" }).count()) === 0, "temporary chat searchable");
-  await owner.keyboard.press("Escape");
-  await owner.getByTestId("keep-chat").click();
-  await toast(owner, "Chat saved to your history");
-  await owner.locator("aside a", { hasText: "Temporary zebra note" }).waitFor();
-});
 await step("Phase B", "Label a project source; answers show the label", owner, async () => {
   await owner.goto(projectUrl);
   const row = owner.getByTestId("source-row").filter({ hasText: "Launch facts.md" });

@@ -20,15 +20,11 @@ import {
   Code2,
   Copy,
   FileText,
-  Github,
-  HardDrive,
   Lightbulb,
   Lock,
-  Mail,
   MessageSquare,
   PenLine,
   RefreshCw,
-  Slack,
   SquarePen,
   TriangleAlert,
   Telescope,
@@ -109,13 +105,6 @@ const QUICK_ACTIONS = [
   { icon: Lightbulb, label: msg("Brainstorm ideas"), prompt: msg("Give me 10 ideas for ") },
 ];
 
-const APPS = [
-  { name: "Slack", icon: Slack, hue: 300, desc: msg("Read channels, post summaries and reply to threads on your behalf.") },
-  { name: "Google Drive", icon: HardDrive, hue: 145, desc: msg("Search, read and organize documents and spreadsheets.") },
-  { name: "Gmail", icon: Mail, hue: 25, desc: msg("Draft replies, triage your inbox and follow up automatically.") },
-  { name: "GitHub", icon: Github, hue: 260, desc: msg("Review pull requests, open issues and work in repositories.") },
-];
-
 export function ChatView({
   chatId: initialId,
   onCreated,
@@ -137,8 +126,8 @@ export function ChatView({
   // Every message of the chat (a tree), and the end of the branch being shown.
   const [tree, setTree] = useState<UiMessage[]>([]);
   const [leafId, setLeafId] = useState<string | null>(null);
-  /** New chats can be temporary: not kept in history, search or memory. */
-  const [temporary, setTemporary] = useState(false);
+  /** New chats from this screen are always kept (temporary chats are made only through the API). */
+  const temporary = false;
   const [kept, setKept] = useState(false);
   const messages = useMemo(() => pathTo(tree, leafId), [tree, leafId]);
   const [input, setInput] = useState("");
@@ -676,13 +665,6 @@ export function ChatView({
         actions={
           <>
             {!isHome && chatDocs.length > 0 && <ChatDocsButton docs={chatDocs} />}
-            {isHome && !project && (
-              <Tooltip content={temporary ? t("This chat won't be saved") : t("Start a chat that isn't saved to history")}>
-                <TopBarButton onClick={() => setTemporary((t) => !t)} aria-pressed={temporary} className={cn(temporary && "bg-surface-2 text-fg")} data-testid="temporary-toggle">
-                  <Ghost /> {t("Temporary")}
-                </TopBarButton>
-              </Tooltip>
-            )}
             {!isHome && isTemporary && isOwner && (
               <TopBarButton onClick={keepChat} data-testid="keep-chat">
                 <Ghost /> {t("Keep chat")}
@@ -812,29 +794,6 @@ export function ChatView({
                 </div>
               </section>
             )}
-            <section>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[13px] text-fg">{t("Connect your tools")}</h2>
-                <Link href="/app/work" className="text-[12px] text-fg-subtle transition-colors hover:text-fg">{t("Through Work AI connectors")}</Link>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {APPS.map((a) => (
-                  <div key={a.name} className="min-w-0 rounded-xl border border-border bg-surface p-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="flex size-6 items-center justify-center rounded-md text-white"
-                        style={{ background: `oklch(0.6 0.15 ${a.hue})` }}
-                      >
-                        <a.icon className="size-3.5" />
-                      </span>
-                      <span className="flex-1 text-[13px] text-fg">{a.name}</span>
-                      <span className="rounded border border-border px-1.5 py-px text-[10.5px] text-fg-subtle">MCP</span>
-                    </div>
-                    <p className="mt-2.5 line-clamp-2 text-[12px] leading-relaxed text-fg-subtle">{t(a.desc)}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
           </div>
         </div>
       ) : (
