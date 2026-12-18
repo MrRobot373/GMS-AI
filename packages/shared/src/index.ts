@@ -8,3 +8,5 @@ export * from "./work";
 export * from "./connectors";
 export * from "./routing";
 export * from "./gem";
+
+export * from "./storage";

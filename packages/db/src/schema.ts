@@ -101,6 +101,8 @@ export const organization = pgTable("organization", {
   samlSigning: jsonb("saml_signing").$type<{ keyEnc: string; cert: string }>(),
   /** GEM AI modules (Learning, Calculators, Knowledge): which are on, and their settings. */
   gemSettings: jsonb("gem_settings").$type<Partial<GemSettingsStored>>(),
+  /** Storage limits (docs/24-storage.md): each person's and each project's space, and the organization's total. */
+  storageSettings: jsonb("storage_settings").$type<Partial<StorageSettingsStored>>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -124,6 +126,8 @@ export const user = pgTable("user", {
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   /** Who keeps this account up to date: "scim" or "ldap" (null: Aatmiq). */
   directory: text("directory"),
+  /** This person's storage space in MB, set by an admin; null: the organization's default (docs/24-storage.md). */
+  storageLimitMb: integer("storage_limit_mb"),
   /** The directory's id for this person (SCIM externalId or id; LDAP entryUUID / objectGUID). */
   externalId: text("external_id"),
   /** Deactivated because the directory said so (the directory may reactivate; an admin's choice it won't). */
@@ -768,6 +772,8 @@ export const project = pgTable(
      * chat stands alone with the project's instructions and sources, for example a set of independent questions.
      */
     chatMemory: boolean("chat_memory").notNull().default(true),
+    /** The project's storage space in MB, set by an admin; null: the organization's default (docs/24-storage.md). */
+    storageLimitMb: integer("storage_limit_mb"),
     /** The project's shared folder on the server: its Work AI and Super AI tasks work there directly (no copies). */
     workFolder: text("work_folder"),
     /**
@@ -1524,6 +1530,13 @@ export const knowledgeQuery = pgTable(
 );
 
 /* ───────────── GEM AI types ───────────── */
+
+/** Storage limits in MB; null means no limit (docs/24-storage.md). */
+export interface StorageSettingsStored {
+  personMb: number | null;
+  projectMb: number | null;
+  orgMb: number | null;
+}
 
 export interface GemSettingsStored {
   /** Modules that are switched on (a broken one can be hidden without touching chat, work or code). */

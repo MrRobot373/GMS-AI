@@ -7,6 +7,8 @@ import { randomToken } from "../crypto";
 import { badRequest, forbidden, HttpError, notFound } from "../errors";
 import { fill, localeOf, msg, tr } from "../i18n";
 import { accessibleDocs, processDocument } from "../services/documents";
+import { ensureSpace } from "../services/storage-usage";
+import { storageRoutes } from "./storage";
 import { getProjectAccess, requireNotGuest } from "../services/projects";
 import { isSupported, SUPPORTED_HINT } from "../services/extract";
 
@@ -71,6 +73,8 @@ export function listDocuments(db: DB, workspaceId: string, userId: string) {
 }
 
 export async function documentRoutes(app: FastifyInstance, ctx: AppContext) {
+  // Storage limits are about files: their routes live with the documents'.
+  await storageRoutes(app, ctx);
   const { db, box, storage } = ctx;
 
   app.get<{ Querystring: { workspaceId: string } }>("/api/documents", async (req) => {
@@ -105,6 +109,7 @@ export async function documentRoutes(app: FastifyInstance, ctx: AppContext) {
     if (file.data.length === 0) throw badRequest("The file is empty");
     const bad = fileProblem(name, file.data);
     if (bad) throw new HttpError(415, bad, "bad_file");
+    await ensureSpace(ctx, { userId: u.id }, file.data.length);
 
     const storageKey = `${workspaceId}/${randomToken(18)}`;
     await storage.put(storageKey, file.data);

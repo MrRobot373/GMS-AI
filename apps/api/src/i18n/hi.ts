@@ -518,4 +518,7 @@ export const HI: Record<string, string> = {
   "Someone else must review your course.": "आपके कोर्स की समीक्षा किसी और को करनी होगी।",
   "Only a workspace admin can review courses.": "केवल वर्कस्पेस एडमिन ही कोर्स की समीक्षा कर सकते हैं।",
   "This course has been reviewed already.": "इस कोर्स की समीक्षा पहले ही हो चुकी है।",
+  "This project's space is full: {used} of {limit} used. Delete files in the project, or ask your admin for more space.": "इस प्रोजेक्ट की जगह भर गई है: {limit} में से {used} इस्तेमाल हो चुका है। प्रोजेक्ट की फ़ाइलें हटाएँ, या अपने एडमिन से और जगह माँगें।",
+  "Your space is full: {used} of {limit} used. Delete files you no longer need, or ask your admin for more space.": "आपकी जगह भर गई है: {limit} में से {used} इस्तेमाल हो चुका है। जो फ़ाइलें अब नहीं चाहिए उन्हें हटाएँ, या अपने एडमिन से और जगह माँगें।",
+  "Your organization's storage is full: {used} of {limit} used. Ask your admin to free space or raise the limit.": "आपके संगठन का स्टोरेज भर गया है: {limit} में से {used} इस्तेमाल हो चुका है। अपने एडमिन से जगह खाली करने या सीमा बढ़ाने को कहें।",
 };

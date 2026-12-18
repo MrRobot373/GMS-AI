@@ -33,6 +33,7 @@ import { accessibleDocs, processDocument } from "../services/documents";
 import { holdSource, retireSource } from "../services/brain";
 import { inBackground, learnFromDocument } from "../services/brain-learn";
 import { isSupported, SUPPORTED_HINT } from "../services/extract";
+import { ensureSpace } from "../services/storage-usage";
 import { dropProjectGuestIfDone, ensureProjectGuest, getProjectAccess, isGuest, isWorkspaceAdmin, projectVisibleTo, requireNotGuest, requireProjectEdit } from "../services/projects";
 import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { getOrgPeriod, getProjectQuotaStatus } from "../services/quota";
@@ -477,6 +478,7 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext) {
     if (data.length === 0) throw badRequest("The file is empty");
     const bad = fileProblem(name, data);
     if (bad) throw new HttpError(415, bad, "bad_file");
+    await ensureSpace(ctx, { userId: u.id, projectId: p.id }, data.length);
     const storageKey = `${p.workspaceId}/${randomToken(18)}`;
     await storage.put(storageKey, data);
     const [doc] = await db
@@ -498,6 +500,7 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext) {
     const body = parse(noteSchema, req.body);
     const name = body.title.replace(/[\\/]/g, "_") + (/\.(md|txt)$/i.test(body.title) ? "" : ".md");
     const data = Buffer.from(body.content, "utf8");
+    await ensureSpace(ctx, { userId: u.id, projectId: p.id }, data.length);
     const storageKey = `${p.workspaceId}/${randomToken(18)}`;
     await storage.put(storageKey, data);
     const [doc] = await db

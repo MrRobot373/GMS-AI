@@ -13,6 +13,8 @@ import { badRequest, conflict, forbidden, HttpError, notFound } from "../errors"
 import { accessibleDocs, buildContext, recallProjectChats, retrieve } from "../services/documents";
 import { chatToDocx, chatToMarkdown, fileNameFor, type ExportMessage } from "../services/export";
 import { getProjectAccess, requireNotGuest, requireProjectMember } from "../services/projects";
+import { ensureSpace, remeasure } from "../services/storage-usage";
+import { join } from "node:path";
 import { brainContext } from "../services/brain";
 import { inBackground, learnFromChat } from "../services/brain-learn";
 import { chooseModel, isSmallTalk } from "../services/router";
@@ -376,11 +378,13 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
       if (part.type !== "file") continue;
       const data = await part.toBuffer();
       if (part.file.truncated) throw new HttpError(413, tooLargeMessage(), "too_large");
+      await ensureSpace(ctx, { userId: u.id }, data.length);
       saved = await ctx.chatSandbox.addInput(c.id, u.id, part.filename, data).catch((e) => {
         throw new HttpError(413, e instanceof Error ? e.message : "This chat's folder is full.", "too_large");
       });
     }
     if (!saved) throw badRequest("No file was uploaded");
+    remeasure(ctx, join(ctx.chatSandbox.root, c.id));
     return { path: saved };
   });
 

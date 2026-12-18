@@ -4,6 +4,7 @@
  * which lets the project's people read (not change) it.
  */
 import { forgetUsage, mb, userTaskBytes } from "../services/work-storage";
+import { ensureSpace, forgetFolder, remeasure } from "../services/storage-usage";
 import { fileProblem } from "../services/file-check";
 import { and, asc, codeWorkspace, desc, document, eq, ilike, isNull, project, projectSource, user, workApproval, workEvent, workTask } from "@aatmiq/db";
 import { isOrgAdmin, workMessageSchema, workTaskCreateSchema } from "@aatmiq/shared";
@@ -223,6 +224,8 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
           "storage_full",
         );
     }
+    // Over their storage space (or the project's), new tasks wait until files are deleted.
+    await ensureSpace(ctx, { userId: u.id, projectId: b.projectId ?? null }, 1);
     if (b.engine === "claude") {
       if (!SUPER_AI_OFFERED) throw badRequest("Super AI is no longer offered. Use Agent AI or Work AI.");
       if (!(await getWorkSettings(db)).superAi) throw badRequest("Super AI is turned off. An admin can turn it on under Admin → Work AI.");
@@ -364,6 +367,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     await work.remove(t.id);
     await db.delete(workTask).where(eq(workTask.id, t.id));
     forgetUsage(u.id);
+    forgetFolder(work.taskDir(t.id));
     return { ok: true };
   });
 
@@ -495,6 +499,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
       if (part.type !== "file") continue;
       const data = await part.toBuffer();
       if (part.file.truncated) throw new HttpError(413, fill(msg("Files can be up to {max} MB."), { max: 25 }), "too_large");
+      await ensureSpace(ctx, { userId: t.userId, projectId: t.projectId }, data.length);
       const name = basename(part.filename || "upload").replace(/[\\/\0]/g, "_").slice(0, 200) || "upload";
       await work.prepareFolder(t.id, t.runUid);
       const target = join(work.filesDir(t.id), name);
@@ -503,6 +508,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
       saved = name;
     }
     if (!saved) throw badRequest("No file was uploaded");
+    remeasure(ctx, work.taskDir(t.id));
     work.pulse(t.id, "files", {});
     return { path: saved };
   });
@@ -527,6 +533,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     const data = await readFile(full);
     const bad = fileProblem(name, data);
     if (bad) throw new HttpError(415, bad, "bad_file");
+    await ensureSpace(ctx, { userId: u.id, projectId: p.id }, data.length);
     const storageKey = `${p.workspaceId}/${randomToken(18)}`;
     await ctx.storage.put(storageKey, data);
     const [doc] = await db

@@ -15,6 +15,7 @@
  *   POST /api/internal/work/recall                     search this task's own full record, word for word (task_recall)
  */
 import { fileProblem } from "../services/file-check";
+import { ensureSpace } from "../services/storage-usage";
 import { contextRequest } from "../services/model-context";
 import { and, document, eq, sql, usageEvent, user, workApproval, workspaceMember, workTask } from "@aatmiq/db";
 import { estimateUsage, fetchWithKeys, openAiBase, thinkingParams } from "@aatmiq/model-gateway";
@@ -505,6 +506,7 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
     const data = await readFile(full);
     const bad = fileProblem(name, data);
     if (bad) throw new HttpError(415, bad, "bad_file");
+    await ensureSpace(ctx, { userId: t.userId }, data.length);
     const storageKey = `${t.workspaceId}/${randomToken(18)}`;
     await ctx.storage.put(storageKey, data);
     const [doc] = await db

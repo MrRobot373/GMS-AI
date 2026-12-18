@@ -25,6 +25,7 @@ import { ArtOr } from "@/components/art/art";
 import { useCanUseModule, useSession } from "@/components/app/session";
 import { ACCEPT, FileIcon, useDocuments } from "@/components/documents/use-documents";
 import { KnowledgeSection, type KnowledgeTab } from "@/components/knowledge/knowledge";
+import { StorageBar } from "@/components/storage/storage-bar";
 import { Button } from "@/components/ui/button";
 import { LabelBadge, LABELS } from "@/components/chat/citations";
 import { Dialog, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlay";
@@ -77,7 +78,10 @@ function DocumentsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const isWsAdmin = me.isAdmin || workspace?.role === "admin";
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["documents", workspaceId] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["documents", workspaceId] });
+    qc.invalidateQueries({ queryKey: ["storage", "/api/storage"] });
+  };
 
   async function uploadFiles(files: FileList | File[]) {
     for (const f of Array.from(files)) {
@@ -209,6 +213,8 @@ function DocumentsPage() {
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search documents")} className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-fg-subtle" />
             </label>
           </div>
+
+          <StorageBar path="/api/storage" label={t("Your space")} className="mt-4" />
 
           <div className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
             {uploading.map((n) => (

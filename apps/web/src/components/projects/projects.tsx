@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useCanUse, useSession } from "@/components/app/session";
+import { StorageBar } from "@/components/storage/storage-bar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Avatar } from "@/components/ui/misc";
@@ -230,6 +231,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange }: { project
             </span>
           </span>
         </label>
+        <StorageBar path={`/api/projects/${project.id}/storage`} label={t("Project space")} />
         {folders.data?.folders && (
           <Field label={t("Shared folder")} hint={t("Optional. A folder on the server the project's Work AI and Super AI tasks work in by default, so everyone works on the same files. One task at a time can use it.")}>
             <div className="flex items-center gap-2">
