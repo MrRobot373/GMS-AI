@@ -355,7 +355,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           )}
           {(can("chat") || canKnow) && (
             <NavItem href="/app/documents" icon={<FileText />} active={pathname.startsWith("/app/documents")}>
-              {t("Documents")}
+              {t("Files")}
             </NavItem>
           )}
         </div>

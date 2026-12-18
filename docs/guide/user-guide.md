@@ -10,7 +10,7 @@ company's single sign-on button (Google, Microsoft…) if there is one. If two-s
 also type the 6-digit code from your authenticator app. You lost your phone: use a backup code, or
 ask an admin. You forgot your password: **Forgot password?** on the sign-in page.
 
-The sidebar on the left: **New chat**, **Chat**, **Projects**, **Documents**, **Work AI**, **Agent AI**, **Code**
+The sidebar on the left: **New chat**, **Chat**, **Projects**, **Files**, **Work AI**, **Agent AI**, **Code**
 (the sections your admin gave you), your recent chats, and at the bottom your name (Settings, sign
 out) and the bell (notifications).
 
@@ -33,16 +33,20 @@ Type a question and press Enter (Shift+Enter for a new line).
 **Skills** in the message box are ready-made instructions (meeting minutes, a letter in your
 company's format…): pick one and add your details.
 
-## Documents
+## Files
 
-**Documents** is your library: PDF, Word, Excel, images (the text in them is read), CSV,
-text and code. Each one is **Private** (only you) or **Shared** with the workspace. A label tells
-everyone how far to trust it: *Confirmed*, *Assumption* or *To be decided*. Ask about any document
-from Chat with **@**, or **Ask about this** on the document.
+**Files** keeps everything in one place, in four tabs:
 
-Documents has three tabs. **My documents** is the library above, with a bar showing how much of
-your space you use. **Project sources** lists a project's files and how each was read. **General
-references** are the workspace's shared engineering references.
+- **Mine**: your library: PDF, Word, Excel, images (the text in them is read), CSV, text and code,
+  with a bar showing how much of your space you use. Each file is **Private** (only you) or
+  **Shared** with the workspace. A label tells everyone how far to trust it: *Confirmed*,
+  *Assumption* or *To be decided*. Ask about any file from Chat with **@**, or **Ask about this** on
+  the file.
+- **Shared with me**: files others shared with the workspace, and the workspace's general
+  engineering references.
+- **Projects**: a project's files and how each was read.
+- **Made by AI**: what your Work AI tasks and Python in your chats made for you, newest first, with
+  a link to the task or chat and a download button.
 
 ## Projects
 
@@ -104,7 +108,7 @@ If your admin has switched them on, three more items sit in the sidebar
 - **Knowledge**: in a project's chat, turn on **Knowledge** (next to Think). Answers then come only
   from that project's documents, every statement cited with the document and page, and say so when
   the documents don't have the answer; no web search and no outside knowledge. Add documents in the
-  project or in **Documents → Project sources**.
+  project or in **Files → Projects**.
 
 ## Your settings
 

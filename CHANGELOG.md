@@ -9,6 +9,9 @@ without one.
 
 ## Unreleased
 
+- **Files.** Documents is now **Files**, with four tabs: Mine (your library and your storage bar), Shared with me
+  (with the general references), Projects (a project's sources) and Made by AI (files your Work AI tasks and chats made,
+  `GET /api/files/ai`). Old links open the matching tab.
 - **Neutral engine names in the code.** Work AI's engine is `work` and Agent AI's is `agent` everywhere: the tasks' saved
   engine (migration 0044 converts existing tasks), the API's `engine` values, folders (`packages/harness/src/work-engine`,
   `src/agent-engine`, `work-plugin`, `agent-plugin`, `deploy/work-engine`) and the settings. **Updating:** run the

@@ -26,6 +26,7 @@ import { useCanUseModule, useSession } from "@/components/app/session";
 import { ACCEPT, FileIcon, useDocuments } from "@/components/documents/use-documents";
 import { KnowledgeSection, type KnowledgeTab } from "@/components/knowledge/knowledge";
 import { StorageBar } from "@/components/storage/storage-bar";
+import { MadeByAi } from "@/components/files/made-by-ai";
 import { Button } from "@/components/ui/button";
 import { LabelBadge, LABELS } from "@/components/chat/citations";
 import { Dialog, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlay";
@@ -36,19 +37,19 @@ import { timeAgo } from "@/lib/format";
 import type { DocumentRow, SourceLabel } from "@/lib/types";
 import { msg, useT } from "@/i18n";
 
-const FILTERS = [
-  { v: "all", l: msg("All") },
-  { v: "mine", l: msg("Uploaded by me") },
-  { v: "shared", l: msg("Shared with workspace") },
-] as const;
-
-/** Your files, and Knowledge: asking a project's documents (a module an admin can turn off; then only your files show). */
+/**
+ * Files, in one place: your own, what others share with the workspace (and the general references), your projects'
+ * (with Knowledge, a module an admin can turn off) and what the AI made for you in Work AI tasks and chats.
+ */
 const TABS = [
-  { v: "mine", l: msg("My documents") },
-  { v: "sources", l: msg("Project sources") },
-  { v: "references", l: msg("General references") },
+  { v: "mine", l: msg("Mine") },
+  { v: "shared", l: msg("Shared with me") },
+  { v: "projects", l: msg("Projects") },
+  { v: "ai", l: msg("Made by AI") },
 ] as const;
 type Tab = (typeof TABS)[number]["v"];
+/** Links from before the tabs were renamed. */
+const OLD_TABS: Record<string, Tab> = { sources: "projects", references: "shared" };
 
 export default function DocumentsRoute() {
   return (
@@ -65,11 +66,11 @@ function DocumentsPage() {
   const router = useRouter();
   const canKnow = useCanUseModule("knowledge");
   const search = useSearchParams();
-  const asked = search.get("tab");
-  const tab: Tab = canKnow && TABS.some((x) => x.v === asked) ? (asked as Tab) : "mine";
+  const tabs = TABS.filter((x) => x.v !== "projects" || canKnow);
+  const asked = OLD_TABS[search.get("tab") ?? ""] ?? search.get("tab");
+  const tab: Tab = tabs.find((x) => x.v === asked)?.v ?? "mine";
   const setTab = (v: Tab) => router.replace(v === "mine" ? "/app/documents" : `/app/documents?tab=${v}`, { scroll: false });
   const docs = useDocuments(workspaceId);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["v"]>("all");
   const [q, setQ] = useState("");
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState<string[]>([]);
@@ -119,10 +120,9 @@ function DocumentsPage() {
     () =>
       (docs.data ?? []).filter(
         (d) =>
-          (filter === "all" || (filter === "mine" ? d.ownerId === me.user.id : d.scope === "workspace")) &&
-          d.name.toLowerCase().includes(q.trim().toLowerCase()),
+          (tab === "shared" ? d.ownerId !== me.user.id : d.ownerId === me.user.id) && d.name.toLowerCase().includes(q.trim().toLowerCase()),
       ),
-    [docs.data, filter, q, me.user.id],
+    [docs.data, tab, q, me.user.id],
   );
 
   return (
@@ -145,7 +145,7 @@ function DocumentsPage() {
     >
       <TopBar
         icon={<FileText />}
-        title={t("Documents")}
+        title={t("Files")}
         actions={
           tab === "mine" ? (
             <Button variant="primary" size="sm" onClick={() => inputRef.current?.click()}>
@@ -168,14 +168,13 @@ function DocumentsPage() {
       />
       <div className="min-h-0 flex-1 overflow-y-auto" id="documents-scroll">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-          <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em]">{t("Documents")}</h1>
+          <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em]">{t("Files")}</h1>
           <p className="mt-1 text-[13px] text-fg-subtle">
-            {t("Files you upload stay on your organization's servers. Attach them in chat to get answers with sources.")}
+            {t("Your files, what others share with you, your projects' files and what the AI made for you. Everything stays on your organization's servers; attach a file in chat to get answers with sources.")}
           </p>
 
-          {canKnow && (
-            <div className="mt-6 flex gap-5 overflow-x-auto border-b border-border" role="tablist">
-              {TABS.map((x) => (
+          <div className="mt-6 flex gap-5 overflow-x-auto border-b border-border" role="tablist">
+              {tabs.map((x) => (
                 <button
                   key={x.v}
                   role="tab"
@@ -186,34 +185,24 @@ function DocumentsPage() {
                   {t(x.l)}
                 </button>
               ))}
-            </div>
-          )}
-
-          {tab !== "mine" ? (
-            <div className="mt-6">
-              <KnowledgeSection tab={tab as KnowledgeTab} />
-            </div>
-          ) : (
-            <>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex rounded-lg border border-border bg-surface p-0.5">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.v}
-                  onClick={() => setFilter(f.v)}
-                  className={cn("h-7 rounded-md px-3 text-[13px] transition-colors", filter === f.v ? "bg-surface-3 text-fg" : "text-fg-muted hover:text-fg")}
-                >
-                  {t(f.l)}
-                </button>
-              ))}
-            </div>
-            <label className="flex h-8 w-64 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 focus-within:border-border-strong">
-              <Search className="size-3.5 text-fg-subtle" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search documents")} className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-fg-subtle" />
-            </label>
           </div>
 
-          <StorageBar path="/api/storage" label={t("Your space")} className="mt-4" />
+          {tab !== "projects" && (
+            <label className="mt-6 flex h-8 w-72 max-w-full items-center gap-2 rounded-lg border border-border bg-surface px-2.5 focus-within:border-border-strong">
+              <Search className="size-3.5 text-fg-subtle" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search files")} className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-fg-subtle" data-testid="files-search" />
+            </label>
+          )}
+
+          {tab === "projects" ? (
+            <div className="mt-6">
+              <KnowledgeSection tab={"sources" satisfies KnowledgeTab} />
+            </div>
+          ) : tab === "ai" ? (
+            <MadeByAi q={q} />
+          ) : (
+            <>
+          {tab === "mine" && <StorageBar path="/api/storage" label={t("Your space")} className="mt-4" />}
 
           <div className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
             {uploading.map((n) => (
@@ -229,17 +218,19 @@ function DocumentsPage() {
                   <Skeleton key={i} className="h-9" />
                 ))}
               </div>
+            ) : rows.length === 0 && uploading.length === 0 && tab === "shared" ? (
+              <div className="px-6 py-14 text-center text-[13.5px] text-fg-muted">{q ? t("No files match") : t("Nobody has shared a file with the workspace yet.")}</div>
             ) : rows.length === 0 && uploading.length === 0 ? (
               <button
                 onClick={() => inputRef.current?.click()}
                 className="flex w-full flex-col items-center justify-center gap-2 px-6 py-16 text-center transition-colors hover:bg-surface-2/50"
               >
-                {q || filter !== "all" ? (
+                {q ? (
                   <UploadTile />
                 ) : (
                   <ArtOr name="empty-documents" className="-my-4 size-40" sizes="160px" fade="radial" fallback={<UploadTile />} />
                 )}
-                <span className="text-[14px] text-fg">{q || filter !== "all" ? t("No documents match") : t("Drop files here or click to upload")}</span>
+                <span className="text-[14px] text-fg">{q ? t("No files match") : t("Drop files here or click to upload")}</span>
                 <span className="text-[12.5px] text-fg-subtle">{t("PDF (scans too), Word, Excel, images, text, CSV and code · up to 100 MB")}</span>
               </button>
             ) : (
@@ -325,6 +316,12 @@ function DocumentsPage() {
               })
             )}
           </div>
+          {tab === "shared" && canKnow && (
+            <div className="mt-10">
+              <h2 className="mb-3 text-[15px] text-fg">{t("General references")}</h2>
+              <KnowledgeSection tab={"references" satisfies KnowledgeTab} />
+            </div>
+          )}
             </>
           )}
         </div>

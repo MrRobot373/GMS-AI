@@ -570,6 +570,7 @@ await step("Member", "Light theme applies and persists", dev, async () => {
 });
 await step("Member", "Member sees shared documents but not private ones", dev, async () => {
   await dev.goto(`${BASE}/app/documents`);
+  await dev.getByRole("tab", { name: "Shared with me" }).click();
   await dev.getByText("report.pdf").waitFor();
   expect((await dev.getByText("policy.docx").count()) === 0, "private doc visible to member");
   await dev.locator('button[aria-label^="Actions for"]').first().click();
@@ -606,7 +607,7 @@ await step("Projects", "Upload a file as a project source", owner, async () => {
   await owner.waitForFunction(() => !document.querySelector('[data-testid="project-sources"] [aria-label="Processing"]'), null, { timeout: 15000 });
   // Project files don't clutter the Documents library.
   await owner.goto(`${BASE}/app/documents`);
-  await owner.locator("h1", { hasText: "Documents" }).waitFor();
+  await owner.locator("h1", { hasText: "Files" }).waitFor();
   await wait(800);
   expect((await owner.getByText("Launch facts.md").count()) === 0, "project note appears in library");
   await owner.goto(projectUrl);

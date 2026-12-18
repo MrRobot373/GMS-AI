@@ -79,7 +79,7 @@ await step("It stays Hindi after a reload, from the first paint (server-rendered
 const pages = [
   ["chat-home", "/app", "नई चैट"],
   ["chat", `/app/chat/${chat.id}`, "AI से गलतियाँ हो सकती हैं"],
-  ["documents", "/app/documents", "दस्तावेज़"],
+  ["documents", "/app/documents", "फ़ाइलें"],
   ["projects", "/app/projects", "नया प्रोजेक्ट"],
   ["work", "/app/work", "टास्क"],
   ["schedules", "/app/work/schedules", "शेड्यूल किए गए टास्क"],

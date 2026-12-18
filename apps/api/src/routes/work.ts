@@ -6,7 +6,7 @@
 import { forgetUsage, mb, userTaskBytes } from "../services/work-storage";
 import { ensureSpace, forgetFolder, remeasure } from "../services/storage-usage";
 import { fileProblem } from "../services/file-check";
-import { and, asc, codeWorkspace, desc, document, eq, ilike, isNull, project, projectSource, user, workApproval, workEvent, workTask } from "@aatmiq/db";
+import { and, asc, chat, codeWorkspace, desc, document, eq, ilike, isNotNull, isNull, message, project, projectSource, user, workApproval, workEvent, workTask } from "@aatmiq/db";
 import { isOrgAdmin, workMessageSchema, workTaskCreateSchema } from "@aatmiq/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { createReadStream } from "node:fs";
@@ -438,6 +438,48 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     const { task: t } = await loadReadableTask(ctx, u, req.params.id);
     const root = await filesRoot(t);
     return root ? listFiles(root) : { files: [], truncated: false };
+  });
+
+  /**
+   * Files the AI made for this person (the Files page's "Made by AI"): what their recent Work AI tasks made (each task's
+   * own folder, not a folder or Code workspace it worked in; scratch and the copy of the project's sources left out) and what Python made in their chats.
+   * Bounded: the 30 latest tasks, 20 files each, and the 100 latest chat answers with files.
+   */
+  app.get<{ Querystring: { workspaceId?: string } }>("/api/files/ai", async (req) => {
+    const u = await requireUser(ctx, req);
+    const workspaceId = req.query.workspaceId ?? "";
+    await requireWorkspaceCap(ctx, u, workspaceId, "workspace.use");
+    type Item = { source: "task" | "chat"; id: string; title: string; projectId: string | null; path: string; size: number; modifiedAt: string };
+    const items: Item[] = [];
+    const workOn = await requireWorkSection(ctx, u, workspaceId).then(() => true, () => false);
+    if (workOn) {
+      const tasks = await db
+        .select({ id: workTask.id, title: workTask.title, projectId: workTask.projectId })
+        .from(workTask)
+        .where(and(eq(workTask.userId, u.id), eq(workTask.workspaceId, workspaceId), isNull(workTask.parentId), isNull(workTask.workFolder), isNull(workTask.codeWorkspaceId)))
+        .orderBy(desc(workTask.updatedAt))
+        .limit(30);
+      for (const t of tasks) {
+        const { files } = await listFiles(work.filesDir(t.id));
+        for (const f of files.filter((x) => !x.path.startsWith(`${SCRATCH_FOLDER}/`) && !x.path.startsWith(`${PROJECT_FOLDER}/`) && !x.path.startsWith(".")).slice(0, 20)) items.push({ source: "task", id: t.id, title: t.title, projectId: t.projectId, ...f });
+      }
+    }
+    const answers = await db
+      .select({ chatId: chat.id, title: chat.title, projectId: chat.projectId, files: message.files, at: message.createdAt })
+      .from(message)
+      .innerJoin(chat, eq(chat.id, message.chatId))
+      .where(and(eq(chat.userId, u.id), eq(chat.workspaceId, workspaceId), isNotNull(message.files)))
+      .orderBy(desc(message.createdAt))
+      .limit(100);
+    const seen = new Set<string>();
+    for (const a of answers)
+      for (const f of a.files ?? []) {
+        const key = `${a.chatId}/${f.path}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push({ source: "chat", id: a.chatId, title: a.title, projectId: a.projectId, path: f.path, size: f.size, modifiedAt: a.at.toISOString() });
+      }
+    return { items: items.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt)), work: workOn };
   });
 
   app.get<{ Params: { id: string }; Querystring: { path?: string; download?: string } }>("/api/work/tasks/:id/files/content", async (req, reply) => {
