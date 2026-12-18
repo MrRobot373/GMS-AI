@@ -1,8 +1,8 @@
 /**
- * opencode installs its plugin package (@opencode-ai/plugin and ~60 MB of dependencies) from npm into every config
+ * The Agent AI engine installs its plugin package (@opencode-ai/plugin and ~60 MB of dependencies) from npm into every config
  * folder it reads, and the first step of a task waits for that: about three minutes per task, since each task has a
- * fresh folder. Instead one install per opencode version is kept in the system's temp folder, and each task's config
- * folder links to it: opencode finds the package there and skips the install.
+ * fresh folder. Instead one install per Agent AI engine version is kept in the system's temp folder, and each task's config
+ * folder links to it: the Agent AI engine finds the package there and skips the install.
  *
  * The shared install is made once, in the background, by the first task that finds none (that task still installs for
  * itself, as before). It is read-only for tasks: a complete install is never installed over.
@@ -15,11 +15,11 @@ import { dirname, join } from "node:path";
 
 const MARK = join("node_modules", ".package-lock.json");
 
-/** What opencode writes in a config folder's package.json (the plugin at opencode's own version). */
+/** What the Agent AI engine writes in a config folder's package.json (the plugin at the Agent AI engine's own version). */
 export const depsManifest = (version: string) => `${JSON.stringify({ dependencies: { "@opencode-ai/plugin": version } }, null, 2)}\n`;
 
-/** Where the shared install for this opencode version lives. */
-export const sharedDepsDir = (version: string, root = tmpdir()) => join(root, "aatmiq-opencode", `deps-${version.replace(/[^\w.-]/g, "_")}`);
+/** Where the shared install for this Agent AI engine version lives. */
+export const sharedDepsDir = (version: string, root = tmpdir()) => join(root, "aatmiq-agent-engine", `deps-${version.replace(/[^\w.-]/g, "_")}`);
 
 /** Whether a folder holds a finished install. */
 export const depsReady = (dir: string) => existsSync(join(dir, MARK)) && existsSync(join(dir, "package.json"));
@@ -73,9 +73,9 @@ export function buildSharedDeps(version: string, root = tmpdir()): Promise<void>
 }
 
 /**
- * Give a task's opencode config folder the shared install: its package.json and lock file, and node_modules linked
+ * Give a task's Agent AI engine config folder the shared install: its package.json and lock file, and node_modules linked
  * (a junction on Windows, which needs no admin rights). Returns false when there is none yet; then the build starts in
- * the background and opencode installs for this task itself.
+ * the background and the Agent AI engine installs for this task itself.
  */
 export async function linkSharedDeps(configDir: string, version: string, root = tmpdir()): Promise<boolean> {
   const dir = sharedDepsDir(version, root);

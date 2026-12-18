@@ -12,7 +12,7 @@ limits the rights each component's own license gives you.
 
 | Part | Full texts |
 |---|---|
-| The API image (`aatmiq-api`) | `/app/THIRD_PARTY_NOTICES.txt` (the API's npm packages); `/opt/dsh/THIRD_PARTY_NOTICES.txt` (the Work AI agent runtime); `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` (Aatmiq Code); `/usr/share/doc/*/copyright` (Debian packages); each Python package's `*.dist-info` |
+| The API image (`aatmiq-api`) | `/app/THIRD_PARTY_NOTICES.txt` (the API's npm packages); `/opt/work-engine/THIRD_PARTY_NOTICES.txt` (the Work AI agent runtime); `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` (Aatmiq Code); `/usr/share/doc/*/copyright` (Debian packages); each Python package's `*.dist-info` |
 | The web image (`aatmiq-web`) | `/app/apps/web/public/third-party-notices.txt`, also served by every installation at `https://<your Aatmiq>/third-party-notices.txt` |
 | The desktop app | `LICENSE.electron.txt` and `LICENSES.chromium.html` next to the app (Electron and Chromium) |
 | Every release and the offline bundle | this folder (`legal/`), including [third-party/npm-packages.md](third-party/npm-packages.md), the list of every npm package with its version and license |

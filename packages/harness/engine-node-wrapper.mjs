@@ -1,14 +1,14 @@
 /**
- * Node.js wrapper for the DSH CLI binary.
+ * Node.js wrapper for the Work AI engine CLI binary.
  *
- * The DSH bin.js uses `if (import.meta.main) await runCli();` which is a Bun-specific
+ * The Work AI engine bin.js uses `if (import.meta.main) await runCli();` which is a Bun-specific
  * idiom. Under Node.js, `import.meta.main` is undefined (falsy), so runCli() never
  * executes and the process exits 0 immediately.
  *
  * This wrapper imports the bin as a module (bypassing the import.meta.main guard) and
  * calls runCli() explicitly, making it work under Node.js.
  *
- * Usage: set AATMIQ_DSH_CLI=<absolute-path-to-this-file> in .env
+ * Usage: set AATMIQ_WORK_ENGINE_CLI=<absolute-path-to-this-file> in .env
  */
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -16,11 +16,11 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Resolve the DSH package from this file's location (harness package)
+// Resolve the Work AI engine package from this file's location (harness package)
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Walk up to find node_modules with @deepseek-ai/dsh
-function findDshBin() {
+function findEngineBin() {
   const require = createRequire(import.meta.url);
   try {
     const pkgPath = require.resolve("@deepseek-ai/dsh/package.json");
@@ -33,8 +33,8 @@ function findDshBin() {
   }
 }
 
-const binPath = findDshBin();
-// Run as the DSH CLI itself: Aatmiq's plugin finds DSH's own packages (its tools, and with them the browser)
+const binPath = findEngineBin();
+// Run as the Work AI engine CLI itself: Aatmiq's plugin finds the Work AI engine's own packages (its tools, and with them the browser)
 // next to process.argv[1], and from this wrapper's folder pnpm doesn't let them be found.
 process.argv[1] = binPath;
 const { runCli } = await import(pathToFileURL(binPath).href);

@@ -64,7 +64,7 @@ your files, researches on the web, fills in a form, organizes data, writes and r
    stops and asks. **Approve** or **Reject**; it's also in the bell and on the Work AI home page.
 4. Answer it to continue ("now add a summary table"), or **Stop** it.
 
-**Super AI** and **Agent AI** are the same kind of task on other engines (Claude Code, and opencode, which is fast and light); use them to compare answers with Work AI.
+**Super AI** and **Agent AI** are the same kind of task on other engines (Claude Code, and the Agent AI engine, which is fast and light); use them to compare answers with Work AI.
 
 **Working in a folder.** If your admin allowed folders, the task box has **Work in a folder** (type the path or press
 **Browse**): the task works directly in that folder, with no copy. When it stops, the Files panel lists what it changed and

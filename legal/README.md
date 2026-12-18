@@ -85,7 +85,7 @@ pnpm), and:
   checking what it asks of us; a package that needs more than a notice goes in `REVIEWED` and in
   THIRD-PARTY.md;
 - writes the full license texts into each image while it's built: `/app/THIRD_PARTY_NOTICES.txt`,
-  `/opt/dsh/THIRD_PARTY_NOTICES.txt` and `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` in the API
+  `/opt/work-engine/THIRD_PARTY_NOTICES.txt` and `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` in the API
   image, and `/third-party-notices.txt` on every installation's website (the web image).
 
 The release workflow copies this folder into each release's deploy folder, and `deploy/offline.sh`

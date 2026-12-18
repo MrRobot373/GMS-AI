@@ -2,7 +2,7 @@
  * Work AI runner: runs each task's agent runtime, records its timeline and fans events out to
  * whoever is watching. See docs/06-work-ai.md.
  *
- *  - One runtime (DeepSeek Harness process) per active task, in the task's own folder.
+ *  - One runtime (the Work AI engine process) per active task, in the task's own folder.
  *  - Each person can run a few tasks at once (Admin → Work AI); the rest wait in a queue.
  *  - A finished task keeps its runtime warm for follow-ups, then stops after `idleMinutes`.
  *  - At most `maxRunning` tasks work at once across the organization (each person at most
@@ -35,7 +35,7 @@ import {
   type DB,
   type WorkVerification,
 } from "@aatmiq/db";
-import { SUPER_AI_MIN_WINDOW, containerLauncher, createClaudeEngine, createComputerEngine, createDshEngine, createOpencodeEngine, egressToken, removeStaleContainers, type Confine, type ConnectorSpec, type HarnessEngine, type HarnessEvent, type TaskRuntime } from "@aatmiq/harness";
+import { SUPER_AI_MIN_WINDOW, containerLauncher, createClaudeEngine, createComputerEngine, createWorkEngine, createAgentEngine, egressToken, removeStaleContainers, type Confine, type ConnectorSpec, type HarnessEngine, type HarnessEvent, type TaskRuntime } from "@aatmiq/harness";
 import { DEFAULT_WORK_SETTINGS, estimateTokens, isOrgAdmin, PRODUCT_NAME, type WorkSettingsValue } from "@aatmiq/shared";
 import { librarySkills, shipsFile, type LibraryCategory } from "@aatmiq/skills";
 import { getGemSettings, workWebSearchDeps } from "./gem";
@@ -655,7 +655,7 @@ export class WorkRunner {
   private engine: HarnessEngine;
   /** The Claude Code engine of Super AI (docs/20-super-ai.md), made when the first such task starts. */
   private claudeEngine: HarnessEngine | null = null;
-  private opencodeEngine: HarnessEngine | null = null;
+  private agentEngine: HarnessEngine | null = null;
   private cleanupTimer: NodeJS.Timeout | null = null;
   private computerEngine: HarnessEngine | null = null;
   /** Container mode: Work AI tasks run here (Aatmiq Code's agent stays in the person's IDE workspace). */
@@ -664,13 +664,13 @@ export class WorkRunner {
 
   constructor(
     private ctx: AppContext,
-    private opts: { controlUrl: () => string; engine?: HarnessEngine; claudeEngine?: HarnessEngine; opencodeEngine?: HarnessEngine; computerEngine?: HarnessEngine; log?: (msg: string, err?: unknown) => void },
+    private opts: { controlUrl: () => string; engine?: HarnessEngine; claudeEngine?: HarnessEngine; agentEngine?: HarnessEngine; computerEngine?: HarnessEngine; log?: (msg: string, err?: unknown) => void },
   ) {
-    this.engine = opts.engine ?? createDshEngine();
+    this.engine = opts.engine ?? createWorkEngine();
     const c = ctx.cfg.workContainer;
     if (ctx.cfg.workIsolation === "container" && c && !opts.engine) {
       const apiHost = new URL(ctx.cfg.workControlUrl ?? "http://aatmiq-api:4000").hostname;
-      this.containerEngine = createDshEngine({
+      this.containerEngine = createWorkEngine({
         launcher: containerLauncher({
           docker: c.docker,
           image: c.image,
@@ -705,7 +705,7 @@ export class WorkRunner {
 
   /**
    * Create the task folder. When isolated, it belongs to the task's user with 0700, so a task can't
-   * read anyone else's. The work root is 0755: DSH syncs every parent folder of its home when it
+   * read anyone else's. The work root is 0755: the Work AI engine syncs every parent folder of its home when it
    * stores an image (read_image), which needs read access; listing it shows only task IDs.
    */
   async prepareFolder(taskId: string, uid: number) {
@@ -1007,7 +1007,7 @@ export class WorkRunner {
         const busy = await folderBusy(db, ok.path, taskId);
         if (busy) throw new Error(busyMessage(busy));
         // A container sees only its own folder: a folder on this machine isn't there.
-        if (this.containerEngine && task.engine === "dsh" && !task.parentId) throw new Error("Working in a folder isn't available while tasks run in containers (WORK_ISOLATION=container). Use a private copy, or another isolation mode.");
+        if (this.containerEngine && task.engine === "work" && !task.parentId) throw new Error("Working in a folder isn't available while tasks run in containers (WORK_ISOLATION=container). Use a private copy, or another isolation mode.");
         external = ok.path;
         // Keep the folder's state before the task changes anything, so its changes can be listed and undone.
         if (!task.workSnapshot) {
@@ -1059,8 +1059,8 @@ export class WorkRunner {
       // Container mode: Work AI tasks get their own container; the container is their sandbox.
       const superAi = task.engine === "claude" && !code && !task.parentId;
       if (superAi && this.containerEngine) throw new Error("Super AI doesn't run in container mode yet.");
-      // Agent AI (opencode) is plain too: its own prompts and tools, none of Work AI's checklist or reviewer.
-      const agentAi = task.engine === "opencode" && !code && !task.parentId;
+      // Agent AI is plain too: its own prompts and tools, none of Work AI's checklist or reviewer.
+      const agentAi = task.engine === "agent" && !code && !task.parentId;
       const computerAi = task.engine === "computer" && !code && !task.parentId;
       if (computerAi && this.containerEngine) throw new Error("Computer AI can't run in container mode.");
       if (computerAi && !m.vision) throw new Error(`Computer AI needs a model that can see images, and ${m.displayName} can't. Pick a vision model (Admin → Models marks them).`);
@@ -1076,7 +1076,7 @@ export class WorkRunner {
       const engine = superAi
         ? (this.claudeEngine ??= this.opts.claudeEngine ?? createClaudeEngine())
         : agentAi
-          ? (this.opencodeEngine ??= this.opts.opencodeEngine ?? createOpencodeEngine())
+          ? (this.agentEngine ??= this.opts.agentEngine ?? createAgentEngine())
           : computerAi
             ? (this.computerEngine ??= this.opts.computerEngine ?? createComputerEngine())
           : inContainer
@@ -1147,7 +1147,7 @@ export class WorkRunner {
    * request that asks for something to be built (Work AI tasks only; a reviewer's task has none).
    */
   private async acceptanceFor(l: Live, task: typeof workTask.$inferSelect, section: "work" | "code", request: string): Promise<Acceptance | null> {
-    if (!l.workdir || section === "code" || task.parentId || task.engine !== "dsh") return null;
+    if (!l.workdir || section === "code" || task.parentId || task.engine !== "work") return null;
     const have = await loadAcceptance(l.workdir);
     if (have) return have;
     // Only a task's first message gets a checklist; a later "continue" on an old task doesn't.

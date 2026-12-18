@@ -35,7 +35,7 @@ reportlab, pypdf and lxml; the Docker image installs them.
 
 - `packages/skills/library/<name>/SKILL.md` (+ `scripts/`), loaded by `@aatmiq/skills`.
 - When a task starts, Work AI copies the enabled skills into the task's runtime folder next to the
-  organization's and the person's own skills; DSH's skill loader lists them and gives the agent a
+  organization's and the person's own skills; the Work AI engine's skill loader lists them and gives the agent a
   `skill` tool that returns the instructions plus the skill's folder path.
 - `packages/skills/src/library.test.ts` checks every skill: name and folder match, the description
   starts with "Use when/for" and fits in 160 characters, a "Done when" section exists, every

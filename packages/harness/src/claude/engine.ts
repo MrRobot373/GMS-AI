@@ -1,6 +1,6 @@
 /**
  * The Claude Code engine (Super AI, docs/20-super-ai.md): Anthropic's Agent SDK, which runs the
- * Claude Code agent loop as a subprocess, behind the same HarnessEngine contract as DSH.
+ * Claude Code agent loop as a subprocess, behind the same HarnessEngine contract as the Work AI engine.
  *
  * Plain on purpose: Claude Code's own system prompt, its own tools (shell, read, write, edit,
  * search, todos, subagents), its own context condensing, the skill library, and Aatmiq's private web
@@ -17,14 +17,14 @@ import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { chown, mkdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import { checkPlace, classifyRisk } from "../../dsh-plugin/policy.mjs";
-import { formatPage } from "../../dsh-plugin/web.mjs";
-import { networkEnv, prependPath, windowsPathExtras } from "../dsh/engine";
-import { connectedApps } from "../dsh/patch";
+import { checkPlace, classifyRisk } from "../../work-plugin/policy.mjs";
+import { formatPage } from "../../work-plugin/web.mjs";
+import { networkEnv, prependPath, windowsPathExtras } from "../work-engine/engine";
+import { connectedApps } from "../work-engine/patch";
 import { workRules } from "../rules";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
 import { mapMessage, newState, toolName, type SdkMessage } from "./map";
-import { runDshTool, workAiTools, zodShape } from "./tools";
+import { runPluginTool, workAiTools, zodShape } from "./tools";
 
 /** The slice of the Agent SDK this file uses (it is loaded when a task starts, not when the server does). */
 export interface ClaudeSdk {
@@ -315,7 +315,7 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
       const policy = { approvals: spec.approvals, askForNetwork: spec.askForNetwork, connectors: spec.connectors.map((c) => ({ name: c.name, approveTools: c.approveTools })) };
 
       // Aatmiq's own tools, in-process: private web search and page reading, and Work AI's browser, documents and
-      // calculators (the same definitions as Work AI's, dsh-plugin/).
+      // calculators (the same definitions as Work AI's, work-plugin/).
       const { z } = requireHarness("zod") as { z: typeof import("zod").z };
       const text = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], ...(isError ? { isError: true } : {}) });
       const tools: unknown[] = [];
@@ -343,7 +343,7 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
 
       const call = (path: string, init: RequestInit = {}) => api(path, init, init.signal ?? undefined);
       for (const t of workAiTools(spec, call))
-        tools.push(sdk.tool(t.name, t.description, zodShape(z, t.parameters), (a, extra) => runDshTool(t, a as Record<string, unknown>, extra?.signal)));
+        tools.push(sdk.tool(t.name, t.description, zodShape(z, t.parameters), (a, extra) => runPluginTool(t, a as Record<string, unknown>, extra?.signal)));
 
       /** Ask a person in Aatmiq and wait for the decision (a refusal, an expiry or a failure all mean no). */
       const ask = async (call: { name: string; args?: Record<string, unknown> }, reason: string, signal: AbortSignal): Promise<"yes" | "no" | "unavailable"> => {

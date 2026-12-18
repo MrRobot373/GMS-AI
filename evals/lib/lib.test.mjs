@@ -37,15 +37,15 @@ test("a run that died of an outage is an error; one that failed on its own work 
 
 test("errors and skips stay out of the pass rate", () => {
   const rows = [
-    { taskId: "t", engine: "dsh", status: "graded", passed: true, reward: { a: 1, b: 1 } },
-    { taskId: "t", engine: "dsh", status: "graded", passed: false, reward: { a: 1, b: 0 } },
-    { taskId: "t", engine: "dsh", status: "error", reward: {} },
-    { taskId: "u", engine: "dsh", status: "skipped", reward: {} },
+    { taskId: "t", engine: "work", status: "graded", passed: true, reward: { a: 1, b: 1 } },
+    { taskId: "t", engine: "work", status: "graded", passed: false, reward: { a: 1, b: 0 } },
+    { taskId: "t", engine: "work", status: "error", reward: {} },
+    { taskId: "u", engine: "work", status: "skipped", reward: {} },
   ];
   const [t, u] = summarize(rows);
   assert.deepEqual([t.graded, t.passed, t.errors, t.criteria], [2, 1, 1, { a: 1, b: 0.5 }]);
   assert.deepEqual([u.graded, u.skipped], [0, 1]);
-  const md = report(rows, { tasks: [{ id: "t" }, { id: "u" }], engines: ["dsh"] });
+  const md = report(rows, { tasks: [{ id: "t" }, { id: "u" }], engines: ["work"] });
   assert.match(md, /\| t \| PART 1\/2 \(b\) \+1 err \|/);
   assert.match(md, /\| u \| skipped \|/);
   assert.match(md, /50% \(1\/2, 1 errors left out\)/);

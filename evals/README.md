@@ -15,7 +15,7 @@ pnpm eval:selftest        # and: pnpm eval:test
 # A real run
 export AATMIQ_EMAIL=you@example.com AATMIQ_PASSWORD='…'          # never saved or printed
 node scripts/eval-run.mjs --engine both --model main --judge-model main --attempts 3
-node scripts/eval-run.mjs --task office,folder-page-works --engine dsh      # ids, categories or tags
+node scripts/eval-run.mjs --task office,folder-page-works --engine work      # ids, categories or tags
 ```
 
 Output goes to `eval-out/<time>/`: `summary.md` (a table), `results.json`, and for each attempt its `events.json`,

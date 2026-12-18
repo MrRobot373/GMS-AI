@@ -29,8 +29,8 @@ export interface ChecklistItem {
 
 export interface WorkTaskSummary {
   id: string;
-  /** Work AI's engine ("dsh") or Super AI's Claude Code ("claude"). */
-  engine?: "dsh" | "claude" | "opencode" | "computer";
+  /** Work AI's engine ("work") or Super AI's Claude Code ("claude"). */
+  engine?: "work" | "claude" | "agent" | "computer";
   title: string;
   status: TaskStatus;
   result: string | null;
@@ -100,7 +100,7 @@ export interface WorkInfo {
   maxConcurrentPerUser: number;
   /** Super AI (the Claude Code engine) is turned on and installed. */
   superAi?: boolean;
-  /** Agent AI (the opencode engine) is on and installed. */
+  /** Agent AI is on and installed. */
   agentAi?: boolean;
   /** Computer AI is on, this machine can be controlled, and the person is an admin. */
   computerAi?: boolean;
@@ -151,10 +151,10 @@ export const COMPUTER_AI_HIDDEN = true;
 
 export const ACTIVE: TaskStatus[] =["queued", "running", "needs_approval"];
 
-export function useWorkTasks(workspaceId: string, engine: "dsh" | "claude" | "opencode" | "computer" = "dsh") {
+export function useWorkTasks(workspaceId: string, engine: "work" | "claude" | "agent" | "computer" = "work") {
   return useQuery({
     queryKey: ["work-tasks", workspaceId, engine],
-    queryFn: () => get<WorkTaskSummary[]>(`/api/work/tasks?workspaceId=${workspaceId}${engine !== "dsh" ? `&engine=${engine}` : ""}`),
+    queryFn: () => get<WorkTaskSummary[]>(`/api/work/tasks?workspaceId=${workspaceId}${engine !== "work" ? `&engine=${engine}` : ""}`),
     enabled: !!workspaceId,
     // Keep statuses fresh while something is running.
     refetchInterval: (q) => (q.state.data?.some((t) => ACTIVE.includes(t.status)) ? 4000 : false),

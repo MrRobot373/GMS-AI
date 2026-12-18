@@ -1,5 +1,5 @@
 /**
- * Files shipped with this package (the DSH plugin, the DSH CLI). Resolved through the package
+ * Files shipped with this package (the Work AI engine plugin, the Work AI engine CLI). Resolved through the package
  * itself so it works from source, from tests, and when the API is bundled into one file.
  */
 import { createRequire } from "node:module";

@@ -108,7 +108,7 @@ describe("Claude Code settings from the server's environment", () => {
 describe("Work AI's tools for Super AI", () => {
   it("turns the browser, documents and calculator tools into SDK tools with the same names, arguments and text", async () => {
     const { z } = await import("zod");
-    const { workAiTools, zodShape, runDshTool } = await import("./claude/tools");
+    const { workAiTools, zodShape, runPluginTool } = await import("./claude/tools");
     const calls: { path: string; body: unknown }[] = [];
     const call = async (path: string, init: RequestInit = {}) => {
       calls.push({ path, body: JSON.parse(String(init.body ?? "{}")) });
@@ -126,10 +126,10 @@ describe("Work AI's tools for Super AI", () => {
     const shape = z.object(zodShape(z, tools.find((t) => t.name === "browser_upload")!.parameters) as never);
     expect(shape.safeParse({ element: 7, files: ["scratch/a.csv"] }).success).toBe(true);
     expect(shape.safeParse({ files: ["a"] }).success).toBe(false);
-    const open = await runDshTool(tools.find((t) => t.name === "browser_open")!, { url: "a/index.html" });
+    const open = await runPluginTool(tools.find((t) => t.name === "browser_open")!, { url: "a/index.html" });
     expect(calls[0]).toEqual({ path: "/browser", body: { action: "open", url: "a/index.html" } });
     expect(open.content[0]!.text).toContain("Warnings (this page would fail when opened straight from the folder):");
-    const refused = await runDshTool(tools.find((t) => t.name === "calculators_run")!, { calculator_id: "ohms-law", inputs_json: "{}" });
+    const refused = await runPluginTool(tools.find((t) => t.name === "calculators_run")!, { calculator_id: "ohms-law", inputs_json: "{}" });
     expect(refused).toMatchObject({ isError: true, content: [{ text: "The calculator refused: R must be positive" }] });
   });
 

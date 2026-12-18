@@ -9,6 +9,12 @@ without one.
 
 ## Unreleased
 
+- **Neutral engine names in the code.** Work AI's engine is `work` and Agent AI's is `agent` everywhere: the tasks' saved
+  engine (migration 0044 converts existing tasks), the API's `engine` values, folders (`packages/harness/src/work-engine`,
+  `src/agent-engine`, `work-plugin`, `agent-plugin`, `deploy/work-engine`) and the settings. **Updating:** run the
+  migration; rename the engine path setting to `AATMIQ_WORK_ENGINE_CLI` and the Agent AI program setting to
+  `AATMIQ_AGENT_ENGINE_BIN` in your `.env`, and point a Windows setup's path at `packages/harness/engine-node-wrapper.mjs`;
+  scripts that pass `--engine` use `work` or `agent`. The third-party notices are unchanged.
 - **Computer AI removed for now.** No sidebar entry, page or admin switch, and no new Computer AI tasks; old tasks
   still open. Its code stays, behind `COMPUTER_AI_HIDDEN` / `COMPUTER_AI_OFFERED`.
 - **Storage limits.** Each person has 2 GB and each project 5 GB by default, with an optional organization total;
@@ -53,14 +59,14 @@ without one.
   its options: pick one (or several, when it allows), or write your own answer, and the agent goes on with it. "Let the
   agent decide" has it choose and say what it chose. Before, the question was dismissed out of sight and the task ended
   "Done" with no answer. It's also told Aatmiq's tools by the names it sees (`aatmiq_web_search`): told `web_search`,
-  the model server failed. And opencode's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored),
+  the model server failed. And the Agent AI engine's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored),
   is now refused.
 - **Super AI uses Git Bash on Windows** where Git is installed: in Windows PowerShell 5.1 working commands came back as
   "Exit code 1" with no output, and it retried them for half an hour.
 - **A file you attach isn't one to make.** "Summarize the attached sales.xlsx" with nothing attached: Work AI said so,
   then its completion check sent it off to build `sales.xlsx`. Files the request gives are no longer counted as results.
 - **Skill scripts print UTF-8**, so a Windows console no longer crashes them on `■` or Hindi text.
-- **Work AI had no browser on Windows dev setups** started through `dsh-node-wrapper.mjs`: fixed.
+- **Work AI had no browser on Windows dev setups** started through `engine-node-wrapper.mjs`: fixed.
 
 - **Access taken away closes the chat, even your own.** Someone removed from a project kept reading and writing their
   chats in it (with the project's material), and someone removed from a workspace kept opening their chats there. A
@@ -177,7 +183,7 @@ without one.
 
 - **Work AI on Windows, the real cause:** the agent runtime starts its programs only when `import.meta.main` is true, and
   Node before 22.18 doesn't have it. On Node 22.14 its command runner exited at once with code 0, so every command failed;
-  its CLI needed a wrapper (`AATMIQ_DSH_CLI`) for the same reason. Both are patched (`patches/`) to work on any Node 22,
+  its CLI needed a wrapper (`AATMIQ_WORK_ENGINE_CLI`) for the same reason. Both are patched (`patches/`) to work on any Node 22,
   so the Windows Job runner is the default again (`AATMIQ_WINDOWS_JOB=off` for the plain runner). Run `pnpm install`.
 - **Computer AI on Windows:** Windows Defender blocked the screenshot script as malicious ("Couldn't reach the screen").
   The screen, mouse and keyboard now go through a small helper compiled once with Windows' own C# compiler; typing sends
@@ -227,7 +233,7 @@ without one.
   top-left corner stops it. Positions on a 0-1000 scale by default (`AATMIQ_COMPUTER_COORDS=pixels` for Qwen2.5-VL).
 - The model gateway counts an image as about 1,500 tokens, not the length of its base64 text.
 
-- **Agent AI: a third engine for tasks, on opencode** (MIT, docs/22-agent-ai.md). Its own page under Super AI, with the
+- **Agent AI: a third engine for tasks, on the Agent AI engine** (MIT, docs/22-agent-ai.md). Its own page under Super AI, with the
   same models, quotas, approvals, tools (web search and reading, browser, documents, calculators, recall), connectors,
   skills and folders as the other two. Fast and light; like Super AI, its tasks have no checklist or reviewer. On by
   default when installed (Admin → Work AI); the Docker image includes it unless built with `AGENT_AI=false`.
@@ -438,7 +444,7 @@ without one.
   every click.
 - **Work AI manages its context window** ([docs/06-work-ai.md](docs/06-work-ai.md#how-it-works)).
   Big jobs on small windows (a 32K model) no longer fill up and stop: older steps are condensed
-  into a summary before the window fills (DSH's stock settings never did that below 64K), the
+  into a summary before the window fills (the Work AI engine's stock settings never did that below 64K), the
   reply limit is a share of the window, and the model gateway turns a prompt that wouldn't fit into
   an overflow the runtime recovers from instead of letting the server cut it silently. Long
   requests are saved in the task folder and read from there. The agent is told how to build within

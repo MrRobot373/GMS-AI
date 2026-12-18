@@ -82,7 +82,7 @@ and a visibility: `private`, `team`, `restricted` (ACL by user, role or agent) o
 reach Wiki and CodeGraph as tools (`/v3/tools/list`, `/v3/tools/call`) instead of having
 everything pasted in. It reports a PersonaMem benchmark rising from 48 % to 76 %.
 
-It supports DeepSeek Harness (dsh), which is the runtime behind GEM AI's Work AI and Code, plus
+It supports the Work AI engine, which is the runtime behind GEM AI's Work AI and Code, plus
 Claude Code, Codex and others. Storage is SQLite by default (MongoDB experimental). It needs an
 LLM for extraction and Wiki building (`MEMORY_LLM_BASE_URL`, OpenAI or Anthropic protocol), so it
 could use the same Ollama Cloud or local models GEM AI uses.
@@ -119,7 +119,7 @@ visibility) and the Wiki/CodeGraph approach, and build them inside GEM AI on Pos
 | For | Against |
 |---|---|
 | Ready memory extraction, layers, skills, Wiki and CodeGraph | A second system with its own users, teams and permissions to keep in step with GEM AI |
-| Supports DeepSeek Harness (Work AI, Code) | A second copy of organization data outside GEM AI's database, backups and personal data export/delete |
+| Supports the Work AI engine (Work AI, Code) | A second copy of organization data outside GEM AI's database, backups and personal data export/delete |
 | MIT licence | Fast-moving (2.0.0, adapter protocol changed in Sept 2026); docs partly Chinese; MongoDB experimental; CodeGraph for private repos still in progress |
 | Proven benchmark gain | Default storage SQLite, single instance; scale and HA for 10k+ pages not shown |
 | Visibility model close to what we need | Its Proxy approach doesn't fit a multi-user server |

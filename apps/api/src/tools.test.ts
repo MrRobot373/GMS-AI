@@ -1,7 +1,7 @@
 /**
  * Every tool the Work AI agent has, alone and in the chains people use: files, shell, plan, web
  * search, web pages, the browser, the organization's documents, skills and connected apps. A real
- * DeepSeek Harness runtime runs each task; a scripted model plays the agent, one step per model
+ * The Work AI engine runtime runs each task; a scripted model plays the agent, one step per model
  * call, against the test database (TEST_DATABASE_URL). The browser steps need Chromium.
  *
  * A prompt `steps: [["tool", {args}], …]` makes the model call each tool in turn and then answer

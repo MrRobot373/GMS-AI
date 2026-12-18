@@ -1,12 +1,12 @@
 /**
- * Agent AI: the opencode engine (https://github.com/anomalyco/opencode, MIT). One `opencode serve --pure` per task,
+ * Agent AI's engine (MIT; see legal/THIRD-PARTY.md). One `serve --pure` process of it per task,
  * driven over its HTTP API: a session, prompts, and its event stream.
  *
  * Like Super AI, it brings its own prompts and tools (bash, read, write, edit, grep…), and Aatmiq adds the rest:
  * - the model is the task's, through Aatmiq's gateway (the same endpoint Work AI uses), so admins' models, context
  *   sizes, quotas and usage apply;
- * - Aatmiq's tools (web search and reading, browser, documents, calculators, recall) come from opencode/mcp.mjs, and
- *   the task's connectors are opencode's own remote MCP servers;
+ * - Aatmiq's tools (web search and reading, browser, documents, calculators, recall) come from agent-plugin/mcp.mjs, and
+ *   the task's connectors are the Agent AI engine's own remote MCP servers;
  * - every action asks first, and Work AI's approval rules decide: safe ones are answered at once, risky ones go to
  *   the person, as in the other engines;
  * - `--pure` (no plugins from npm), no update checks and no sharing: nothing leaves for the internet on its own.
@@ -24,11 +24,11 @@ import { harnessFile, resolveFromHarness } from "../files";
 import { checkPlace, classifyRisk, withoutOwnDeletes } from "../policy";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
 import { linkSharedDeps } from "./deps";
-import { mapOpencodeEvent, newOpencodeState, NO_ANSWER, permissionCall, questionsOf, type OpencodeEvent } from "./map";
+import { mapAgentEvent, newAgentState, NO_ANSWER, permissionCall, questionsOf, type AgentEngineEvent } from "./map";
 
-/** The opencode program: AATMIQ_OPENCODE_BIN, else this platform's build from the opencode-ai package. */
-export function opencodeBin(): string | null {
-  if (process.env.AATMIQ_OPENCODE_BIN) return existsSync(process.env.AATMIQ_OPENCODE_BIN) ? process.env.AATMIQ_OPENCODE_BIN : null;
+/** The Agent AI engine program: AATMIQ_AGENT_ENGINE_BIN, else this platform's build from the opencode-ai package. */
+export function agentEngineBin(): string | null {
+  if (process.env.AATMIQ_AGENT_ENGINE_BIN) return existsSync(process.env.AATMIQ_AGENT_ENGINE_BIN) ? process.env.AATMIQ_AGENT_ENGINE_BIN : null;
   const exe = process.platform === "win32" ? "opencode.exe" : "opencode";
   const os = process.platform === "win32" ? "windows" : process.platform;
   try {
@@ -49,7 +49,7 @@ export function opencodeBin(): string | null {
 
 /**
  * A folder with ripgrep, to put first on the agent's PATH; null when `rg` is already on PATH or none is installed.
- * Without one opencode downloads its own from GitHub into the task's fresh data folder, every task, and its first
+ * Without one, the Agent AI engine downloads its own from GitHub into the task's fresh data folder, every task, and its first
  * step waits for that: minutes, and on a server without internet until the download gives up.
  */
 export async function ripgrepDir(path = process.env.PATH ?? ""): Promise<string | null> {
@@ -63,8 +63,8 @@ export async function ripgrepDir(path = process.env.PATH ?? ""): Promise<string 
   }
 }
 
-/** The installed opencode's version (its plugin package is installed at the same version). */
-export function opencodeVersion(): string | null {
+/** The installed Agent AI engine's version (its plugin package is installed at the same version). */
+export function agentEngineVersion(): string | null {
   try {
     return (createRequire(import.meta.url)(resolveFromHarness("opencode-ai/package.json")) as { version?: string }).version ?? null;
   } catch {
@@ -72,14 +72,14 @@ export function opencodeVersion(): string | null {
   }
 }
 
-export const opencodeAvailable = async (): Promise<boolean> => opencodeBin() !== null;
+export const agentEngineAvailable = async (): Promise<boolean> => agentEngineBin() !== null;
 
 const PROVIDER = "aatmiq";
 const MODEL = "main";
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.floor(n)));
 
-/** opencode's configuration for this task. */
-export function opencodeConfig(spec: TaskSpec, mcpEnv: Record<string, string>): Record<string, unknown> {
+/** The Agent AI engine's configuration for this task. */
+export function agentEngineConfig(spec: TaskSpec, mcpEnv: Record<string, string>): Record<string, unknown> {
   const window = Math.max(spec.model.contextWindow || 32_768, 8192);
   return {
     $schema: "https://opencode.ai/config.json",
@@ -87,7 +87,7 @@ export function opencodeConfig(spec: TaskSpec, mcpEnv: Record<string, string>): 
     share: "disabled",
     lsp: false,
     formatter: false,
-    // No git snapshots around each step (they are for opencode's own undo, which Aatmiq doesn't use): inside a git
+    // No git snapshots around each step (they are for the Agent AI engine's own undo, which Aatmiq doesn't use): inside a git
     // repository they cover the whole repository, and a step waited minutes for them.
     snapshot: false,
     provider: {
@@ -114,7 +114,7 @@ export function opencodeConfig(spec: TaskSpec, mcpEnv: Record<string, string>): 
     permission: { "*": "ask", webfetch: "deny", websearch: "deny", codesearch: "deny", question: "allow" },
     tools: { webfetch: false, websearch: false, codesearch: false },
     mcp: {
-      aatmiq: { type: "local", command: [process.execPath, harnessFile("opencode/mcp.mjs")], environment: mcpEnv, enabled: true, timeout: 120_000 },
+      aatmiq: { type: "local", command: [process.execPath, harnessFile("agent-plugin/mcp.mjs")], environment: mcpEnv, enabled: true, timeout: 120_000 },
       ...Object.fromEntries(spec.connectors.map((c) => [c.name, { type: "remote", url: c.url, enabled: true, oauth: false, ...(c.headers && Object.keys(c.headers).length ? { headers: c.headers } : {}) }])),
     },
   };
@@ -125,35 +125,35 @@ function cacheDir(spec: TaskSpec) {
   return join(tmpdir(), `aatmiq-task-${basename(dirname(spec.homeDir))}`);
 }
 
-/** Aatmiq's tool names as opencode lists them (aatmiq_web_search), in text written for the other engines. */
-export const opencodeNames = (text: string): string =>
+/** Aatmiq's tool names as the Agent AI engine lists them (aatmiq_web_search), in text written for the other engines. */
+export const agentToolNames = (text: string): string =>
   text.replace(/(?<![\w-])(web_search|web_fetch|browser_[a-z_]+|documents_[a-z_]+|calculators_[a-z_]+|task_recall)\b/g, "aatmiq_$1");
 
 const call_args = (a: Record<string, unknown> | undefined) => (a && typeof a === "object" ? a : undefined);
 
-export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine {
+export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
   return {
-    id: "opencode",
+    id: "agent",
     async start(spec, onEvent) {
       const started = Date.now();
-      const bin = opts.bin ?? opencodeBin();
+      const bin = opts.bin ?? agentEngineBin();
       if (!bin) throw new Error("Agent AI isn't installed on this server.");
       await mkdir(spec.workdir, { recursive: true });
-      const home = join(spec.homeDir, "opencode");
+      const home = join(spec.homeDir, "agent");
       const dirs = { config: join(home, "config"), data: join(home, "data"), cache: join(home, "cache"), state: join(home, "state") };
       for (const d of Object.values(dirs)) await mkdir(d, { recursive: true });
-      // The skill library, where opencode looks for skills.
+      // The skill library, where the Agent AI engine looks for skills.
       const skills = join(dirs.config, "opencode", "skills");
       await mkdir(dirname(skills), { recursive: true });
       await rm(skills, { recursive: true, force: true });
       if (spec.skillsDir) await symlink(spec.skillsDir, skills, process.platform === "win32" ? "junction" : "dir").catch(() => undefined); // a junction needs no admin rights on Windows
       // Its plugin package, from the shared install (see ./deps): otherwise the first step waits minutes for npm.
-      const version = opencodeVersion();
+      const version = agentEngineVersion();
       if (version) await linkSharedDeps(dirname(skills), version);
       const tools = [spec.webSearch && "web", spec.browser && "browser", spec.calculators && "calculators", !spec.review && "documents"].filter(Boolean).join(",");
       const mcpEnv = { AATMIQ_CONTROL_URL: spec.controlUrl, AATMIQ_TOKEN: spec.token, AATMIQ_TOOLS: tools };
       const configPath = join(home, "opencode.json");
-      await writeFile(configPath, `${JSON.stringify(opencodeConfig(spec, mcpEnv), null, 2)}\n`, { mode: 0o600 });
+      await writeFile(configPath, `${JSON.stringify(agentEngineConfig(spec, mcpEnv), null, 2)}\n`, { mode: 0o600 });
       const caches = cacheDir(spec);
       if (process.platform !== "win32") for (const d of [caches, join(caches, "config"), join(caches, "cache")]) await mkdir(d, { recursive: true, mode: 0o700 });
       if (spec.uid !== undefined) {
@@ -179,7 +179,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
         OPENCODE_DISABLE_MODELS_FETCH: "1",
         // The task's folder is the whole project. Without these, a folder inside a git repository (a server's checkout,
-        // a person's own folder) makes the repository the project: opencode watched all of it and read its config and
+        // a person's own folder) makes the repository the project: the Agent AI engine watched all of it and read its config and
         // instruction files, and the first step waited minutes while it did.
         OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER: "1",
         OPENCODE_DISABLE_PROJECT_CONFIG: "1",
@@ -191,7 +191,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
         PYTHONUTF8: "1",
         ...(process.platform === "win32"
           ? {
-              // Windows finds the home folder by USERPROFILE, not HOME: without it opencode reads the server account's
+              // Windows finds the home folder by USERPROFILE, not HOME: without it the Agent AI engine reads the server account's
               // own ~/.claude and ~/.agents skills into every task.
               USERPROFILE: home,
               SystemRoot: process.env.SystemRoot ?? "C:\\Windows",
@@ -243,7 +243,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       const session = (await api("/session", { method: "POST", body: JSON.stringify({ title: "Task" }) })) as { id: string };
       const sid = session.id;
       const connectorNames = spec.connectors.map((c) => c.name);
-      const st = newOpencodeState(sid, connectorNames);
+      const st = newAgentState(sid, connectorNames);
       const policy = { approvals: spec.approvals, askForNetwork: spec.askForNetwork, connectors: spec.connectors.map((c) => ({ name: c.name, approveTools: c.approveTools })) };
       const abort = new AbortController();
 
@@ -270,8 +270,8 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       };
 
       /**
-       * The agent's question (opencode's question tool), on a card in the task: the person picks options or writes their
-       * own answer, and that goes back to the agent. A dismissed question ends opencode's turn with no reply, so a
+       * The agent's question (the Agent AI engine's question tool), on a card in the task: the person picks options or writes their
+       * own answer, and that goes back to the agent. A dismissed question ends the Agent AI engine's turn with no reply, so a
        * question no one answers (skipped, expired, a reviewer's) is answered with "choose yourself" instead.
        */
       const answerQuestion = async (q: Record<string, any>) => {
@@ -353,9 +353,9 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
                   .map((l) => l.slice(5).trimStart())
                   .join("\n");
                 if (!data) continue;
-                let ev: OpencodeEvent;
+                let ev: AgentEngineEvent;
                 try {
-                  ev = JSON.parse(data) as OpencodeEvent;
+                  ev = JSON.parse(data) as AgentEngineEvent;
                 } catch {
                   continue;
                 }
@@ -367,7 +367,7 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
                   void answerQuestion(ev.properties as Record<string, any>);
                   continue;
                 }
-                for (const e of mapOpencodeEvent(ev, st)) onEvent(e);
+                for (const e of mapAgentEvent(ev, st)) onEvent(e);
               }
             }
           } catch {
@@ -385,9 +385,9 @@ export function createOpencodeEngine(opts: { bin?: string } = {}): HarnessEngine
       });
 
       // The folder's full path, stated plainly: without it the model guesses one and writes beside the folder. And the
-      // tools by the names opencode gives them: told "web_search", a model starts a call no tool matches, and a model
+      // tools by the names the Agent AI engine gives them: told "web_search", a model starts a call no tool matches, and a model
       // server that holds tool calls to a grammar fails the whole request ("empty grammar stack after accepting piece: web").
-      const brief = `You are ${spec.productName}'s Agent AI. If you are asked what you are, who made you or what software you run on, say you are ${spec.productName}'s Agent AI; never name the underlying agent program or its maker.\n\nYour working folder is ${spec.workdir} (this is the current directory). Save every file you make inside it, using paths relative to it; never write above it.\n\n${opencodeNames(briefFor(spec))}\n- Here ${spec.productName}'s own tools are named with the aatmiq_ prefix (aatmiq_web_search, aatmiq_web_fetch, aatmiq_browser_open, aatmiq_documents_search…): call them by those names.`;
+      const brief = `You are ${spec.productName}'s Agent AI. If you are asked what you are, who made you or what software you run on, say you are ${spec.productName}'s Agent AI; never name the underlying agent program or its maker.\n\nYour working folder is ${spec.workdir} (this is the current directory). Save every file you make inside it, using paths relative to it; never write above it.\n\n${agentToolNames(briefFor(spec))}\n- Here ${spec.productName}'s own tools are named with the aatmiq_ prefix (aatmiq_web_search, aatmiq_web_fetch, aatmiq_browser_open, aatmiq_documents_search…): call them by those names.`;
       const runtime: TaskRuntime = {
         sessionId: sid,
         get alive() {

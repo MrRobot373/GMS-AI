@@ -149,7 +149,7 @@ caller → authz(user, workspace, model, section)
        → write usage_event, update counters (Redis) → flush to Postgres
 ```
 
-- **API:** internal TypeScript client plus an **OpenAI-compatible HTTP endpoint** (`/v1/chat/completions`, `/v1/embeddings`), so DSH, the IDE, and customers' own scripts can use it with **personal API tokens** that are metered to that user.
+- **API:** internal TypeScript client plus an **OpenAI-compatible HTTP endpoint** (`/v1/chat/completions`, `/v1/embeddings`), so the Work AI engine, the IDE, and customers' own scripts can use it with **personal API tokens** that are metered to that user.
 - **Token counting:** uses the provider's reported usage. When that's missing, it falls back to a tokenizer estimate (tiktoken/HF tokenizer per model family), and those events are flagged `estimated=true`.
 - **Routing:** each model can have several provider endpoints (e.g. two GPU boxes), balanced round-robin by health. If they fail, it falls back to the next model in the list the admin set.
 - **Rate limits:** requests per minute and concurrent streams per user, to protect shared GPUs.

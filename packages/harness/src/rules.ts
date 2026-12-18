@@ -1,5 +1,5 @@
 /**
- * Rules for the agent's work that both engines state in their own prompt (the DSH persona and Super AI's brief), so they
+ * Rules for the agent's work that both engines state in their own prompt (the Work AI engine persona and Super AI's brief), so they
  * stay one text. They come from other projects' lessons: use the person's own material before the web, re-check what can
  * change against its latest source, and show what is missing as a gap instead of inventing it.
  */

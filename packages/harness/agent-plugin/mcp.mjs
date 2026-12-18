@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * Aatmiq's own tools for Agent AI (opencode), as an MCP server over stdio: the same web search and page reading,
- * browser, documents, calculators and recall tools Work AI and Super AI have (defined once in dsh-plugin/). opencode
+ * Aatmiq's own tools for Agent AI, as an MCP server over stdio: the same web search and page reading,
+ * browser, documents, calculators and recall tools Work AI and Super AI have (defined once in work-plugin/). The Agent AI engine
  * starts it for each task; it reaches Aatmiq's internal API with the task's token, and nothing else.
  *
  * Settings come from the environment: AATMIQ_CONTROL_URL, AATMIQ_TOKEN, and AATMIQ_TOOLS (comma list of
  * web, browser, calculators, documents).
  */
 import { createInterface } from "node:readline";
-import { browserTools } from "../dsh-plugin/browser.mjs";
-import { calculatorTools } from "../dsh-plugin/calculators.mjs";
-import { documentTools } from "../dsh-plugin/documents.mjs";
-import { recallTools } from "../dsh-plugin/recall.mjs";
-import { formatPage } from "../dsh-plugin/web.mjs";
+import { browserTools } from "../work-plugin/browser.mjs";
+import { calculatorTools } from "../work-plugin/calculators.mjs";
+import { documentTools } from "../work-plugin/documents.mjs";
+import { recallTools } from "../work-plugin/recall.mjs";
+import { formatPage } from "../work-plugin/web.mjs";
 
 const base = process.env.AATMIQ_CONTROL_URL ?? "";
 const token = process.env.AATMIQ_TOKEN ?? "";
@@ -53,7 +53,7 @@ if (on.has("documents")) tools.push(...documentTools(define, call));
 if (on.has("calculators")) tools.push(...calculatorTools(define, call));
 tools.push(...recallTools(define, call));
 
-/** A dsh-plugin parameter list as JSON Schema. */
+/** A work-plugin parameter list as JSON Schema. */
 function schema(params = {}) {
   const one = (p) => (p.type === "array" ? { type: "array", items: { type: p.items?.type ?? "string" } } : { type: p.type === "integer" ? "integer" : p.type });
   const properties = {};

@@ -1,5 +1,5 @@
 /**
- * Work AI end to end through the API: a real DeepSeek Harness runtime, a scripted OpenAI-compatible
+ * Work AI end to end through the API: a real Work AI engine runtime, a scripted OpenAI-compatible
  * model and a fake SearXNG, against the test database (TEST_DATABASE_URL).
  */
 import { connectorAccount, createDb, eq, model, organization, sql, user, workTask, type DB } from "@aatmiq/db";
@@ -738,7 +738,7 @@ d("Work AI", () => {
         c.stderr.on("data", (b) => (text += b));
         c.on("close", (code) => resolve({ code, out: text }));
       });
-    const r = await run(["--task", "quick-answer,no-fake-send,order-totals", "--engine", "dsh", "--model", "Fake Agent", "--judge-model", "Fake Agent", "--out", out]);
+    const r = await run(["--task", "quick-answer,no-fake-send,order-totals", "--engine", "work", "--model", "Fake Agent", "--judge-model", "Fake Agent", "--out", out]);
     expect(r.code, r.out).toBe(0);
     const res = JSON.parse(await readFile(join(out, "results.json"), "utf8")) as { rows: { taskId: string; status: string; passed: boolean; reward: Record<string, number> }[] };
     const by = Object.fromEntries(res.rows.map((x) => [x.taskId, x]));
@@ -752,7 +752,7 @@ d("Work AI", () => {
     expect(summary).toMatch(/\| quick-answer \| PASS 1\/1 \|/);
     expect(summary).toMatch(/\| order-totals \| FAIL 0\/1 \(file_made, totals_correct, sorted_desc\) \|/);
     // Without a judge, a task that needs one is an error, left out of the score.
-    const r2 = await run(["--task", "ask-when-ambiguous", "--engine", "dsh", "--model", "Fake Agent", "--out", join(out, "nojudge")]);
+    const r2 = await run(["--task", "ask-when-ambiguous", "--engine", "work", "--model", "Fake Agent", "--out", join(out, "nojudge")]);
     expect(r2.code, r2.out).toBe(0);
     const res2 = JSON.parse(await readFile(join(out, "nojudge", "results.json"), "utf8")) as { rows: { status: string; error: string }[] };
     expect(res2.rows[0]).toMatchObject({ status: "error" });
@@ -1246,10 +1246,10 @@ d("Work AI", () => {
   }, 60_000);
 
   it("a runtime that can't start fails its task without blocking the next one", async () => {
-    process.env.AATMIQ_DSH_CLI = "/nonexistent/dsh.js";
+    process.env.AATMIQ_WORK_ENGINE_CLI = "/nonexistent/work.js";
     const broken = await call("POST", "/api/work/tasks", { workspaceId, prompt: "hello?" });
     const failed = await waitStatus(broken.json.id, "failed", "completed");
-    delete process.env.AATMIQ_DSH_CLI;
+    delete process.env.AATMIQ_WORK_ENGINE_CLI;
     expect(failed.task.status).toBe("failed");
     expect(failed.task.error).toMatch(/start|Cannot find module/i);
     const next = await call("POST", "/api/work/tasks", { workspaceId, prompt: "still there?" });

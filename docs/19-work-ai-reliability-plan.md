@@ -34,7 +34,7 @@ did not stop it from claiming checks it never made. A prompt is not a gate.
 | **LLM condensers cost +24-94% tokens and showed no significant quality gain** | arXiv 2605.18854 (OpenHands study) | Don't invest more in condensing: scope work so it rarely needs it |
 | **Quality drops around 60-90K tokens; split sessions under ~60K with plan files** | r/LocalLLaMA threads (weak evidence) | Aim milestone contexts at ≤60% of the window |
 
-Also learned locally: DeepSeek Harness already ships `goal` (a persistent objective, up to 256
+Also learned locally: the Work AI engine already ships `goal` (a persistent objective, up to 256
 automatic rounds) and `auto-review`, but "complete" in a goal is still the model's own judgement, and
 `auto-review` checks tool permissions, not deliverables. **There is no built-in verifier to switch on.**
 
@@ -86,11 +86,11 @@ Rules that make it hold:
 
 ### Phase 2: independent reviewer (3-5 days) ← the core
 - New `services/work-review.ts`, called from the `turn_end` handler in `services/work.ts` in place of `VERIFY_NUDGE`.
-- Deterministic checks first (fast, free). Then a reviewer runtime: fresh DSH session, model = advanced tier, tools = read, grep, glob, browser_*, and bash run read-only, **no write/edit**. It gets the original request and the checklist, not the builder's claims.
+- Deterministic checks first (fast, free). Then a reviewer runtime: fresh Work AI engine session, model = advanced tier, tools = read, grep, glob, browser_*, and bash run read-only, **no write/edit**. It gets the original request and the checklist, not the builder's claims.
 - New browser tools it needs (gaps we hit): `browser_upload` (set a file on a file input, from the task folder only) and dialog handling for `confirm()`/`alert()` (Anthropic notes Puppeteer cannot see native dialogs). Without them "import" could not be tested ("cannot be automated in this environment").
 - Output `.task/review.json`: per item `pass|fail`, evidence, observed vs expected. Code rejects a `pass` with no evidence.
 - Fail → builder gets a compact failure list as its next message (max 3 rounds, then the honest ending).
-- Verify the read-only mode: confirm DSH's permission modes support a read-only reviewer (`DSH_PERMISSION_MODE` currently takes `workspace-write` / `danger-full-access`); if not, remove `write`/`edit` through the patch's disabled rows and block write commands in the policy.
+- Verify the read-only mode: confirm the Work AI engine's permission modes support a read-only reviewer (its permission mode setting currently takes `workspace-write` / `danger-full-access`); if not, remove `write`/`edit` through the patch's disabled rows and block write commands in the policy.
 - Done when: re-running expense tracker run 2 shows the reviewer fails it on export/import/folder and the builder fixes at least the export.
 
 ### Phase 3: milestone build mode (3-4 days)
@@ -101,7 +101,7 @@ Rules that make it hold:
 - Done when: Ridge Riders reaches a playable level 1 (menu → race → results) on a 32K model.
 
 ### Phase 4: roles, settings and small fixes (1-2 days)
-- Admin → Work AI: reviewer model, max review rounds, build-mode threshold, summarizer model (DSH's `summarizationProvider/Model`; OpenHands also recommends a cheaper dedicated condenser model).
+- Admin → Work AI: reviewer model, max review rounds, build-mode threshold, summarizer model (the Work AI engine's `summarizationProvider/Model`; OpenHands also recommends a cheaper dedicated condenser model).
 - Skip the approval for deleting files the agent created inside `scratch/` and `.task/` (it asked about `rm test.html`).
 - Done when: a task using only these defaults still works.
 
@@ -160,4 +160,4 @@ gaps (inside Phase 2), then Phase 3, then 4-6.
 - Independent verifier guides: [tessl](https://tessl.io/registry/uinaf/verify/files/references/verification.md), [Ranger](https://docs.ranger.net/concepts/autonomous-loop), [Arize](https://arize.com/?p=32829): vendor/community guides.
 - Local-model context limits: r/LocalLLaMA threads reached through a third-party mirror: anecdotal.
 - Requirements checklists: [PolicyGuard](https://arxiv.org/pdf/2606.29225) (the 5-10% figure), Kiro spec-driven development ([docs](https://kiro.dev/docs/specs.md)).
-- DeepSeek Harness `dsh-goal`, `dsh-goal-round-driver`, `dsh-experimental-auto-review`: read in this repo's installed packages.
+- The Work AI engine's `goal`, `goal-round-driver` and `experimental-auto-review` plugins: read in this repo's installed packages.

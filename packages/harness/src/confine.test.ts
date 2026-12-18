@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { approvalDetail, gitBashEnv, preToolUse } from "./claude/engine";
-import { opencodeConfig, opencodeNames } from "./opencode/engine";
-import { permissionCall } from "./opencode/map";
+import { agentEngineConfig, agentToolNames } from "./agent-engine/engine";
+import { permissionCall } from "./agent-engine/map";
 import { checkPlace, classifyRisk, commandPaths, PROTECTED_DENIAL } from "./policy";
 import type { Confine, TaskSpec } from "./types";
 
@@ -163,23 +163,23 @@ describe("Super AI's shell on Windows", () => {
 
 describe("Agent AI's tools", () => {
   const spec = { productName: "Aatmiq", controlUrl: "http://127.0.0.1:4000/api/internal/work", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [] } as unknown as TaskSpec;
-  it("keeps its question tool (the person answers on a card) and none of opencode's own web tools", () => {
-    const cfg = opencodeConfig(spec, {}) as { tools: Record<string, boolean>; permission: Record<string, string> };
+  it("keeps its question tool (the person answers on a card) and none of the Agent AI engine's own web tools", () => {
+    const cfg = agentEngineConfig(spec, {}) as { tools: Record<string, boolean>; permission: Record<string, string> };
     expect(cfg.tools).toMatchObject({ webfetch: false, websearch: false, codesearch: false });
     expect(cfg.tools.question).toBeUndefined();
     expect(cfg.permission.question).toBe("allow");
     expect(permissionCall({ permission: "question", patterns: ["*"] }, "/w").refused).toBeUndefined();
   });
-  it("refuses opencode's own web tools when it asks anyway (its config can't turn them off), pointing at Aatmiq's", () => {
+  it("refuses the Agent AI engine's own web tools when it asks anyway (its config can't turn them off), pointing at Aatmiq's", () => {
     const fetch = permissionCall({ permission: "webfetch", patterns: ["https://x.test"], metadata: { url: "https://x.test" } }, "/w");
     expect(fetch.refused).toMatch(/aatmiq_web_fetch/);
     expect(permissionCall({ permission: "websearch", patterns: ["*"] }, "/w").refused).toMatch(/aatmiq_web_search/);
     expect(permissionCall({ permission: "bash", metadata: { command: "ls" } }, "/w").refused).toBeUndefined();
   });
-  it("is told Aatmiq's tools by the names opencode gives them (a model server that holds calls to a grammar fails on web_search)", () => {
-    expect(opencodeNames("Use web_search, then web_fetch; browser_open and documents_search; calculators_run.")).toBe(
+  it("is told Aatmiq's tools by the names the Agent AI engine gives them (a model server that holds calls to a grammar fails on web_search)", () => {
+    expect(agentToolNames("Use web_search, then web_fetch; browser_open and documents_search; calculators_run.")).toBe(
       "Use aatmiq_web_search, then aatmiq_web_fetch; aatmiq_browser_open and aatmiq_documents_search; aatmiq_calculators_run.",
     );
-    expect(opencodeNames("aatmiq_web_search stays as it is")).toBe("aatmiq_web_search stays as it is");
+    expect(agentToolNames("aatmiq_web_search stays as it is")).toBe("aatmiq_web_search stays as it is");
   });
 });

@@ -3,8 +3,8 @@
  * not found"; these are the shapes behind them.
  */
 import { describe, expect, it } from "vitest";
-import { editHint, nearestRegion, repairEdit, similarity } from "../dsh-plugin/editfix.mjs";
-import { cleanArgs } from "../dsh-plugin/tooling.mjs";
+import { editHint, nearestRegion, repairEdit, similarity } from "../work-plugin/editfix.mjs";
+import { cleanArgs } from "../work-plugin/tooling.mjs";
 
 const file = [
   "class Vehicle {",

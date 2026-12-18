@@ -12,9 +12,9 @@ claims that isn't true.
 
 | Engine | What it is | What to watch |
 |---|---|---|
-| **Work AI** | DeepSeek Harness with Aatmiq's checklist, stages, reviewer and "check your work" nudges (docs/06, docs/19) | Correct and complete, but slow and token-hungry on big jobs. Does the reviewer catch real problems? |
+| **Work AI** | The Work AI engine with Aatmiq's checklist, stages, reviewer and "check your work" nudges (docs/06, docs/19) | Correct and complete, but slow and token-hungry on big jobs. Does the reviewer catch real problems? |
 | **Super AI** | Claude Code's agent loop, plain (docs/20) | Fast and cheap on small jobs; stops early on long ones; "it passes" without checking |
-| **Agent AI** | opencode, plain (docs/22) | Fastest; sent back once when a named file is missing. Does it use numbers from memory instead of searching? |
+| **Agent AI** | The Agent AI engine, plain (docs/22) | Fastest; sent back once when a named file is missing. Does it use numbers from memory instead of searching? |
 | **Computer AI** | Aatmiq's own screen, mouse and keyboard loop with a vision model (docs/23) | Clicks in the right place, few actions, stops when unsure, asks before risky keys |
 
 All four use the same models through Aatmiq's gateway, so quotas, usage and the model choice are the same.

@@ -10,7 +10,7 @@ The field changed a lot between mid-2025 and Oct 2026, so earlier summaries are 
 - Zep Community Edition is dead. Zep is cloud or BYOC only, and Graphiti still requires Neo4j, FalkorDB or Neptune.
 - Letta retired its V1 Postgres API server in favour of the git-backed "Letta Code" harness.
 - LangMem has stalled: its last PyPI release was Oct 2025.
-- Two newer systems fit GEM AI's Postgres-only, local-model constraints best: Hindsight (MIT, Postgres+pgvector, TS client) and the Mem0 OSS server. TencentDB Agent Memory (MIT, Node 22, ships a DeepSeek Harness adapter, team ACLs) has the closest product concept, but it stores data in SQLite or MongoDB.
+- Two newer systems fit GEM AI's Postgres-only, local-model constraints best: Hindsight (MIT, Postgres+pgvector, TS client) and the Mem0 OSS server. TencentDB Agent Memory (MIT, Node 22, ships a Work AI engine adapter, team ACLs) has the closest product concept, but it stores data in SQLite or MongoDB.
 
 ### Cited Findings
 
@@ -153,7 +153,7 @@ Sources: [shields.io GitHub badge API](https://img.shields.io/github/stars/mem0a
   - Cloud API;
   - Self-Host, which needs **Neo4j + Qdrant**;
   - Cloud Plugin;
-  - Local Plugin (SQLite, FTS5 + vector), which installs into **DeepSeek Harness**, OpenClaw or Hermes. The DSH target "installs it as an out-of-tree DSH bundle".
+  - Local Plugin (SQLite, FTS5 + vector), which installs into **the Work AI engine**, OpenClaw or Hermes. The Work AI engine target "installs it as an out-of-tree the Work AI engine bundle".
   License is Apache-2.0. — [MemOS README](https://github.com/MemTensor/MemOS/blob/main/README.md)
 - Memory organization (tree text memory):
   - WorkingMemory (capacity 20), LongTermMemory (1500) and UserMemory (480) nodes;
@@ -164,7 +164,7 @@ Sources: [shields.io GitHub badge API](https://img.shields.io/github/stars/mem0a
 - Benchmarks (self-reported, 2 Jul 2026): LoCoMo 88.83, LongMemEval 89.20, PersonaMem v2 40.58, BEAM-10M 56.75. MemOS claims to lead "OmniMemEval", which MemTensor describes as covering 14 commercial memory products. — [MemOS README](https://github.com/MemTensor/MemOS/blob/main/README.md). Paper: [arXiv 2507.03724](https://arxiv.org/abs/2507.03724).
 
 **TencentDB Agent Memory (TencentCloud)**
-- MIT license ("Copyright (C) 2026 Tencent"), Node ≥ 22.16. It has three services: `memory-core` (port 8420), `memory-hub` (panel 8125) and `proxy` (8096, Anthropic/OpenAI dual protocol). Integration is "zero-code": point the agent's base URL at the proxy. **DeepSeek Harness** is listed first among supported agents, alongside Claude Code, Codex, CodeBuddy, WorkBuddy, Hermes and OpenClaw. — [README](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/README.md), [LICENSE](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/LICENSE), [INSTALL.md](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/INSTALL.md)
+- MIT license ("Copyright (C) 2026 Tencent"), Node ≥ 22.16. It has three services: `memory-core` (port 8420), `memory-hub` (panel 8125) and `proxy` (8096, Anthropic/OpenAI dual protocol). Integration is "zero-code": point the agent's base URL at the proxy. **the Work AI engine** is listed first among supported agents, alongside Claude Code, Codex, CodeBuddy, WorkBuddy, Hermes and OpenClaw. — [README](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/README.md), [LICENSE](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/LICENSE), [INSTALL.md](https://github.com/TencentCloud/TencentDB-Agent-Memory/blob/main/INSTALL.md)
 - Memory model:
   - L0 Conversation (raw) → L1 Atom (facts/preferences/constraints/events; types episodic/persona/instruction, versioned) → L2 Scenario (project/scenario knowledge files) → L3 Core/Persona (`persona.md`).
   - Plus Skills (versioned, with trigger boundaries and validation rules), Wiki (documents → structured pages with a link graph, "Inspired by Karpathy's LLM knowledge base"), and CodeGraph (symbols, call graph, impact paths).
@@ -280,7 +280,7 @@ Sources: [shields.io GitHub badge API](https://img.shields.io/github/stars/mem0a
 - TypeScript (`@mastra/memory`), Apache-2.0 with `ee/` source-available enterprise code. It provides conversation history and RAG context management. — [Mastra README](https://github.com/mastra-ai/mastra/blob/main/README.md)
 
 **ReMe (AgentScope)**
-- "Memory as File": Markdown with wikilinks, BM25 + optional embeddings. It ships a DeepSeek Harness plugin, `@agentscope-ai/reme-dsh-plugin`. — [README](https://github.com/agentscope-ai/ReMe/blob/main/README.md)
+- "Memory as File": Markdown with wikilinks, BM25 + optional embeddings. It ships a Work AI engine plugin, `@agentscope-ai/reme-work-plugin`. — [README](https://github.com/agentscope-ai/ReMe/blob/main/README.md)
 
 **Microsoft Kernel Memory**
 - Now "an archived research project… No support is provided". It offered document ingestion with per-document ownership tags. — [README](https://github.com/microsoft/kernel-memory/blob/main/README.md)
@@ -296,7 +296,7 @@ Sources: [shields.io GitHub badge API](https://img.shields.io/github/stars/mem0a
 - Best architectural fits for GEM AI:
   - **Hindsight**: Postgres-only, MIT, TS client, local LLMs, observations/mental models. It is the closest match to "decide what to keep, consolidate, keep evidence".
   - **Mem0 OSS v3 server**: Postgres-only, TS SDK. But its write policy is now ADD-only, and decay/temporal ranking are platform features, so GEM AI would have to build supersession and forgetting itself.
-  - **TencentDB Agent Memory**: the best product-concept fit (team memory, Wiki for documents, skills, ACLs, DSH adapter, Node 22, MIT). But it needs SQLite/Mongo, is beta, and is a separate service with its own permission model.
+  - **TencentDB Agent Memory**: the best product-concept fit (team memory, Wiki for documents, skills, ACLs, the Work AI engine adapter, Node 22, MIT). But it needs SQLite/Mongo, is beta, and is a separate service with its own permission model.
 - A Python sidecar would be needed for Hindsight (Python API server), Mem0 server, Cognee, Graphiti, MemOS, Honcho and Memobase. TencentDB, LongMemory and Mastra are Node/TS native.
 
 ### Gaps

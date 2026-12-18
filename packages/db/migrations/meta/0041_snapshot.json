@@ -6322,7 +6322,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'dsh'"
+          "default": "'work'"
         },
         "run_uid": {
           "name": "run_uid",

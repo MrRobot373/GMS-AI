@@ -1,6 +1,6 @@
 /** A page that works isn't inspected forever: past the budget each look carries a reminder; using the page doesn't count. */
 import { describe, expect, it } from "vitest";
-import { browserTools, LOOK_BUDGET } from "../dsh-plugin/browser.mjs";
+import { browserTools, LOOK_BUDGET } from "../work-plugin/browser.mjs";
 
 type Def = { name: string; execute: (args: unknown, exec: { signal?: AbortSignal }) => Promise<{ text: string }> };
 

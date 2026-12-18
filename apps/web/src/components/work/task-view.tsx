@@ -377,7 +377,7 @@ export function TaskView({ taskId }: { taskId: string }) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["work-tasks", workspaceId] });
       toast(t("Task deleted"));
-      router.push(task?.engine === "claude" ? "/app/work/super" : task?.engine === "opencode" ? "/app/work/agent" : task?.engine === "computer" ? "/app/work/computer" : "/app/work");
+      router.push(task?.engine === "claude" ? "/app/work/super" : task?.engine === "agent" ? "/app/work/agent" : task?.engine === "computer" ? "/app/work/computer" : "/app/work");
     },
   });
   const upload = async (list: File[]) => {
@@ -421,9 +421,9 @@ export function TaskView({ taskId }: { taskId: string }) {
             )}
             <span className="truncate" data-testid="task-title">{task?.title ?? t("Task")}</span>
             {task && <StatusPill status={status} />}
-            {(task?.engine === "claude" || task?.engine === "opencode" || task?.engine === "computer") && (
+            {(task?.engine === "claude" || task?.engine === "agent" || task?.engine === "computer") && (
               <span className="shrink-0 rounded-full border border-border px-2 py-px text-[11px] text-fg-subtle" data-testid="engine-badge">
-                {task.engine === "claude" ? t("Super AI") : task.engine === "opencode" ? t("Agent AI") : t("Computer AI")}
+                {task.engine === "claude" ? t("Super AI") : task.engine === "agent" ? t("Agent AI") : t("Computer AI")}
               </span>
             )}
             {task?.routing && (

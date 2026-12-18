@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Run the same brief on Work AI (the DSH engine) and Super AI (the Claude Code engine), one after
+ * Run the same brief on Work AI and Super AI (the Claude Code engine), one after
  * the other, with the same model, and put the results side by side (docs/20-super-ai.md).
  *
  *   AATMIQ_EMAIL=you@example.com AATMIQ_PASSWORD=… \
@@ -22,7 +22,7 @@
  *
  * Options:
  *   --prompt "…" | --prompt-file f  the brief (required)
- *   --engine dsh|claude|both        Work AI, Super AI, or both in turn (default both)
+ *   --engine work|claude|both        Work AI, Super AI, or both in turn (default both)
  *   --model <name or id>            a model of the Work AI section, by display name or id (default: the workspace's default)
  *   --workspace <name or id>        default: your first workspace
  *   --out <dir>                     default ./engine-compare-out
@@ -64,15 +64,15 @@ const promptFile = opt("prompt-file");
 const prompt = (opt("prompt") ?? (promptFile ? readFileSync(promptFile, "utf8") : "")).trim();
 if (!prompt) die("give the brief with --prompt \"…\" or --prompt-file <file>.");
 const engineArg = opt("engine") ?? "both";
-if (!["dsh", "claude", "both"].includes(engineArg)) die("--engine is dsh, claude or both.");
-const engines = engineArg === "both" ? ["dsh", "claude"] : [engineArg];
+if (!["work", "claude", "both"].includes(engineArg)) die("--engine is work, claude or both.");
+const engines = engineArg === "both" ? ["work", "claude"] : [engineArg];
 const timeoutMs = Number(opt("timeout-min") ?? 60) * 60_000;
 const label = (opt("label") ?? (promptFile ? basename(promptFile).replace(/\.[^.]+$/, "") : "brief")).replace(/[^\w.-]+/g, "-");
 const outRoot = resolve(opt("out") ?? "engine-compare-out", label);
 const auditRequire = flag("audit") ? (opt("audit") ?? "") : null;
 const approve = !flag("no-approve");
 
-const NAMES = { dsh: "Work AI (DSH)", claude: "Super AI (Claude Code)" };
+const NAMES = { work: "Work AI", claude: "Super AI (Claude Code)" };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clip = (s, n = 200) => {

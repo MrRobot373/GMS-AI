@@ -1,11 +1,11 @@
 export * from "./types";
-export { createDshEngine, dshCli, mapEvent, networkEnv, notRunReason, processLauncher, readableBy, shellFailure, type Launcher } from "./dsh/engine";
-export { buildPatch, contextBudget, DISABLED_ROWS, PROVIDER_ID } from "./dsh/patch";
+export { createWorkEngine, workEngineCli, mapEvent, networkEnv, notRunReason, processLauncher, readableBy, shellFailure, type Launcher } from "./work-engine/engine";
+export { buildPatch, contextBudget, DISABLED_ROWS, PROVIDER_ID } from "./work-engine/patch";
 export { checkPlace, classifyRisk, commandPaths, placeOf, PROTECTED_DENIAL } from "./policy";
 export { harnessFile, harnessRoot } from "./files";
-export { containerArgs, containerEnv, containerLauncher, containerName, egressToken, removeStaleContainers, type ContainerLimits, type ContainerOptions } from "./dsh/container";
+export { containerArgs, containerEnv, containerLauncher, containerName, egressToken, removeStaleContainers, type ContainerLimits, type ContainerOptions } from "./work-engine/container";
 export { SUPER_AI_MIN_WINDOW, claudeAvailable, createClaudeEngine, extraSettings, windowsEnv, ClaudeUnavailable, claudeSettings, MODEL_ALIAS, type ClaudeSdk } from "./claude/engine";
-export { createOpencodeEngine, opencodeAvailable, opencodeBin, opencodeConfig } from "./opencode/engine";
-export { mapOpencodeEvent, newOpencodeState, permissionCall, toolName as opencodeToolName } from "./opencode/map";
+export { createAgentEngine, agentEngineAvailable, agentEngineBin, agentEngineConfig } from "./agent-engine/engine";
+export { mapAgentEvent, newAgentState, permissionCall, toolName as agentToolName } from "./agent-engine/map";
 export { computerAvailable, computerRisk, createComputerEngine } from "./computer/engine";
 export { computerSupport, createDriver, windowsKeys, xdotoolKeys, type Driver, type Shot } from "./computer/driver";

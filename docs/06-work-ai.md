@@ -5,8 +5,8 @@ by region"); the agent plans, runs commands and edits files in a private folder 
 before anything risky, and leaves the results there to download. Tasks keep running when the browser
 is closed, can be continued with follow-ups, and can run on a schedule.
 
-The engine is [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH, MIT), driven
-through our own adapter in `packages/harness` (D1). Nothing in the product depends on DSH internals
+The engine is the Work AI engine, an open-source agent runtime (MIT; see legal/THIRD-PARTY.md),, driven
+through our own adapter in `packages/harness` (D1). Nothing in the product depends on the Work AI engine internals
 beyond that package.
 
 ## For people
@@ -152,7 +152,7 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
 ## How it works
 
 ```
- Browser ──SSE──▶ API (Fastify) ── WorkRunner ──spawn──▶ dsh --profile sdk (one per active task)
+ Browser ──SSE──▶ API (Fastify) ── WorkRunner ──spawn──▶ engine --profile sdk (one per active task)
                     ▲    │                                 │  runs as the task's own Unix user,
                     │    └─ Postgres: tasks, timeline,      │  in /data/work/<task>/files,
                     │       approvals, skills, schedules    │  commands confined by Landlock/bubblewrap
@@ -161,10 +161,10 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
 ```
 
 - **One runtime per active task.** `WorkRunner` (apps/api/src/services/work.ts) starts
-  `dsh --profile sdk` with a generated Cordis patch (packages/harness/src/dsh/patch.ts) and talks
+  the engine (`--profile sdk`) with a generated Cordis patch (packages/harness/src/work-engine/patch.ts) and talks
   JSON-RPC over stdio. The patch routes models to Aatmiq, adds our plugin, mounts MCP connectors and
-  skills, and switches off everything that could reach a third-party cloud (DeepSeek accounts and
-  search), install plugins, export telemetry, or run in-process code runtimes.
+  skills, and switches off everything that could reach a third-party cloud (the engine maker's
+  accounts and search), install plugins, export telemetry, or run in-process code runtimes.
 - **Models go through Aatmiq.** The runtime's only model provider is
   `/api/internal/work/llm/v1` (OpenAI-compatible). There we check the license and quota, swap in the
   real model and provider key, stream the response through, meter usage (section `work`) and forward
@@ -174,11 +174,11 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   Busy servers ("temporarily overloaded", 5xx) get up to three calm retries before the runtime sees
   an error; a call that hasn't started answering in 150 s, or goes quiet that long mid-answer, is
   cut and retried. A failure the runtime then retries past doesn't fail the task.
-- **Our DSH plugin** (packages/harness/dsh-plugin/aatmiq.mjs) adds the approval policy
+- **Our Work AI engine plugin** (packages/harness/work-plugin/aatmiq.mjs) adds the approval policy
   (`tools/pre-execute` → *ask*), the approval answerer (a person decides in Aatmiq; long-poll; any
   failure counts as *no*), the `aatmiq` web search provider and Aatmiq's `web_fetch`. It also
   smooths over common tool-call slips before a tool checks its arguments (`tools/execute`,
-  `dsh-plugin/tooling.mjs`), and the approval policy judges the call as it will run:
+  `work-plugin/tooling.mjs`), and the approval policy judges the call as it will run:
   - a `sandbox_permissions` that asks for nothing (the call's own mode, or a value that isn't a
     mode) is dropped, while a real request to widen still goes to a person; an empty `path` on
     `glob`/`grep` means the working folder;
@@ -226,7 +226,7 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   couldn't read its own export, and the list ran oldest first.) The stored result is this
   message's answer, never an earlier one.
 - **Super AI** (docs/20-super-ai.md): the same tasks on the Claude Code engine, plain, in a tab of their own, to compare with this engine.
-- **Edits that don't fail on a technicality** (`dsh-plugin/editfix.mjs`). The stock `edit` tool needs
+- **Edits that don't fail on a technicality** (`work-plugin/editfix.mjs`). The stock `edit` tool needs
   `old_string` byte for byte, and 41% of recorded edits failed (183 "not found"). A hook fixes what
   is unambiguous before the tool runs: text that differs only in trailing spaces or indentation, or a
   3+ line block whose first and last lines are right and whose middle is close, is replaced by the
@@ -289,7 +289,7 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
     or holds is never touched), and the next stage starts. The full review follows the last.
     Where the build stands (`.task/state.json`) survives a restart.
 - **The context window.** Every budget is a share of the model's own context length (Admin →
-  Models; `contextBudget` in packages/harness/src/dsh/patch.ts), so big jobs work on small windows:
+  Models; `contextBudget` in packages/harness/src/work-engine/patch.ts), so big jobs work on small windows:
 
   | Window | One reply (max) | Older steps condensed from | Summary (max) |
   |---|---|---|---|
@@ -297,9 +297,9 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   | 131,072 | 32,768 | 89,088 | 8,192 |
   | 262,144 | 32,768 | 209,715 | 8,192 |
 
-  DSH's own defaults keep 65,536 tokens of headroom and let one reply take 32,768, so on a 32K
+  The Work AI engine's own defaults keep 65,536 tokens of headroom and let one reply take 32,768, so on a 32K
   window it never condensed anything: the history grew until the model server cut the prompt
-  (Ollama does that silently) and the agent lost its task. Now, before each step, DSH condenses the
+  (Ollama does that silently) and the agent lost its task. Now, before each step, the Work AI engine condenses the
   oldest steps into a checkpoint summary once the request passes the threshold, keeping the newest
   20 % word for word. Before that, every tool result longer than a quarter of the window in
   characters (8,192 on 32K, up to 65,536) is cut to its start and end, which often frees enough room
@@ -328,7 +328,7 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   The skill list is the part that scales: on a window where it would take more than 3 %, only the
   skills that match the request are listed (words few skills use count most; the organization's own
   skills always), so on 32K it is about 950 tokens. From 128K up every skill is listed. As a safety net, the model gateway answers a request bigger than the
-  window with an overflow error in the words DSH recognizes (it then condenses and retries), and
+  window with an overflow error in the words the Work AI engine recognizes (it then condenses and retries), and
   lowers a reply limit that would run past the window. If the window still can't be freed, the
   task starts over in a fresh runtime from the work so far (the request, history sized to the
   window, the plan, the files), at most twice per message; the timeline says so, and only then does
@@ -347,13 +347,13 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   Code workspace it's added to `.git/info/exclude`). The agent gets where it is and its first 1,500
   characters, reads the whole file, and reads sections again after older steps are condensed. The
   timeline keeps the whole message.
-- **The timeline** is DSH's session events normalized into `work_event` rows (`user`, `assistant`,
+- **The timeline** is the Work AI engine's session events normalized into `work_event` rows (`user`, `assistant`,
   `tool_call`, `tool_result`, `approval`, `plan`, `status`, `context`) with a per-task sequence number. The
   browser replays from a sequence number over SSE, so reconnecting never loses or repeats steps.
 - **Warm and cold follow-ups.** A finished task keeps its runtime for `idleMinutes`. After that (or
   after Stop or a server restart) a new runtime starts and receives the earlier conversation (at
   most half its window; long requests as pointers to their saved files), the plan as it was left,
-  and the files now in the folder with their sizes. DSH's SDK protocol has no way to reopen a stored
+  and the files now in the folder with their sizes. The Work AI engine's SDK protocol has no way to reopen a stored
   session (D26).
 - **Queue.** Tasks beyond a person's concurrency limit wait as `queued` and start in order.
   Unfinished tasks are marked failed after a server restart ("send a message to continue").
@@ -399,11 +399,11 @@ What protects what, and the limits:
 
 | Layer | Protects | Notes |
 |---|---|---|
-| **Own Unix user per task** (D25) | Tasks can't read other tasks' folders, uploaded documents, or the API's environment | Needs the API to run as root (the Docker image does). Task folders are `0700`, the work root `0755` (DSH reads every parent folder of its home when storing an image; listing it shows only task IDs), document storage `0700`. Uids come from a database sequence (100000+). |
-| **Command sandbox** | Commands can only *change* the task folder (and a private `/tmp`) | DSH's Landlock/bubblewrap runner, `workspace-write`. Fails closed: if the kernel offers neither, commands error. `WORK_SANDBOX=off` turns it off on such hosts; the per-task user still applies. |
+| **Own Unix user per task** (D25) | Tasks can't read other tasks' folders, uploaded documents, or the API's environment | Needs the API to run as root (the Docker image does). Task folders are `0700`, the work root `0755` (the Work AI engine reads every parent folder of its home when storing an image; listing it shows only task IDs), document storage `0700`. Uids come from a database sequence (100000+). |
+| **Command sandbox** | Commands can only *change* the task folder (and a private `/tmp`) | The Work AI engine's Landlock/bubblewrap runner, `workspace-write`. Fails closed: if the kernel offers neither, commands error. `WORK_SANDBOX=off` turns it off on such hosts; the per-task user still applies. |
 | **Clean environment** | No database URL, app secret or provider keys reach the runtime | The runtime gets PATH, HOME, its task token and a few locale settings only. |
 | **Per-task token** | Internal endpoints (models, approvals, search) only answer a running task | Random 256-bit token, valid while the runtime lives. |
-| **Approvals** | A person decides on risky steps | Fails closed: no answer, an error or a stopped task count as *no*. DSH's own approval policy is pinned to *ask* (D28). Requests expire after 24 hours. |
+| **Approvals** | A person decides on risky steps | Fails closed: no answer, an error or a stopped task count as *no*. The Work AI engine's own approval policy is pinned to *ask* (D28). Requests expire after 24 hours. |
 | **Quotas and license** | Spending stays within allowances | Checked on every model call, so a long task stops when the allowance runs out. |
 | **Container per task** (container mode; the team setup's default) | Network, CPU, memory and processes; the rest of the API container | See *Container mode* below. The per-task user and token still apply; the container replaces the command sandbox. |
 | **User firewall** (API image) | Private networks: the database, Valkey, model servers, the office network, cloud metadata | The image's entrypoint refuses private addresses to Unix users from id 100000 (tasks in process mode, IDEs); this machine and the public internet stay open. Needs `NET_ADMIN`; `USER_ALLOWED_NETWORKS` makes exceptions ([10-team-server.md](10-team-server.md#security)). |
@@ -434,7 +434,7 @@ Limits, to know when deploying:
 ### Browser
 
 `browser_open`, `browser_click`, `browser_type`, `browser_select`, `browser_back`, `browser_read`,
-`browser_screenshot`, `browser_press`, `browser_click_at` and `browser_eval`, registered by the Aatmiq DSH plugin when the browser is on. Each call goes
+`browser_screenshot`, `browser_press`, `browser_click_at` and `browser_eval`, registered by the Aatmiq plugin when the browser is on. Each call goes
 to `/api/internal/work/browser` with the task token; the browser belongs to the API, never to the
 agent.
 
@@ -477,7 +477,7 @@ agent.
 
 ### Reading web pages
 
-`web_fetch` is Aatmiq's (DSH's own is switched off): the runtime asks `/api/internal/work/fetch`
+`web_fetch` is Aatmiq's (the Work AI engine's own is switched off): the runtime asks `/api/internal/work/fetch`
 with the task token and Aatmiq reads the page (`fetchPage` in `apps/api/src/services/web-search.ts`).
 
 - **Main text**: scripts, styles, navigation (also `role="navigation"`), language pickers, headers,
@@ -523,7 +523,7 @@ the task's person, so a colleague's private document never reaches the agent, by
 ### Container mode
 
 With `WORK_ISOLATION=container` (P2.1, D32) each Work AI task's runtime runs in **its own Docker
-container**, started by the API through the Docker socket (`packages/harness/src/dsh/container.ts`,
+container**, started by the API through the Docker socket (`packages/harness/src/work-engine/container.ts`,
 a launcher like the process one: `docker run -i` carries the same JSON-RPC over stdio).
 
 - **Files**: only the task's own folder is mounted, read-write, at the same path (a sub-path of the
@@ -591,7 +591,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile sea
 | `WORK_CONTAINER_VOLUME`, `WORK_CONTAINER_VOLUME_ROOT` | —, `/data` | Container mode: the Docker volume holding `WORK_DIR` and where it's mounted in the API container (task folders are mounted from it by sub-path). Empty: task folders are bind-mounted at the same path, for when `WORK_DIR` is a host folder |
 | `EGRESS_PORT` | `3128` in container mode | Port of the egress proxy that task containers use |
 | `DOCKER_CLI` | `docker` | The Docker CLI (the image includes one); `DOCKER_HOST` is passed on for a socket proxy |
-| `AATMIQ_DSH_CLI` | `/opt/dsh/…/bin.js` in the image | The agent runtime's CLI. The image installs DeepSeek Harness at `/opt/dsh` from `deploy/dsh/package-lock.json` (npm, so its plugins' peer packages are included); in development it comes from `packages/harness`' dev dependency. Keep both versions in step. |
+| `AATMIQ_WORK_ENGINE_CLI` | `/opt/work-engine/…/bin.js` in the image | The agent runtime's CLI. The image installs the Work AI engine at `/opt/work-engine` from `deploy/work-engine/package-lock.json` (npm, so its plugins' peer packages are included); in development it comes from `packages/harness`' dev dependency. Keep both versions in step. |
 
 **Development**: `pnpm dev` runs tasks as your own user unless you run the API as root. The fake model
 in `tests/e2e/fake-llm.mjs` has an agent mode (`run: …`, `write path: …`, `search: …`,
@@ -630,7 +630,7 @@ Runtime only (task token): `/api/internal/work/llm/v1/chat/completions`, `/appro
 
 ## Tests
 
-- `packages/harness`: the real DSH runtime against a fake control server (commands, approvals,
+- `packages/harness`: the real Work AI engine against a fake control server (commands, approvals,
   rejection keeps files, confinement, per-task user, web search, `web_fetch` in parts, browser and
   documents tools and their approvals; calls with a missing label, one query as text, a garbled
   argument name or a stray last line still run; a command that exits non-zero is a failed step with

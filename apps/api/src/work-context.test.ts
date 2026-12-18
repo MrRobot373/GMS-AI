@@ -19,7 +19,7 @@ describe("a model request and the context window", () => {
   it("answers a prompt bigger than the window as an overflow the runtime recognizes (Ollama would cut it silently)", () => {
     const r = fitWindow({ messages: messages(130_000), tools: [{ name: "bash" }] }, 32_768);
     expect("overflow" in r && r.overflow).toMatch(/^Input length \(\d+\) exceeds model's maximum context length \(32768\)\.$/);
-    // The pattern pi-ai (DSH's model adapter) reads as a context overflow, so it condenses and retries.
+    // The pattern pi-ai (the Work AI engine's model adapter) reads as a context overflow, so it condenses and retries.
     expect("overflow" in r && /exceeds (?:the )?(?:model'?s )?maximum context length(?: of [\d,]+ tokens?|\s*\([\d,]+\))/i.test(r.overflow)).toBe(true);
   });
   it("lowers a reply limit that would run past the window", () => {

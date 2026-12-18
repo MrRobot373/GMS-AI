@@ -1,6 +1,6 @@
 /**
  * Smooths over the tool-call mistakes models commonly make, so a call does what was meant instead of
- * failing on a technicality. Shared by the DSH plugin (runtime side) and tests.
+ * failing on a technicality. Shared by the Work AI engine plugin (runtime side) and tests.
  * Plain JavaScript on purpose: it is loaded directly by the harness runtime.
  *
  *  - cleanArgs:     drops a `sandbox_permissions` that doesn't ask for anything (the call's own mode,
@@ -15,7 +15,7 @@
  *  - planReminder:  a short nudge to keep the plan current, after a few steps without updating it
  */
 
-/** What a call running in a mode may ask to widen to (mirrors DSH's escalation ladder). */
+/** What a call running in a mode may ask to widen to (mirrors the Work AI engine's escalation ladder). */
 const WIDER_MODES = {
   "read-only": ["workspace-write", "danger-full-access"],
   "workspace-write": ["danger-full-access"],
@@ -281,14 +281,14 @@ export function cleanArgs(name, args, mode) {
     const wanted = out.sandbox_permissions;
     const widens = typeof wanted === "string" && (WIDER_MODES[mode] ?? []).includes(wanted);
     const justified = typeof out.justification === "string" && out.justification.trim().length > 0;
-    // A real request to widen goes through (DSH asks the person); anything else is dropped.
+    // A real request to widen goes through (the Work AI engine asks the person); anything else is dropped.
     if (!(widens && justified)) {
       out = { ...out };
       delete out.sandbox_permissions;
       delete out.justification;
     }
   } else if (Object.hasOwn(out, "justification")) {
-    // A justification on its own is only valid with sandbox_permissions; DSH rejects the call.
+    // A justification on its own is only valid with sandbox_permissions; the Work AI engine rejects the call.
     out = { ...out };
     delete out.justification;
   }

@@ -1,5 +1,5 @@
 /**
- * Aatmiq plugin for the DeepSeek Harness runtime (mounted by the task patch).
+ * Aatmiq plugin for the Work AI engine runtime (mounted by the task patch).
  *
  *  - tools/pre-execute: asks for approval before risky actions (policy.mjs)
  *  - tools/execute:     fixes common argument slips before the tool checks them (tooling.mjs), and finds
@@ -14,7 +14,7 @@
  *  - question:          asks the person, on the same question card as Agent AI's
  *
  * Everything talks to Aatmiq's internal API with the per-task token from $AATMIQ_TOKEN.
- * Failures fail closed: an unanswerable approval is "unavailable", which DSH treats as a denial.
+ * Failures fail closed: an unanswerable approval is "unavailable", which the Work AI engine treats as a denial.
  */
 import { readFile, realpath, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -31,7 +31,7 @@ import { cleanArgs, planReminder } from "./tooling.mjs";
 import { SEARCH_CITE_LINE, SEARCH_READ_LINE, WEB_GUIDANCE, webTools } from "./web.mjs";
 
 /**
- * DSH's defineTool, from the runtime's own install (this file is loaded from Aatmiq's folder, so
+ * The Work AI engine's defineTool, from the runtime's own install (this file is loaded from Aatmiq's folder, so
  * resolve it next to the runtime that's running it). Null if it can't be found: no browser tools.
  */
 async function loadDefineTool() {

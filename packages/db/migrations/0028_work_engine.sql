@@ -1,1 +1,1 @@
-ALTER TABLE "work_task" ADD COLUMN "engine" text DEFAULT 'dsh' NOT NULL;
+ALTER TABLE "work_task" ADD COLUMN "engine" text DEFAULT 'work' NOT NULL;

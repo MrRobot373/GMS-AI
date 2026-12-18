@@ -1,5 +1,5 @@
 /**
- * DeepSeek Harness engine: one `dsh --profile sdk` process per task, driven over stdio JSON-RPC.
+ * The Work AI engine: one process (`--profile sdk`) per task, driven over stdio JSON-RPC.
  * The process runs in the task's folder with a scrubbed environment; models, approvals and search
  * go back to Aatmiq through the per-task token.
  */
@@ -10,14 +10,14 @@ import { constants } from "node:fs";
 import { access, chmod, chown, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { stripReminders } from "../../dsh-plugin/tooling.mjs";
+import { stripReminders } from "../../work-plugin/tooling.mjs";
 import { resolveFromHarness } from "../files";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
 import { buildPatch, PROVIDER_ID } from "./patch";
 
-/** Where the DSH CLI lives: AATMIQ_DSH_CLI (production images, see deploy/dsh), else this package's copy. */
-export async function dshCli(): Promise<string> {
-  if (process.env.AATMIQ_DSH_CLI) return process.env.AATMIQ_DSH_CLI;
+/** Where the Work AI engine CLI lives: AATMIQ_WORK_ENGINE_CLI (production images, see deploy/work-engine), else this package's copy. */
+export async function workEngineCli(): Promise<string> {
+  if (process.env.AATMIQ_WORK_ENGINE_CLI) return process.env.AATMIQ_WORK_ENGINE_CLI;
   const pkgPath = resolveFromHarness("@deepseek-ai/dsh/package.json");
   const pkg = JSON.parse(await readFile(pkgPath, "utf8")) as { bin?: string | Record<string, string> };
   const bin = typeof pkg.bin === "string" ? pkg.bin : (pkg.bin?.dsh ?? Object.values(pkg.bin ?? {})[0]);
@@ -52,7 +52,7 @@ export const processLauncher: Launcher = {
     }),
 };
 
-type DshSessionEvent = { type: string; data?: Record<string, unknown> };
+type EngineSessionEvent = { type: string; data?: Record<string, unknown> };
 type Block = { type: string; text?: string; id?: string; name?: string };
 
 const textOf = (content: unknown) =>
@@ -63,7 +63,7 @@ const textOf = (content: unknown) =>
         .join("")
     : "";
 
-/** A shell command's ending marker (DSH's bash tool, on a line of its own): the exit code, or how it was stopped. */
+/** A shell command's ending marker (the Work AI engine's bash tool, on a line of its own): the exit code, or how it was stopped. */
 const SHELL_END = /(?:^|\n)\[(?:exit code: (-?\d+)|killed by signal: [^\]\n]+|timed out after \d+ms)\]\s*$/;
 const SHELL_TOOLS = new Set(["bash", "pwsh"]);
 
@@ -77,7 +77,7 @@ export function notRunReason(text: string): string | null {
 }
 
 /**
- * How a shell command failed, from the marker DSH ends its output with: its exit code (null when a
+ * How a shell command failed, from the marker the Work AI engine ends its output with: its exit code (null when a
  * signal or the timeout stopped it). Null when it succeeded.
  */
 export function shellFailure(text: string): { exitCode: number | null } | null {
@@ -88,10 +88,10 @@ export function shellFailure(text: string): { exitCode: number | null } | null {
 }
 
 /**
- * Translate one DSH session event into Aatmiq's vocabulary (or nothing). `calls` remembers each
+ * Translate one Work AI engine session event into Aatmiq's vocabulary (or nothing). `calls` remembers each
  * call's tool by its id, so a shell command that exits non-zero can be reported as failed.
  */
-export function mapEvent(ev: DshSessionEvent, calls?: Map<string, string>): HarnessEvent | null {
+export function mapEvent(ev: EngineSessionEvent, calls?: Map<string, string>): HarnessEvent | null {
   const d = ev.data ?? {};
   switch (ev.type) {
     case "user/message": {
@@ -133,7 +133,7 @@ export function mapEvent(ev: DshSessionEvent, calls?: Map<string, string>): Harn
       const text = stripReminders(textOf(m?.content));
       const name = calls?.get(callId);
       calls?.delete(callId);
-      // DSH returns a command that exited non-zero as a result; for people it's a failed step.
+      // The Work AI engine returns a command that exited non-zero as a result; for people it's a failed step.
       const failed = !m?.isError && name && SHELL_TOOLS.has(name) ? shellFailure(text) : null;
       const notRun = m?.isError ? notRunReason(text) : null;
       return {
@@ -347,10 +347,10 @@ async function runtimeEnv(spec: TaskSpec): Promise<NodeJS.ProcessEnv> {
   };
 }
 
-export function createDshEngine(opts: { launcher?: Launcher; initializeTimeoutMs?: number } = {}): HarnessEngine {
+export function createWorkEngine(opts: { launcher?: Launcher; initializeTimeoutMs?: number } = {}): HarnessEngine {
   const launcher = opts.launcher ?? processLauncher;
   return {
-    id: "dsh",
+    id: "work",
     async start(spec, onEvent) {
       await mkdir(spec.workdir, { recursive: true });
       await mkdir(spec.homeDir, { recursive: true });
@@ -360,7 +360,7 @@ export function createDshEngine(opts: { launcher?: Launcher; initializeTimeoutMs
         const gid = spec.gid ?? spec.uid;
         for (const p of [spec.workdir, spec.homeDir, patchPath]) await chown(p, spec.uid, gid);
       }
-      const cli = await dshCli();
+      const cli = await workEngineCli();
       const child = launcher.spawn({ cli, argv: ["--profile", "sdk", "--patch", patchPath], cwd: spec.workdir, env: await runtimeEnv(spec), spec });
 
       let stderr = "";
@@ -421,7 +421,7 @@ export function createDshEngine(opts: { launcher?: Launcher; initializeTimeoutMs
       };
       transport.onNotification((method, params) => {
         if (method === "session.event") {
-          const mapped = mapEvent(params.event as DshSessionEvent, calls);
+          const mapped = mapEvent(params.event as EngineSessionEvent, calls);
           if (!mapped) return;
           if (params.sessionId !== sessionId) {
             if (mapped.type === "tool_call" || mapped.type === "tool_result") onEvent(mapped);

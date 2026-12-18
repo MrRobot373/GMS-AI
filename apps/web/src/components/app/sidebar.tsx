@@ -211,16 +211,16 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   // turned it on); a task page shows the list of the engine the task belongs to.
   const workInfo = useWorkInfo(can("work") ? workspaceId : "");
   const hasSuper = !SUPER_AI_HIDDEN && !!workInfo.data?.superAi;
-  const dshTasks = useWorkTasks(can("work") ? workspaceId : "");
+  const workAiTasks = useWorkTasks(can("work") ? workspaceId : "");
   const superTasks = useWorkTasks(can("work") && hasSuper ? workspaceId : "", "claude");
   const inSuper = pathname.startsWith("/app/work/super") || (hasSuper && (superTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));
   const hasAgent = !!workInfo.data?.agentAi;
-  const agentTasks = useWorkTasks(can("work") && hasAgent ? workspaceId : "", "opencode");
+  const agentTasks = useWorkTasks(can("work") && hasAgent ? workspaceId : "", "agent");
   const inAgent = pathname.startsWith("/app/work/agent") || (hasAgent && (agentTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));
   const hasComputer = !COMPUTER_AI_HIDDEN && !!workInfo.data?.computerAi;
   const computerTasks = useWorkTasks(can("work") && hasComputer ? workspaceId : "", "computer");
   const inComputer = pathname.startsWith("/app/work/computer") || (hasComputer && (computerTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));
-  const workTasks = inSuper ? superTasks : inAgent ? agentTasks : inComputer ? computerTasks : dshTasks;
+  const workTasks = inSuper ? superTasks : inAgent ? agentTasks : inComputer ? computerTasks : workAiTasks;
   const codeWorkspaces = useCodeWorkspaces(inCode && can("code") ? workspaceId : "");
   const approvalsQ = usePendingApprovals(can("work") ? workspaceId : "");
   const pendingApprovals = approvalsQ.data?.length ?? 0;

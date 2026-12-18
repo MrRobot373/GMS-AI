@@ -44,7 +44,7 @@
 | Directory sync: SCIM provisioning (Okta, Entra ID, OneLogin, JumpCloud) and a read-only LDAP / Active Directory sync on a schedule; people and groups created, updated and deactivated, with a hold-back against mass deactivation ([details](docs/04-single-sign-on.md#directory-sync)) | ✅ |
 | Licensing: Ed25519 license keys verified offline, seats/sections/features/workspace limits, daily check-ins (counts only), grace periods, Admin → License ([details](docs/05-license-server.md)) | ✅ |
 | License server + Super Admin console: customers, issue/change/revoke licenses, check-ins, release channel | ✅ `apps/license-server`, `apps/license-console` |
-| Work AI: agent tasks on DeepSeek Harness with a live timeline, plan, files, approvals for risky steps, follow-ups, queue, private web search (SearXNG), a browser the agent drives (forms ask first, no private network), MCP connectors, skills, schedules, per-task isolation (own Unix user, or optionally its own container with CPU/memory limits and no network beyond Aatmiq's proxy), metering ([details](docs/06-work-ai.md)) | ✅ |
+| Work AI: agent tasks on the Work AI engine with a live timeline, plan, files, approvals for risky steps, follow-ups, queue, private web search (SearXNG), a browser the agent drives (forms ask first, no private network), MCP connectors, skills, schedules, per-task isolation (own Unix user, or optionally its own container with CPU/memory limits and no network beyond Aatmiq's proxy), metering ([details](docs/06-work-ai.md)) | ✅ |
 | Connectors: catalog of 45 apps (Gmail, Google Calendar/Drive/Docs, Slack, GitHub, GitLab, Notion, Canva, Jira…), each person signs in to their own account, checked against the real services ([setup](docs/09-connectors.md)) | ✅ |
 | Built-in skill library: 73 skills for software, data, documents, business, and platform work, admins switch each on or off ([list](docs/08-skills.md)) | ✅ |
 | Code: Aatmiq Code (Code-OSS) in the browser, per-person IDE as your own user, terminals, Git (clone, your name on commits), Open VSX extensions, and the Aatmiq panel: a coding agent with approvals and diffs; optionally on its own hostname (`IDE_URL`) so extensions can't act on Aatmiq ([details](docs/07-code.md)) | ✅ |
@@ -66,7 +66,7 @@ packages/model-gateway  Provider adapters (Ollama / OpenAI-compatible), streamin
 packages/calculators  GEM AI calculators: formulas, units, expression/symbolic engines, golden tests
 packages/license    License key format, signing/verification, plan presets, grace rules
 packages/ui         Shared design system (buttons, fields, dialogs, charts, theme)
-packages/harness    Work AI agent engine adapter (DeepSeek Harness), its plugin and risk policy
+packages/harness    Work AI agent engine adapter (the Work AI engine), its plugin and risk policy
 apps/code           Aatmiq Code: builds the IDE from a pinned Code-OSS server build + our patches and extensions
 deploy/             Dockerfiles and docker-compose stack
 docs/               Plans, specs and decisions

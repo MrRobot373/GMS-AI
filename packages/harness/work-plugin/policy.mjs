@@ -1,5 +1,5 @@
 /**
- * Which tool calls need a person's approval. Shared by the DSH plugin (runtime side) and tests.
+ * Which tool calls need a person's approval. Shared by the Work AI engine plugin (runtime side) and tests.
  * Plain JavaScript on purpose: it is loaded directly by the harness runtime.
  *
  * Modes: "never" (sandbox only), "risky" (default: destructive, privileged, network, outbound
@@ -234,7 +234,7 @@ export function withoutOwnDeletes(cmd, confine, since) {
 
 const IS_WIN = process.platform === "win32";
 const SHELLS = new Set(["bash", "pwsh", "powershell", "shell"]);
-/** File tools (Work AI's, Claude Code's as Work AI names them, opencode's) and the arguments that name a path. */
+/** File tools (Work AI's, Claude Code's as Work AI names them, the Agent AI engine's) and the arguments that name a path. */
 const FILE_TOOLS = new Set(["read", "write", "edit", "multiedit", "read_image", "glob", "grep", "list", "ls", "view", "notebook_edit", "patch"]);
 const PATH_ARGS = ["file_path", "filePath", "path", "notebook_path", "filename", "directory", "dir", "cwd", "workdir"];
 

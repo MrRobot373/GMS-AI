@@ -57,7 +57,7 @@ export function summarize(rows) {
 }
 
 /** A Markdown table: one row per task, one column per engine, plus the overall pass rate. */
-export function report(rows, { tasks, engines, names = { dsh: "Work AI", claude: "Super AI" } }) {
+export function report(rows, { tasks, engines, names = { work: "Work AI", claude: "Super AI" } }) {
   const sums = summarize(rows);
   const cell = (taskId, engine) => {
     const s = sums.find((x) => x.taskId === taskId && x.engine === engine);

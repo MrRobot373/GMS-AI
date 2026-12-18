@@ -51,7 +51,7 @@ export function memoryStorage(): Storage {
 
 export async function startHarness(
   extra: Partial<Config> = {},
-  opts: { fetch?: typeof fetch; ytDlp?: YtDlpRunner; resolve?: (host: string) => Promise<string[]>; workEngine?: HarnessEngine; opencodeEngine?: HarnessEngine } = {},
+  opts: { fetch?: typeof fetch; ytDlp?: YtDlpRunner; resolve?: (host: string) => Promise<string[]>; workEngine?: HarnessEngine; agentEngine?: HarnessEngine } = {},
 ): Promise<Harness> {
   const url = process.env.TEST_DATABASE_URL!;
   const cfg: Config = {
@@ -72,7 +72,7 @@ export async function startHarness(
       end loop;
     end $$;`);
   const storage = memoryStorage();
-  const app = await buildApp(db, cfg, { storage, fetch: opts.fetch, resolve: opts.resolve, ytDlp: opts.ytDlp, workEngine: opts.workEngine, opencodeEngine: opts.opencodeEngine });
+  const app = await buildApp(db, cfg, { storage, fetch: opts.fetch, resolve: opts.resolve, ytDlp: opts.ytDlp, workEngine: opts.workEngine, agentEngine: opts.agentEngine });
   await app.ready();
 
   const absorb = (j: Jar, set: unknown) => {

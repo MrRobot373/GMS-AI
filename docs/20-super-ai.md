@@ -5,20 +5,20 @@
 > `apps/api/src/routes/work.ts` to `true` and `SUPER_AI_HIDDEN` in `apps/web/src/lib/work.ts` to `false`.
 
 Super AI runs a Work AI task on **Claude Code's agent loop** (Anthropic's Agent SDK) instead of the
-DeepSeek Harness (DSH). It is a second engine behind the same product surface, built **plain** so the two
+The Work AI engine. It is a second engine behind the same product surface, built **plain** so the two
 can be tested against each other and the better one chosen. Work AI is untouched.
 
 ## What is the same, what is different
 
-| | Work AI (DSH) | Super AI (Claude Code) |
+| | Work AI | Super AI (Claude Code) |
 |---|---|---|
-| Agent loop, system prompt, built-in tools, task list, skills, memory, compaction | DSH's, patched by us | Claude Code's own, unmodified |
+| Agent loop, system prompt, built-in tools, task list, skills, memory, compaction | The Work AI engine's, patched by us | Claude Code's own, unmodified |
 | Models, quotas, usage metering, retries, window fitting | Aatmiq's gateway | **the same gateway** (a translating endpoint, below) |
 | Task storage, files, task page, approvals, history, skills library | shared | shared |
 | Web search and page reading | our SearXNG-backed tools | the same, as two in-process tools |
 | Browser, documents, calculators and connectors | yes | **the same** (Work AI's own tool definitions, as an in-process MCP server; connectors as Claude Code's own MCP servers) |
 | Acceptance checklist, independent reviewer, stages, office audit, edit repair, "check your work" nudges, plan-completion enforcement, context re-injection | yes (docs/19) | **no**: that is the point of "plain"; only "you stopped before finishing" and "open the page you built" are sent |
-| Context condensing | DSH's, with budgets from the model's window | Claude Code's own, set to the model's window (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`) |
+| Context condensing | The Work AI engine's, with budgets from the model's window | Claude Code's own, set to the model's window (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`) |
 | Where it runs | process or container | process only for now |
 
 ## How it is wired
@@ -38,7 +38,7 @@ POST /api/internal/work/llm/v1/chat/completions  the existing gateway route: mod
 * The engine is `packages/harness/src/claude/engine.ts` (`createClaudeEngine`), the second implementation
   of `HarnessEngine`. `claude/map.ts` turns SDK messages into the neutral events and gives tools Work AI's
   names (Bash → `bash`, Edit → `edit`…), so the task page treats both alike.
-* A task has `engine = "dsh" | "claude"` (migration 0028). The task service starts the right engine and, for
+* A task has `engine = "work" | "claude"` (migration 0028). The task service starts the right engine and, for
   `claude`, sets `plain`, which switches off the Work-AI-only behaviors in `services/work.ts`.
 * **Claude Code is left as it ships.** Its own tools (shell, read, write, edit, subagents, questions, plan mode,
   worktrees, its task list, its tool search), its own skills, memory (`CLAUDE.md`, `.claude/` in the task's folder),
@@ -48,7 +48,7 @@ POST /api/internal/work/llm/v1/chat/completions  the existing gateway route: mod
   gateway answers from the task's model whatever the name); the model's window, compaction point (75%) and output
   cap; a per-task Unix user and home; a Windows profile; telemetry, error reports and update checks off; our two
   private web tools (`web_search`, `web_fetch`), because Anthropic's hosted `WebSearch`/`WebFetch` can't work here;
-  Work AI's browser, documents and calculator tools (`claude/tools.ts` adapts the definitions in `dsh-plugin/`, so
+  Work AI's browser, documents and calculator tools (`claude/tools.ts` adapts the definitions in `work-plugin/`, so
   there is one copy) and the task's connectors; and a short brief for this platform (whose product it is, check the
   work by running it and say plainly what was and wasn't checked, how to try a page in the browser, the limits).
 * **Our tools are always listed** (`alwaysLoad`): Claude Code would otherwise put MCP tools behind its tool search, and a
@@ -129,7 +129,7 @@ Same brief, Nemotron 3 Ultra, run one after the other on the same server, then e
 (`file://`) and used by a script: add three expenses, a negative amount, totals and bars, reload, a category filter,
 CSV export, a CSV import with two bad rows, delete, a 375 px window.
 
-| | Work AI (DSH, checklist + reviewer) | Super AI (Claude Code) |
+| | Work AI (checklist + reviewer) | Super AI (Claude Code) |
 |---|---|---|
 | Time | 13 min 13 s | 5 min 30 s |
 | Input / output tokens | 8.88 M / 47 K | 2.15 M / 16 K |
@@ -149,7 +149,7 @@ phone layout. One run each: read it as a direction, not a verdict.
 Each output was opened and used the way a person would (apps and games from the folder, `file://`; office files
 through `office_audit.py`), not judged from the engines' own reports.
 
-| Brief | Work AI (DSH, checklist + reviewer) | Super AI (Claude Code) |
+| Brief | Work AI (checklist + reviewer) | Super AI (Claude Code) |
 |---|---|---|
 | Expense tracker | works; phone layout broken (table overflows). 13 min, 8.9 M tokens in | **works, phone layout fine**. 5.5 min, 2.1 M |
 | Northwind office pack | **0 audit failures** (8-page report, 12 slides with notes, 1,147 formulas); reviewer 25/25. 49 min, 14.0 M | 1 failure (report 13 pages, 5-9 asked) and stopped mid-fix ("Let me try a different approach…"). 15 min, 1.45 M |
@@ -198,7 +198,7 @@ product keeps its own branding. The public text does not say whether the SDK or 
 redistributed in an on-prem or offline bundle, or whether pointing it at your own gateway and non-Claude
 models is allowed in a product. Until Anthropic answers those in writing, treat Super AI as an
 **evaluation feature**: off by default, not in the default image, loaded only when a task starts. Open
-questions to put to Anthropic are in the answer to "Instead of dsh I can use claude code harness?"
+questions to put to Anthropic are in the answer to "Instead of work I can use claude code harness?"
 (session notes) and summarized in `docs/decisions.md` (D52).
 
 ## How to compare the two
@@ -221,7 +221,7 @@ node scripts/engine-compare.mjs --prompt-file scripts/briefs/northwind-q3-pack.m
 ```
 
 `--audit` runs the document audit on any Excel, PowerPoint and Word files each engine made. Super AI has to be
-on (Admin → Work AI → Super AI) and installed. `--engine dsh` or `--engine claude` runs just one.
+on (Admin → Work AI → Super AI) and installed. `--engine work` or `--engine claude` runs just one.
 
 Judging: run the same brief on both, with the same model, from the two tabs, and judge the outputs the same way
 (open the files, read the pages; for documents `packages/skills/library/document-checks/scripts/office_audit.py`
@@ -235,7 +235,7 @@ One brief (the Northwind pack), one model (Nemotron 3 Super, Auto's pick), one r
 `office_audit.py` and the same requirements (notes, contents field, page numbers, header title, 5-9 pages,
 10-12 slides, 2 charts, formulas). Small samples: read them as a first look, not a verdict.
 
-| | Work AI as first built (plain DSH) | Super AI (plain Claude Code) | Work AI with all its additions |
+| | Work AI as first built (plain Work AI engine) | Super AI (plain Claude Code) | Work AI with all its additions |
 |---|---|---|---|
 | Time | 6.3 min | 6.6 min | 71 min (4 review rounds) |
 | Input / output tokens | 3.63 M / 57 K | 3.87 M / 74 K | not comparable |
@@ -245,12 +245,12 @@ One brief (the Northwind pack), one model (Nemotron 3 Super, Auto's pick), one r
 | Report | 12 pages, typed contents | 5 pages, typed contents, no page numbers | 6 pages, real contents field |
 | What its final answer said | "all verified" (not true in places) | listed what was not met, candidly | "30 of 36 requirements met", rest named |
 
-* Plain Claude Code did somewhat better than plain DSH on this brief and was more candid about what it had not done. It
+* Plain Claude Code did somewhat better than plain Work AI engine on this brief and was more candid about what it had not done. It
   did not use the skill library (no `document-checks`, no `outline_to_pptx.py` charts), which is the main reason it
   still fails the audit. Work AI's additions (checklist, reviewer, audit loop) are what closed most of the gap,
   at a large cost in time.
 * Claude Code's own prompt and tool definitions are large: about 17,800 input tokens per request here (53K for a
-  three-step task). On a 32K window that leaves little room; Work AI's DSH setup is much smaller.
+  three-step task). On a 32K window that leaves little room; Work AI's engine setup is much smaller.
 * A real, correct small task (a primes script, run and explained) took 15.6 s on Super AI.
 
 What to try next: the same two engines with the same additions (give Super AI the checklist and reviewer through

@@ -1,22 +1,22 @@
 /**
  * Work AI's own tools for Super AI (docs/20-super-ai.md): the same browser, documents and calculator
- * tools, defined once in dsh-plugin/ and given to Claude Code as an in-process MCP server. Only the
- * shape changes: DSH's parameter lists become zod shapes and its results become MCP text.
+ * tools, defined once in work-plugin/ and given to Claude Code as an in-process MCP server. Only the
+ * shape changes: the Work AI engine's parameter lists become zod shapes and its results become MCP text.
  */
-import { browserTools } from "../../dsh-plugin/browser.mjs";
-import { calculatorTools } from "../../dsh-plugin/calculators.mjs";
-import { documentTools } from "../../dsh-plugin/documents.mjs";
-import { recallTools } from "../../dsh-plugin/recall.mjs";
+import { browserTools } from "../../work-plugin/browser.mjs";
+import { calculatorTools } from "../../work-plugin/calculators.mjs";
+import { documentTools } from "../../work-plugin/documents.mjs";
+import { recallTools } from "../../work-plugin/recall.mjs";
 
-/** A tool as dsh-plugin/ defines it (DSH's defineTool input). */
-export interface DshTool {
+/** A tool as work-plugin/ defines it (the Work AI engine's defineTool input). */
+export interface PluginTool {
   name: string;
   description: string;
-  parameters: Record<string, DshParam>;
+  parameters: Record<string, PluginParam>;
   output?: { render?: (args: unknown, value: unknown) => { type: string; text?: string }[] };
   execute: (args: Record<string, unknown>, exec: { signal?: AbortSignal }) => Promise<unknown>;
 }
-interface DshParam {
+interface PluginParam {
   type: string;
   required?: boolean;
   description?: string;
@@ -26,9 +26,9 @@ interface DshParam {
 type Z = typeof import("zod").z;
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 
-/** A DSH parameter list as a zod shape (what the SDK's tool() takes). */
-export function zodShape(z: Z, params: Record<string, DshParam>): Record<string, unknown> {
-  const one = (p: DshParam): import("zod").ZodTypeAny => {
+/** A Work AI engine parameter list as a zod shape (what the SDK's tool() takes). */
+export function zodShape(z: Z, params: Record<string, PluginParam>): Record<string, unknown> {
+  const one = (p: PluginParam): import("zod").ZodTypeAny => {
     switch (p.type) {
       case "integer":
         return z.number().int();
@@ -51,8 +51,8 @@ export function zodShape(z: Z, params: Record<string, DshParam>): Record<string,
   );
 }
 
-/** Run a DSH tool for the SDK: its rendered text, or the error as a failed result the model reads. */
-export async function runDshTool(t: DshTool, args: Record<string, unknown>, signal?: AbortSignal): Promise<Text> {
+/** Run a Work AI engine tool for the SDK: its rendered text, or the error as a failed result the model reads. */
+export async function runPluginTool(t: PluginTool, args: Record<string, unknown>, signal?: AbortSignal): Promise<Text> {
   try {
     const value = await t.execute(args ?? {}, { signal });
     const blocks = t.output?.render ? t.output.render(args, value) : [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }];
@@ -67,14 +67,14 @@ export async function runDshTool(t: DshTool, args: Record<string, unknown>, sign
 export function workAiTools(
   spec: { browser?: boolean; calculators?: boolean; review?: boolean },
   call: (path: string, init?: RequestInit) => Promise<any>,
-): DshTool[] {
-  const define = (d: unknown) => d as DshTool;
+): PluginTool[] {
+  const define = (d: unknown) => d as PluginTool;
   const browser = (body: object, signal?: AbortSignal) => call("/browser", { method: "POST", body: JSON.stringify(body), signal });
   const all = [
-    ...(spec.browser ? (browserTools(define, browser) as DshTool[]) : []),
-    ...(spec.review ? [] : (documentTools(define, call) as DshTool[])),
-    ...(spec.calculators ? (calculatorTools(define, call) as DshTool[]) : []),
-    ...(recallTools(define, call) as DshTool[]),
+    ...(spec.browser ? (browserTools(define, browser) as PluginTool[]) : []),
+    ...(spec.review ? [] : (documentTools(define, call) as PluginTool[])),
+    ...(spec.calculators ? (calculatorTools(define, call) as PluginTool[]) : []),
+    ...(recallTools(define, call) as PluginTool[]),
   ];
   // Claude Code reads an image with its own Read tool (there is no read_image here).
   return all.map((t) => ({ ...t, description: t.description.replace(/\bread_image\b/g, "Read") }));

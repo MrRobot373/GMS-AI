@@ -1,5 +1,5 @@
 /**
- * Runs the real DeepSeek Harness runtime against a fake Aatmiq control server:
+ * Runs the real Work AI engine runtime against a fake Aatmiq control server:
  * a scripted OpenAI-compatible model, the approval endpoint and web search.
  */
 import { existsSync } from "node:fs";
@@ -9,16 +9,16 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDshEngine, lastWords, mapEvent, networkEnv, notRunReason, prependPath, readableBy, shellFailure } from "./dsh/engine";
-import { buildPatch, contextBudget } from "./dsh/patch";
+import { createWorkEngine, lastWords, mapEvent, networkEnv, notRunReason, prependPath, readableBy, shellFailure } from "./work-engine/engine";
+import { buildPatch, contextBudget } from "./work-engine/patch";
 import { parse } from "yaml";
 import { APPROVAL_PRESETS } from "@aatmiq/shared";
 import { classifyRisk } from "./policy";
-import { reviewDenial } from "../dsh-plugin/policy.mjs";
-import { containerArgs, containerEnv, egressToken, type ContainerOptions } from "./dsh/container";
-import { cleanArgs, describeCommand, dropCallArtefacts, planReminder, stripReminders } from "../dsh-plugin/tooling.mjs";
-import { formatResults } from "../dsh-plugin/documents.mjs";
-import { formatPage, SEARCH_READ_LINE, WEB_GUIDANCE } from "../dsh-plugin/web.mjs";
+import { reviewDenial } from "../work-plugin/policy.mjs";
+import { containerArgs, containerEnv, egressToken, type ContainerOptions } from "./work-engine/container";
+import { cleanArgs, describeCommand, dropCallArtefacts, planReminder, stripReminders } from "../work-plugin/tooling.mjs";
+import { formatResults } from "../work-plugin/documents.mjs";
+import { formatPage, SEARCH_READ_LINE, WEB_GUIDANCE } from "../work-plugin/web.mjs";
 import type { HarnessEvent, TaskSpec } from "./types";
 
 let server: Server;
@@ -164,7 +164,7 @@ async function runTurn(text: string, s?: TaskSpec) {
   let done!: () => void;
   const finished = new Promise<void>((r) => (done = r));
   const theSpec = s ?? (await spec());
-  const rt = await createDshEngine().start(theSpec, (e) => {
+  const rt = await createWorkEngine().start(theSpec, (e) => {
     events.push(e);
     if (e.type === "turn_end") done();
   });
@@ -459,7 +459,7 @@ describe("step results", () => {
     expect(shellFailure("partial\n[killed by signal: SIGKILL]")).toEqual({ exitCode: null });
     expect(shellFailure("partial\n[timed out after 120000ms]")).toEqual({ exitCode: null });
     expect(shellFailure("[exit code: 2]")).toEqual({ exitCode: 2 });
-    // Only DSH's own marker line counts, not text that ends the same way.
+    // Only the Work AI engine's own marker line counts, not text that ends the same way.
     expect(shellFailure("echo said done[exit code: 1]")).toBeNull();
     const calls = new Map<string, string>();
     mapEvent({ type: "tool/call", data: { callId: "c1", name: "bash", args: { command: "python3 x.py" } } }, calls);
@@ -546,7 +546,7 @@ linuxOnly("container mode", () => {
   const env = { AATMIQ_TOKEN: "secret-token-value", HOME: "/data/work/t-123/runtime", HTTPS_PROXY: "http://corp:8080" };
 
   it("mounts only the task folder from the volume, with the task's user, limits and no privileges", () => {
-    const args = containerArgs(opts, { cli: "/opt/dsh/bin.js", argv: ["--profile", "sdk"], cwd: spec.workdir, env, spec });
+    const args = containerArgs(opts, { cli: "/opt/work-engine/bin.js", argv: ["--profile", "sdk"], cwd: spec.workdir, env, spec });
     const joined = args.join(" ");
     expect(args.slice(0, 4)).toEqual(["run", "-i", "--rm", "--init"]);
     expect(joined).toContain("--mount type=volume,src=aatmiq_files,dst=/data/work/t-123,volume-subpath=work/t-123");
@@ -556,7 +556,7 @@ linuxOnly("container mode", () => {
     expect(joined).toContain("--cpus 1.5 --memory 2048m --memory-swap 2048m --pids-limit 512");
     expect(joined).toContain("--cap-drop ALL --security-opt no-new-privileges --read-only");
     expect(joined).toContain("--name aatmiq-task-t-123 --label aatmiq.task=t-123");
-    expect(args.slice(-6)).toEqual(["--entrypoint", "node", "aatmiq-api:1.2", "/opt/dsh/bin.js", "--profile", "sdk"]);
+    expect(args.slice(-6)).toEqual(["--entrypoint", "node", "aatmiq-api:1.2", "/opt/work-engine/bin.js", "--profile", "sdk"]);
     // Values never reach the command line; the CLI reads them from its environment.
     expect(joined).not.toContain("secret-token-value");
     expect(joined).toContain("--env AATMIQ_TOKEN");
@@ -590,7 +590,7 @@ describe("patch", () => {
     expect(y).toMatch(/- id: web-search-deepseek\n {2}disabled: true/);
     expect(y).toContain("searchProvider: aatmiq");
     expect(y).not.toContain("task-secret-token");
-    // web_search stays DSH's; web_fetch is Aatmiq's own.
+    // web_search stays the Work AI engine's; web_fetch is Aatmiq's own.
     expect(y).toMatch(/- id: tool-web\n {2}name: "@deepseek-ai\/dsh-tool-web"\n {2}config:\n {4}fetch: false/);
   });
   it("tells the agent to state only what it read, keep scratch work apart and close with a summary", async () => {
@@ -614,7 +614,7 @@ describe("context window", () => {
   it("shares out a 32K window so compaction can run (the stock 64K headroom never let it)", () => {
     const b = contextBudget(32_768);
     expect(b).toMatchObject({ maxOutput: 8192, summaryTokens: 3276, headroom: 4300 });
-    // DSH compacts at min(ratio × window, window − reply − headroom): well inside the window.
+    // The Work AI engine compacts at min(ratio × window, window − reply − headroom): well inside the window.
     expect(b.threshold).toBe(20_276);
     expect(b.threshold).toBeGreaterThan((b.window - b.maxOutput) * b.retainRatio);
     // A big window keeps its replies and summaries bounded.
@@ -678,7 +678,7 @@ describe("shell path", () => {
   });
 });
 
-linuxOnly("DeepSeek Harness engine", () => {
+linuxOnly("the Work AI engine", () => {
   it("runs a command in the task folder and reports each step", async () => {
     const { events, spec: s } = await runTurn("run: echo hello-aatmiq > note.txt && cat note.txt");
     const call = events.find((e) => e.type === "tool_call");
@@ -744,7 +744,7 @@ linuxOnly("DeepSeek Harness engine", () => {
   }, 60_000);
 
   it("condenses older steps before a small window fills up, and keeps working", async () => {
-    // The Ridge Riders failure: a 32K window, DSH's stock compaction never ran, the history grew
+    // The Ridge Riders failure: a 32K window, the Work AI engine's stock compaction never ran, the history grew
     // until the server cut it off. Here 16K, with steps that each add about 1,500 tokens.
     const s = { ...(await spec()), model: { key: "fake-model", name: "Fake", contextWindow: 16_384 } };
     const script = Array.from({ length: 10 }, (_, i) => ["bash", { description: `Step ${i + 1}`, command: `python3 -c "print('step${i + 1} ' + 'a' * 6000)"` }]);
@@ -956,7 +956,7 @@ describe("when the runtime goes away", () => {
   const launcher = { spawn: ({ cwd }: { cwd: string }) => spawn(process.execPath, ["-e", fake], { cwd, stdio: ["pipe", "pipe", "pipe"] }) };
   it("says why it stopped, in its own words, instead of \"JSON-RPC input closed\"", async () => {
     const events: HarnessEvent[] = [];
-    const rt = await createDshEngine({ launcher: launcher as never }).start(await spec(), (e) => events.push(e));
+    const rt = await createWorkEngine({ launcher: launcher as never }).start(await spec(), (e) => events.push(e));
     const err = await rt.send("hi").then(() => null, (e: Error) => e);
     expect(err?.message).toMatch(/^The agent runtime stopped \(exit code 7\): Error: Cannot find module '.\/browser.mjs'/);
     expect(err?.message).not.toContain("JSON-RPC");
@@ -966,8 +966,8 @@ describe("when the runtime goes away", () => {
 
 describe("the runtime's last words", () => {
   it("quote the error, not Node's footer, stack frames or the source caret", () => {
-    const crash = "node:internal/modules/cjs/loader:1228\n  throw err;\n  ^\n\nError: Cannot find module '/x/dsh.js'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1225:15)\n    at node:internal/main/run_main_module:28:49 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v22.22.0\n";
-    expect(lastWords(crash)).toBe("Error: Cannot find module '/x/dsh.js'");
+    const crash = "node:internal/modules/cjs/loader:1228\n  throw err;\n  ^\n\nError: Cannot find module '/x/work.js'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1225:15)\n    at node:internal/main/run_main_module:28:49 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: []\n}\n\nNode.js v22.22.0\n";
+    expect(lastWords(crash)).toBe("Error: Cannot find module '/x/work.js'");
     expect(lastWords("plugin aatmiq: SyntaxError: Unexpected token '?'\n")).toBe("plugin aatmiq: SyntaxError: Unexpected token '?'");
     expect(lastWords("")).toBe("");
   });

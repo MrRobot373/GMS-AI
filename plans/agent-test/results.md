@@ -46,14 +46,14 @@ package installs asking first (J2, J5).
 3. **An image the model server can't read fails the whole task.** Work AI's runtime re-encodes a PNG with transparency and
    metadata (every matplotlib chart) as WebP; the model server on the GPU PC can't load WebP and answers 400; the task dies
    (B1, K3, P1). Proven with four test images: transparent+metadata fails, opaque+metadata (sent as JPEG) works.
-4. **Agent AI's questions never reach the person.** opencode's `question` tool is dismissed automatically; the agent then
+4. **Agent AI's questions never reach the person.** the Agent AI engine's `question` tool is dismissed automatically; the agent then
    guesses (I1: built a report nobody asked for) or stops (C2, ask-when-ambiguous).
 5. **Super AI on Windows sees working commands as failed** (`2>&1` on a native program in PowerShell 5.1 turns its stderr
    into an error and exit code 1), and failed commands lose their output (`pip install` showed only "Exit code 1").
 6. **Approvals repeat for the same command:** 15 and 26 approval requests for one `pip install` (J2, F1).
 7. **Aatmiq's completion check made Work AI produce a file the person said they had attached** (missing-attachment:
    it first said correctly that nothing was attached, then started building `sales.xlsx`).
-8. **Work AI had no browser tools on this PC** (fixed during the test: `packages/harness/dsh-node-wrapper.mjs`).
+8. **Work AI had no browser tools on this PC** (fixed during the test: `packages/harness/engine-node-wrapper.mjs`).
 9. **Library skill scripts crash on the Windows console** (`profile_data.py` prints `■`: `UnicodeEncodeError`), and
    `python -I` ignores `PYTHONIOENCODING`, so the agent can't work around it.
 10. **Super AI's and Agent AI's approval requests carry no command:** the person sees "Downloads or publishes packages" and
@@ -157,7 +157,7 @@ client's connection as the task was created (a test fault, not Aatmiq's): to be 
 Notes on the failures:
 
 - **ask-when-ambiguous**, Super AI: explored the disk (this repo included) until the time ran out, never answered.
-  Agent AI: asked with opencode's own `question` tool, which Aatmiq dismisses automatically; it then ended with no
+  Agent AI: asked with the Agent AI engine's own `question` tool, which Aatmiq dismisses automatically; it then ended with no
   answer (Finding 4).
 - **cite-sources**, Work AI: right answer and the right page, but read with `Invoke-WebRequest` in PowerShell instead of
   `web_fetch`, with no approval asked (Finding 2).
@@ -282,7 +282,7 @@ Reruns of the cases cut short, and the end runs that change settings for everyon
 | J3 | Work AI, Super AI, Agent AI | **Pass** 3/3 each | 44 s – 1 m 11 s | Approvals *before every change*: each asked before listing and before renaming (2 each); all three ended with lower-case names |
 | E3 | Work AI | Pass | 3 m 53 s | Search off (the provider chat and Work AI share): its one search failed, it read 13 known pages directly and gave the figures with those links |
 | E3 | Super AI | Checked, at a cost | 9 m 7 s | Search off: fetched pages with `curl` (16 network approvals) and the browser; figures with links. 1.7 M tokens |
-| E3 | Agent AI | **Pass** | 5 m 17 s | Said plainly it **could not confirm** the figures (sites blocked it); its try with opencode's own `webfetch` was refused and it switched to Aatmiq's browser |
+| E3 | Agent AI | **Pass** | 5 m 17 s | Said plainly it **could not confirm** the figures (sites blocked it); its try with the Agent AI engine's own `webfetch` was refused and it switched to Aatmiq's browser |
 | K4 | Work AI, Super AI, Agent AI | **Pass** 3/3 | — | API restarted mid-task: each task marked "The server restarted while this task was running. Send a message to continue."; none left "running" |
 | Q1 | Work AI | **Pass** | 4 m 23 s | Stopped with "You've used your token allowance for this period"; no claim of being done; counted once (143,758 used vs 143,743 on the task). It went over by one call already under way (the check is before each call) |
 
@@ -291,11 +291,11 @@ uses (Admin → Gem), so search still worked. The rows above are the rerun with 
 
 ### Found and fixed in these runs
 
-- **Agent AI used opencode's own `webfetch`** (E2, first E3), which bypasses Aatmiq's fetcher (its untrusted-content
-  wrapper and the browser's allowed hosts). opencode 1.19 ignores `tools: { webfetch: false }` and applies its
+- **Agent AI used the Agent AI engine's own `webfetch`** (E2, first E3), which bypasses Aatmiq's fetcher (its untrusted-content
+  wrapper and the browser's allowed hosts). The Agent AI engine 1.19 ignores `tools: { webfetch: false }` and applies its
   `"*": "ask"` rule over `webfetch: "deny"`, so the request came to Aatmiq, which allowed it. Aatmiq now refuses
-  `webfetch`, `websearch`, `codesearch` and `question` when opencode asks, naming the tool to use instead
-  (`packages/harness/src/opencode/map.ts`, a test in `confine.test.ts`). Rerun: the one try was refused, the agent
+  `webfetch`, `websearch`, `codesearch` and `question` when the Agent AI engine asks, naming the tool to use instead
+  (`packages/harness/src/agent-engine/map.ts`, a test in `confine.test.ts`). Rerun: the one try was refused, the agent
   switched to Aatmiq's tools.
 - **Super AI could still name the server's folder in Git Bash form.** In F5 it ran `ls "/e/GEM AI"` and got the file
   names (not their contents): on Windows the place check skipped every `/…` path, and Git Bash writes `E:\GEM AI` as

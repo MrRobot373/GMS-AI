@@ -31,7 +31,7 @@ const confirm = {
 };
 
 /**
- * @param {Function} defineTool DSH's defineTool
+ * @param {Function} defineTool the Work AI engine's defineTool
  * @param {(body: object, signal?: AbortSignal) => Promise<any>} browser posts an action to Aatmiq
  */
 /** Calls that only look at a page (not ones that use it). */

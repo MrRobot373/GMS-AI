@@ -8,13 +8,13 @@
   "exports": {
     ".": "./src/index.ts",
     "./package.json": "./package.json",
-    "./dsh-plugin/*": "./dsh-plugin/*",
-    "./opencode/*": "./opencode/*"
+    "./work-plugin/*": "./work-plugin/*",
+    "./agent-plugin/*": "./agent-plugin/*"
   },
   "files": [
     "src",
-    "dsh-plugin",
-    "opencode"
+    "work-plugin",
+    "agent-plugin"
   ],
   "scripts": {
     "typecheck": "tsc -p .",
@@ -34,5 +34,5 @@
     "opencode-ai": "1.19.6",
     "vitest": "^3.2.4"
   },
-  "description": "Work AI engine adapter. The DeepSeek Harness runtime itself is a dev dependency here; production images install it at /opt/dsh (deploy/dsh) and point AATMIQ_DSH_CLI at it."
+  "description": "Work AI and Agent AI engine adapters. The engines' runtimes are dev dependencies here; production images install the Work AI engine at /opt/work-engine (deploy/work-engine) and point AATMIQ_WORK_ENGINE_CLI at it."
 }

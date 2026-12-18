@@ -1,5 +1,5 @@
 /**
- * Builds the Cordis patch that turns DSH's stock `sdk` profile into an Aatmiq task runtime:
+ * Builds the Cordis patch that turns the Work AI engine's stock `sdk` profile into an Aatmiq task runtime:
  * models come from Aatmiq's gateway, approvals and web search go through Aatmiq, and anything
  * that could reach a third-party cloud or change the runtime itself is switched off.
  */
@@ -13,7 +13,7 @@ export const PROVIDER_ID = "aatmiq";
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.floor(n)));
 
 /**
- * How a model's context window is shared out. DSH's stock compaction keeps 65,536 tokens of
+ * How a model's context window is shared out. The Work AI engine's stock compaction keeps 65,536 tokens of
  * headroom and lets one reply take 32,768, so on a 32K window it never compacts: the history grows
  * until the model server cuts it off. Here every budget is a share of the real window.
  *
@@ -30,7 +30,7 @@ export function contextBudget(window: number) {
   const headroom = summaryTokens + 1024;
   const threshold = Math.min(Math.floor(window * 0.8), window - maxOutput - headroom);
   // Before summarizing, every tool result longer than this (characters) is cut to its start and end;
-  // often that frees enough room by itself. A quarter of the window: 8,192 on 32K, as DSH's default.
+  // often that frees enough room by itself. A quarter of the window: 8,192 on 32K, as the Work AI engine's default.
   const pruneChars = clamp(window / 4, 2048, 65_536);
   return { window, maxOutput, summaryTokens, headroom, thresholdRatio: 0.8, retainRatio: 0.2, threshold, pruneChars };
 }
@@ -172,7 +172,7 @@ export function buildPatch(spec: TaskSpec): string {
       config: { thresholdChars: budget.pruneChars, headChars: Math.floor(budget.pruneChars / 2), tailChars: Math.floor(budget.pruneChars / 8) },
     },
     { id: "web", name: "@deepseek-ai/dsh-web", config: { searchProvider: PROVIDER_ID, fetchProvider: "http" } },
-    // web_search stays DSH's; web_fetch is Aatmiq's (dsh-plugin/web.mjs): a page's main text, in parts, PDFs too.
+    // web_search stays the Work AI engine's; web_fetch is Aatmiq's (work-plugin/web.mjs): a page's main text, in parts, PDFs too.
     { id: "tool-web", name: "@deepseek-ai/dsh-tool-web", config: { fetch: false, searchTimeoutMs: 60_000 } },
     // Every approval goes to Aatmiq, whatever the sandbox mode (the stock profile skips asking when unconfined).
     { id: "approval", name: "@deepseek-ai/dsh-user-approval", config: { policy: "ask" } },
@@ -187,7 +187,7 @@ export function buildPatch(spec: TaskSpec): string {
   const inserts: Record<string, unknown>[] = [
     {
       id: "aatmiq",
-      name: harnessFile("dsh-plugin/aatmiq.mjs"),
+      name: harnessFile("work-plugin/aatmiq.mjs"),
       config: {
         controlUrl: spec.controlUrl,
         taskId: spec.taskId,

@@ -1,12 +1,12 @@
 /**
- * opencode's server events as Aatmiq's engine-neutral events (Agent AI). Pure, so the mapping is tested without
+ * The Agent AI engine's server events as Aatmiq's engine-neutral events (Agent AI). Pure, so the mapping is tested without
  * starting anything. Tool names and arguments get Work AI's (filePath → file_path, todowrite → todo_write…) so the task
  * page, its file list and the approval rules treat every engine alike.
  */
 import { isAbsolute, relative, resolve } from "node:path";
 import type { HarnessEvent } from "../types";
 
-export interface OpencodeEvent {
+export interface AgentEngineEvent {
   type: string;
   properties: Record<string, any>;
 }
@@ -21,7 +21,7 @@ const NAMES: Record<string, string> = {
   list: "ls",
 };
 
-/** Work AI's name for an opencode tool: Aatmiq's own lose their aatmiq_ prefix, a connector's become mcp__<name>__<tool>. */
+/** Work AI's name for an Agent AI engine tool: Aatmiq's own lose their aatmiq_ prefix, a connector's become mcp__<name>__<tool>. */
 export function toolName(name: string, connectors: string[] = []): string {
   if (NAMES[name]) return NAMES[name]!;
   if (name.startsWith("aatmiq_")) return name.slice("aatmiq_".length);
@@ -42,7 +42,7 @@ export function toolArgs(input: unknown): unknown {
   return a;
 }
 
-export interface OpencodeState {
+export interface AgentEngineState {
   sessionId: string;
   connectors: string[];
   /** Calls already announced, and those already answered. */
@@ -52,13 +52,13 @@ export interface OpencodeState {
   texts: Set<string>;
   turnOpen: boolean;
   turnError: string | null;
-  /** Messages that are opencode's condensed summaries (never shown). */
+  /** Messages that are the Agent AI engine's condensed summaries (never shown). */
   hidden: Set<string>;
-  /** Condensing happened this turn: opencode then asks the model to "continue", and a text-only reply to that is filler. */
+  /** Condensing happened this turn: the Agent AI engine then asks the model to "continue", and a text-only reply to that is filler. */
   afterCompaction: boolean;
   held: HarnessEvent[];
 }
-export const newOpencodeState = (sessionId: string, connectors: string[] = []): OpencodeState => ({
+export const newAgentState = (sessionId: string, connectors: string[] = []): AgentEngineState => ({
   sessionId,
   connectors,
   called: new Set(),
@@ -77,8 +77,8 @@ function errorText(err: unknown): string {
   return String(e.data?.message ?? e.message ?? e.name ?? "The agent stopped.").slice(0, 2000);
 }
 
-/** The events for one opencode event (none for the many people don't see). */
-export function mapOpencodeEvent(ev: OpencodeEvent, st: OpencodeState): HarnessEvent[] {
+/** The events for one Agent AI engine event (none for the many people don't see). */
+export function mapAgentEvent(ev: AgentEngineEvent, st: AgentEngineState): HarnessEvent[] {
   const p = ev.properties ?? {};
   // Only this task's session: a sub-agent's own steps run in a child session.
   const sid = p.sessionID ?? p.part?.sessionID ?? p.info?.sessionID ?? p.info?.id;
@@ -165,8 +165,8 @@ export function mapOpencodeEvent(ev: OpencodeEvent, st: OpencodeState): HarnessE
 }
 
 /**
- * opencode's own tools that Aatmiq's replace. Its config can't turn them off: `tools: { webfetch: false }` is ignored
- * and its `"*": "ask"` rule is applied last, over `webfetch: "deny"` (opencode 1.19), so the request reaches Aatmiq.
+ * The Agent AI engine's own tools that Aatmiq's replace. Its config can't turn them off: `tools: { webfetch: false }` is ignored
+ * and its `"*": "ask"` rule is applied last, over `webfetch: "deny"` (version 1.19), so the request reaches Aatmiq.
  */
 const REPLACED: Record<string, string> = {
   webfetch: "Use aatmiq_web_fetch to read a web page.",
@@ -174,7 +174,7 @@ const REPLACED: Record<string, string> = {
   codesearch: "Use aatmiq_web_search to search the web.",
 };
 
-/** One question the agent asks the person (opencode's question tool), as the task's question card shows it. */
+/** One question the agent asks the person (the Agent AI engine's question tool), as the task's question card shows it. */
 export interface AgentQuestion {
   question: string;
   header?: string;
@@ -187,7 +187,7 @@ export const NO_ANSWER = "No answer from the person: choose what fits best, and 
 
 const clip = (s: unknown, n: number) => String(s ?? "").trim().slice(0, n);
 
-/** The questions in opencode's `question.asked` event, kept to what the card shows (at most 10, 20 options each). */
+/** The questions in the Agent AI engine's `question.asked` event, kept to what the card shows (at most 10, 20 options each). */
 export function questionsOf(p: Record<string, any>): AgentQuestion[] {
   const qs = (Array.isArray(p.questions) ? p.questions : []) as Record<string, any>[];
   return qs
@@ -204,7 +204,7 @@ export function questionsOf(p: Record<string, any>): AgentQuestion[] {
     }));
 }
 
-/** What an opencode permission request is, in Work AI's terms (for the approval rules). `refused`: never allowed, and why. */
+/** What an Agent AI engine permission request is, in Work AI's terms (for the approval rules). `refused`: never allowed, and why. */
 export function permissionCall(p: Record<string, any>, workdir: string, connectors: string[] = []): { name: string; args: Record<string, unknown>; outside: boolean; loop: boolean; refused?: string } {
   const kind = String(p.permission ?? p.type ?? "");
   const meta = (p.metadata ?? {}) as Record<string, any>;
@@ -212,7 +212,7 @@ export function permissionCall(p: Record<string, any>, workdir: string, connecto
   const patterns: string[] = Array.isArray(p.patterns) ? p.patterns : p.pattern ? [].concat(p.pattern) : [];
   if (kind === "bash") return { name: "bash", args: { command: String(meta.command ?? patterns.join(" ")) }, outside: false, loop: false };
   if (kind === "external_directory") {
-    // The folder it wants (opencode gives a glob like "E:\data\*"): so Aatmiq's own data can be refused outright.
+    // The folder it wants (the Agent AI engine gives a glob like "E:\data\*"): so Aatmiq's own data can be refused outright.
     const dir = String(meta.filepath ?? meta.filePath ?? meta.parentDir ?? patterns[0] ?? "").replace(/[\\/]?\*+$/, "");
     return { name: "read", args: dir ? { path: dir } : {}, outside: true, loop: false };
   }

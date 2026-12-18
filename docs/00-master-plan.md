@@ -29,14 +29,14 @@ Status: **P0–P3 built** (Foundation, Chat, Work AI, Code in the browser and on
 | ChatGPT / Claude.ai (Team/Enterprise) | Chat + docs | Clean chat UX, projects/folders, file upload, model picker | Cloud-only; data leaves the org |
 | Claude Code / Claude Cowork / OpenAI Codex | Agent harness | Task → plan → tool calls → diffs, approvals, skills, MCP connectors | Closed models, cloud-hosted |
 | Cursor / Windsurf / Google Antigravity | AI IDE (VS Code forks) | Right-side agent panel, inline diffs, accept/reject, agent writes directly in the workspace | Cloud models, per-seat SaaS |
-| **DeepSeek Harness (dsh)** — MIT, Aug 2026 | Open agent runtime | "Everything is a plugin": models, tools, skills, sessions, sandboxes, storage | Developer preview only, no product/admin/UI for orgs → **we build the product on top** |
+| **The Work AI engine** — MIT, Aug 2026 | Open agent runtime | "Everything is a plugin": models, tools, skills, sessions, sandboxes, storage | Developer preview only, no product/admin/UI for orgs → **we build the product on top** |
 | Open WebUI / LibreChat | Self-hosted chat | Ollama integration, admin model management | Chat only; no real agent, no IDE, weak quotas |
 | Continue / Tabby | Self-hosted coding assistant | Local model coding | Extension only; no chat/agent workspace |
 | Coder / Gitpod | Remote dev environments | Container-per-user workspaces, browser VS Code | No AI product layer |
 
 **Positioning:** *"Claude Code + ChatGPT + Cursor, private, on your own server, with admin controls."* Nobody currently ships all three sections with org admin, quotas and white-label branding as one self-hosted product.
 
-**DSH risk:** DSH is marked as a developer preview with breaking changes promised. We isolate it behind our own `packages/harness` adapter interface so we can pin versions, patch, or swap engines without touching the product.
+**Work AI engine risk:** the Work AI engine is marked as a developer preview with breaking changes promised. We isolate it behind our own `packages/harness` adapter interface so we can pin versions, patch, or swap engines without touching the product.
 
 ---
 
@@ -74,7 +74,7 @@ Plain assistant. **No tool calling.**
 
 ### 4.3 Section 2 — Work AI (agent harness, "Cowork")
 The user assigns a task and the agent carries it out.
-- Engine: DSH wrapped by `packages/harness`. Each task runs as its own Unix user with commands confined to its folder (D25), or in its own container with CPU/memory limits and no network beyond Aatmiq's proxy (container mode, P2.1, D32). See [06-work-ai.md](06-work-ai.md).
+- Engine: the Work AI engine wrapped by `packages/harness`. Each task runs as its own Unix user with commands confined to its folder (D25), or in its own container with CPU/memory limits and no network beyond Aatmiq's proxy (container mode, P2.1, D32). See [06-work-ai.md](06-work-ai.md).
 - Tools: file system, shell, code execution, web search (self-hosted SearXNG, so searches stay private), browser, skills.
 - Connectors (via MCP): Slack, Gmail, Google Drive, Google Calendar, GitHub, GitLab, Jira, Notion, Confluence… The admin enables them; each user signs in to their own accounts.
 - Task UI: plan → live steps timeline → tool calls with inputs/outputs → approvals for risky actions → final result/artifacts.
@@ -117,7 +117,7 @@ Customers/orgs, licenses (seats, tier, features, expiry, branding defaults), upd
 │        ┌───────────────┬───────────────┼────────────────┬──────────────────┐                             │
 │        ▼               ▼               ▼                ▼                  ▼                             │
 │   Model Gateway    apps/worker     Harness runner   Sandbox manager    Connectors (MCP)                  │
-│   quotas/metering  (BullMQ): doc   (DSH adapter)    Docker: 1 container Slack/Gmail/Drive/               │
+│   quotas/metering  (BullMQ): doc   (the Work AI engine adapter)    Docker: 1 container Slack/Gmail/Drive/               │
 │   routing/fallback ingest, embeds, ─────────────►   per user, CPU/RAM   GitHub/GitLab…                   │
 │        │           scheduled tasks                  /disk limits                                         │
 │        ▼                                                                                                 │
@@ -133,7 +133,7 @@ Customers/orgs, licenses (seats, tier, features, expiry, branding defaults), upd
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language | TypeScript everywhere | Same as DSH (Node) and VS Code |
+| Language | TypeScript everywhere | Same as the Work AI engine (Node) and VS Code |
 | Monorepo | pnpm workspaces + Turborepo | Shared types/UI across apps |
 | Web app | Next.js (App Router), React, Tailwind, shadcn/ui (Radix), Framer Motion | Modern, accessible, micro-animations |
 | API | Fastify + Zod, SSE/WebSocket streaming | Fast, typed, streaming-friendly |
@@ -143,7 +143,7 @@ Customers/orgs, licenses (seats, tier, features, expiry, branding defaults), upd
 | Files | Local volume, or any S3-compatible bucket (MinIO, AWS S3, Ceph, SeaweedFS, R2) | Self-hosted object storage; MinIO's own images are no longer published, so Compose uses Chainguard's MinIO build |
 | Doc parsing | Unstructured-style pipeline (pdf.js, mammoth, sheetjs, Tesseract OCR) | Local, no cloud |
 | Models | Ollama (simple), vLLM (high concurrency), any OpenAI-compatible API | Admin configurable |
-| Agent | DeepSeek Harness (dsh) behind `packages/harness` | Open, plugin-based |
+| Agent | The Work AI engine behind `packages/harness` | Open, plugin-based |
 | Connectors | MCP servers | Industry standard, reusable |
 | Web search | SearXNG (self-hosted) | Private search |
 | Sandboxes | Docker (one container per user), Kubernetes later | Isolation |
@@ -168,7 +168,7 @@ Monolith-AI/          # repo name (historical); product = Aatmiq
 │  ├─ db/               # Drizzle schema + migrations
 │  ├─ auth/             # Better Auth config, RBAC helpers
 │  ├─ model-gateway/    # Providers, routing, metering, quotas
-│  ├─ harness/          # DSH adapter + our tools/skills
+│  ├─ harness/          # the Work AI engine adapter + our tools/skills
 │  ├─ sandbox/          # Container lifecycle
 │  ├─ connectors/       # MCP connector registry + OAuth
 │  └─ shared/           # Types, zod schemas, utils
@@ -223,7 +223,7 @@ The IDE fork lives in a **separate repo** (`aatmiq-ide`) because Code-OSS is hug
 |---|---|---|
 | **P0 Foundation** ✅ | Monorepo, design system, auth (email/pw with password reset, email confirmation and two-step sign-in that admins can require, email via SMTP, Google/Microsoft/OIDC SSO), orgs/roles, admin portal (users, providers, models, grants, quotas, usage), model gateway, license client, Docker Compose | Installable, admin-manageable shell |
 | **P1 Chat** ✅ | Chat UI, streaming, folders/rename/search, document upload and retrieval with citations | **First sellable version** |
-| **P2 Work AI** ✅ | DSH adapter, sandboxing (per-task user + Landlock; container per task in P2.1 ✅), tools, SearXNG, MCP connectors, approvals, task UI, skills, schedules ([details](06-work-ai.md)) | Cowork-class agent |
+| **P2 Work AI** ✅ | The Work AI engine adapter, sandboxing (per-task user + Landlock; container per task in P2.1 ✅), tools, SearXNG, MCP connectors, approvals, task UI, skills, schedules ([details](06-work-ai.md)) | Cowork-class agent |
 | **P3 Code** ✅ | Code-OSS build with our patch set, branding, Open VSX, web IDE in Aatmiq, Aatmiq panel wired to the harness, desktop app for Windows/macOS/Linux ([details](07-code.md)) | Cursor-class IDE |
 | **P4 Enterprise** | SAML/OIDC, audit exports, retention policies, Helm/K8s, offline licenses, backups, SOC2-style docs | Mid-size readiness |
 | **Parallel** | Marketing site + Super Admin license server (license server + console ✅) | Sales and customer management |

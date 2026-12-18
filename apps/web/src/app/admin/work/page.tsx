@@ -42,7 +42,7 @@ interface AdminWork {
   browserInstalled: boolean;
   /** The Claude Code engine (Super AI) is installed on this server. */
   superAiInstalled: boolean;
-  /** The opencode engine (Agent AI) is installed on this server. */
+  /** Agent AI's engine is installed on this server. */
   agentAiInstalled: boolean;
   /** Computer AI can control this machine (null), or why not. */
   computerAiSupport: string | null;

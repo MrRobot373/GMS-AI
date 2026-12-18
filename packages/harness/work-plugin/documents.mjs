@@ -21,7 +21,7 @@ export function formatResults(query, results) {
 }
 
 /**
- * @param {Function} defineTool DSH's defineTool
+ * @param {Function} defineTool the Work AI engine's defineTool
  * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API
  */
 export function documentTools(defineTool, call) {

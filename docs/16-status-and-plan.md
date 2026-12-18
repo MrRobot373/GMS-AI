@@ -56,7 +56,7 @@ Unverified, with no evidence either way:
 - Document scopes and read rules (DOC-01): `documents.ts:149-158`, `api.test.ts:380`.
 - A new version replaces the old one in answers (DOC-06): `api.test.ts:751`.
 - Project sources, memory, sharing, and tasks inside projects (PRJ-01 to PRJ-03): `api.test.ts:493-580`, `work.test.ts:567`.
-- The agent engine sits behind `packages/harness` (WRK-01). It is pinned to `@deepseek-ai/dsh 0.2.0-rc.2`, a release candidate.
+- The agent engine sits behind `packages/harness` (WRK-01). It is pinned to a release candidate of the Work AI engine (0.2.0-rc.2).
 - Task timeline, approvals and badge (WRK-02); approval modes and risk rules (WRK-03): `policy.mjs:9-68`.
 - Tools: files, shell, SearXNG search, browser, documents, skills, connected apps (WRK-04): `tools.test.ts`, `browser.test.ts`.
 - Per-task isolation. Container mode passed 6/6 in Nightly 38978985684 (WRK-05).

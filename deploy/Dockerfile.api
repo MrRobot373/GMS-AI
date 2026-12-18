@@ -27,16 +27,16 @@ RUN pnpm --filter @aatmiq/api build \
  && cp -r legal /out/legal \
  && node scripts/third-party-notices.mjs --filter @aatmiq/api --texts /out/THIRD_PARTY_NOTICES.txt
 
-# The agent runtime, pinned by deploy/dsh/package-lock.json. npm installs its plugins' peer packages.
-FROM node:22-bookworm AS dsh
-WORKDIR /opt/dsh
-COPY deploy/dsh/package.json deploy/dsh/package-lock.json ./
+# The agent runtime, pinned by deploy/work-engine/package-lock.json. npm installs its plugins' peer packages.
+FROM node:22-bookworm AS work-engine
+WORKDIR /opt/work-engine
+COPY deploy/work-engine/package.json deploy/work-engine/package-lock.json ./
 COPY scripts/third-party-notices.mjs /tmp/notices/scripts/
 COPY legal/third-party/licenses /tmp/notices/legal/third-party/licenses
 RUN npm ci --omit=dev --no-audit --no-fund \
  # It also ships a browser UI (Next.js) that Aatmiq never starts.
  && rm -rf node_modules/next node_modules/@next \
- && node /tmp/notices/scripts/third-party-notices.mjs --node-modules /opt/dsh/node_modules --texts /opt/dsh/THIRD_PARTY_NOTICES.txt --title "Work AI agent runtime third-party notices"
+ && node /tmp/notices/scripts/third-party-notices.mjs --node-modules /opt/work-engine/node_modules --texts /opt/work-engine/THIRD_PARTY_NOTICES.txt --title "Work AI agent runtime third-party notices"
 
 # Super AI's Claude Code engine (docs/20-super-ai.md): Anthropic's Agent SDK with its native Claude Code
 # program (about 330 MB), only when built with --build-arg SUPER_AI=true. It is proprietary software under
@@ -48,16 +48,16 @@ WORKDIR /opt/claude
 RUN mkdir -p node_modules \
  && if [ "$SUPER_AI" = "true" ]; then npm install --no-save --no-audit --no-fund --omit=dev "@anthropic-ai/claude-agent-sdk@${CLAUDE_AGENT_SDK_VERSION}"; fi
 
-# Agent AI's opencode engine (docs/22-agent-ai.md): opencode (MIT) as one prebuilt program (about 200 MB), unless
+# Agent AI's engine (docs/22-agent-ai.md, MIT) as one prebuilt program (about 200 MB), unless
 # built with --build-arg AGENT_AI=false. Its install script isn't run: the program is copied from the package for this
-# platform, and the API finds it through AATMIQ_OPENCODE_BIN.
-FROM node:22-bookworm AS opencode
+# platform, and the API finds it through AATMIQ_AGENT_ENGINE_BIN.
+FROM node:22-bookworm AS agent-engine
 ARG AGENT_AI=true
-ARG OPENCODE_VERSION=1.19.6
-WORKDIR /opt/opencode
+ARG AGENT_ENGINE_VERSION=1.19.6
+WORKDIR /opt/agent-engine
 RUN mkdir -p bin \
  && if [ "$AGENT_AI" = "true" ]; then \
-      npm install --no-save --no-audit --no-fund --ignore-scripts "opencode-ai@${OPENCODE_VERSION}" \
+      npm install --no-save --no-audit --no-fund --ignore-scripts "opencode-ai@${AGENT_ENGINE_VERSION}" \
       && arch=$(node -p 'process.arch') \
       && cp "node_modules/opencode-linux-${arch}/bin/opencode" bin/opencode \
       && rm -rf node_modules; \
@@ -109,14 +109,14 @@ WORKDIR /app
 COPY --from=build /out /app
 # The release, shown to admins and reported with the license check-in.
 COPY VERSION /app/VERSION
-COPY --from=dsh /opt/dsh /opt/dsh
+COPY --from=work-engine /opt/work-engine /opt/work-engine
 # Empty unless built with SUPER_AI=true.
 COPY --from=claude /opt/claude/node_modules /app/node_modules
 COPY --from=code /opt/aatmiq-code /opt/aatmiq-code
 # Empty when built with AGENT_AI=false (Agent AI then says it isn't installed).
-COPY --from=opencode /opt/opencode/bin /opt/opencode/bin
-ENV AATMIQ_DSH_CLI=/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js
-ENV AATMIQ_OPENCODE_BIN=/opt/opencode/bin/opencode
+COPY --from=agent-engine /opt/agent-engine/bin /opt/agent-engine/bin
+ENV AATMIQ_WORK_ENGINE_CLI=/opt/work-engine/node_modules/@deepseek-ai/dsh/lib/bin.js
+ENV AATMIQ_AGENT_ENGINE_BIN=/opt/agent-engine/bin/opencode
 # The API runs as root inside the container so each Work AI task and each person's IDE can run as
 # its own unprivileged Unix user (no access to documents or anyone else's folders).
 # See docs/06-work-ai.md and docs/07-code.md.

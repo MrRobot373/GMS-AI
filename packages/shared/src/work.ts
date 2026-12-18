@@ -14,7 +14,7 @@ export const DEFAULT_WORK_SETTINGS = {
   browser: true,
   /** Super AI: the Claude Code engine, offered beside Work AI (docs/20-super-ai.md). Off until an admin turns it on. */
   superAi: false,
-  /** Agent AI: tasks on the opencode engine (docs/22-agent-ai.md). */
+  /** Agent AI: tasks on the Agent AI engine (docs/22-agent-ai.md). */
   agentAi: true,
   /** Computer AI: tasks that use the screen, mouse and keyboard of the machine Aatmiq runs on (docs/23-computer-ai.md). Admins only. */
   computerAi: false,
@@ -67,8 +67,8 @@ export const workTaskCreateSchema = z.object({
   prompt: z.string().trim().min(1).max(50_000),
   modelId: z.string().optional(),
   projectId: z.string().optional(),
-  /** Which agent engine runs it: Work AI's ("dsh"), Super AI's Claude Code ("claude") or Agent AI's opencode ("opencode"). */
-  engine: z.enum(["dsh", "claude", "opencode", "computer"]).default("dsh"),
+  /** Which agent engine runs it: Work AI's ("work"), Super AI's Claude Code ("claude") or Agent AI's engine ("agent"). */
+  engine: z.enum(["work", "claude", "agent", "computer"]).default("work"),
   /** A folder on the server to work in directly (inside one an admin allowed), instead of a private copy. */
   folder: z.string().trim().min(1).max(1000).optional(),
   /** In a project with a shared folder: use a private copy instead of the project's folder. */
