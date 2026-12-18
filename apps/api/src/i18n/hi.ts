@@ -522,4 +522,5 @@ export const HI: Record<string, string> = {
   "Your space is full: {used} of {limit} used. Delete files you no longer need, or ask your admin for more space.": "आपकी जगह भर गई है: {limit} में से {used} इस्तेमाल हो चुका है। जो फ़ाइलें अब नहीं चाहिए उन्हें हटाएँ, या अपने एडमिन से और जगह माँगें।",
   "Your organization's storage is full: {used} of {limit} used. Ask your admin to free space or raise the limit.": "आपके संगठन का स्टोरेज भर गया है: {limit} में से {used} इस्तेमाल हो चुका है। अपने एडमिन से जगह खाली करने या सीमा बढ़ाने को कहें।",
   "Knowledge answers from a project's documents: use it in a chat inside a project.": "जानकारी किसी प्रोजेक्ट के दस्तावेज़ों से जवाब देता है: इसे प्रोजेक्ट के अंदर की चैट में इस्तेमाल करें।",
+  "Computer AI is no longer offered. Use Work AI or Agent AI.": "Computer AI अब उपलब्ध नहीं है। Work AI या Agent AI इस्तेमाल करें।",
 };

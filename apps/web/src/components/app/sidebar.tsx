@@ -47,7 +47,7 @@ import { NotificationsButton } from "./notifications";
 import { SearchPalette } from "./search-palette";
 import { useCanUseModule, useSession } from "./session";
 import { StatusIcon } from "@/components/work/parts";
-import { SUPER_AI_HIDDEN, usePendingApprovals, useWorkInfo, useWorkTasks } from "@/lib/work";
+import { COMPUTER_AI_HIDDEN, SUPER_AI_HIDDEN, usePendingApprovals, useWorkInfo, useWorkTasks } from "@/lib/work";
 import { useCodeWorkspaces } from "@/lib/code";
 import { chatTitle } from "@/lib/format";
 import { WorkspaceIcon, workspaceIconTone } from "@/lib/workspace-icons";
@@ -217,7 +217,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const hasAgent = !!workInfo.data?.agentAi;
   const agentTasks = useWorkTasks(can("work") && hasAgent ? workspaceId : "", "opencode");
   const inAgent = pathname.startsWith("/app/work/agent") || (hasAgent && (agentTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));
-  const hasComputer = !!workInfo.data?.computerAi;
+  const hasComputer = !COMPUTER_AI_HIDDEN && !!workInfo.data?.computerAi;
   const computerTasks = useWorkTasks(can("work") && hasComputer ? workspaceId : "", "computer");
   const inComputer = pathname.startsWith("/app/work/computer") || (hasComputer && (computerTasks.data ?? []).some((x) => pathname === `/app/work/${x.id}`));
   const workTasks = inSuper ? superTasks : inAgent ? agentTasks : inComputer ? computerTasks : dshTasks;

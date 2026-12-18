@@ -1,5 +1,9 @@
 # Computer AI
 
+> **Dropped for now (December 2026).** No sidebar entry, page or admin switch, and the API refuses new Computer AI
+> tasks. The code and old tasks stay; `COMPUTER_AI_HIDDEN` (web, `lib/work.ts`) and `COMPUTER_AI_OFFERED` (API,
+> `routes/work.ts`) bring it back.
+
 Computer AI does a task by using the screen, mouse and keyboard of the computer Aatmiq runs on, with a vision model.
 It is for apps that have no other way in (a desktop program, an internal web app without an API). It sits in the
 sidebar under Agent AI, for admins only, when an admin has turned it on.

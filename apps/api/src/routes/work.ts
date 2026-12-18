@@ -36,6 +36,8 @@ const SKIP_DIRS = new Set([".git", "node_modules", "__pycache__", ".venv", ".cac
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /** Super AI is dropped for now (November 2026): not offered and no new tasks. Its code stays; true brings it back (with SUPER_AI_HIDDEN in the web app's lib/work.ts). */
 const SUPER_AI_OFFERED = false;
+/** Computer AI is dropped for now (December 2026): not offered and no new tasks. Its code stays; true brings it back (with COMPUTER_AI_HIDDEN in the web app's lib/work.ts). */
+const COMPUTER_AI_OFFERED = false;
 
 /** Content types shown inline; anything else downloads. HTML/SVG are never rendered (served as text). */
 const INLINE: Record<string, string> = {
@@ -168,7 +170,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     const u = await requireUser(ctx, req);
     if (req.query.workspaceId) await requireWorkSection(ctx, u, req.query.workspaceId);
     const s = await getWorkSettings(db);
-    return { webSearch: webSearchReady(await workWebSearchDeps(ctx)), approvals: s.approvals, allowNetwork: s.allowNetwork, maxConcurrentPerUser: s.maxConcurrentPerUser, superAi: SUPER_AI_OFFERED && s.superAi && (await claudeAvailable()), agentAi: s.agentAi && (await opencodeAvailable()), computerAi: s.computerAi && isOrgAdmin(u.orgRole) && work.mode !== "container" && (await computerAvailable()), folders: (await work.folderRules()).roots.length > 0 };
+    return { webSearch: webSearchReady(await workWebSearchDeps(ctx)), approvals: s.approvals, allowNetwork: s.allowNetwork, maxConcurrentPerUser: s.maxConcurrentPerUser, superAi: SUPER_AI_OFFERED && s.superAi && (await claudeAvailable()), agentAi: s.agentAi && (await opencodeAvailable()), computerAi: COMPUTER_AI_OFFERED && s.computerAi && isOrgAdmin(u.orgRole) && work.mode !== "container" && (await computerAvailable()), folders: (await work.folderRules()).roots.length > 0 };
   });
 
   app.get<{ Querystring: { workspaceId?: string; q?: string; engine?: string } }>("/api/work/tasks", async (req) => {
@@ -238,6 +240,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
       if (work.mode === "container") throw badRequest(msg("Agent AI doesn't run in container mode yet."));
     }
     if (b.engine === "computer") {
+      if (!COMPUTER_AI_OFFERED) throw badRequest(msg("Computer AI is no longer offered. Use Work AI or Agent AI."));
       if (!(await getWorkSettings(db)).computerAi) throw badRequest(msg("Computer AI is turned off. An admin can turn it on under Admin → Work AI."));
       if (!isOrgAdmin(u.orgRole)) throw forbidden(msg("Only admins can use Computer AI: it controls the computer Aatmiq runs on."));
       if (work.mode === "container" || !(await computerAvailable())) throw badRequest(msg("Computer AI can't control this machine: it needs Windows, or a Linux desktop with xdotool."));

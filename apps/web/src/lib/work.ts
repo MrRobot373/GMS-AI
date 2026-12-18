@@ -143,6 +143,12 @@ export interface Schedule {
  */
 export const SUPER_AI_HIDDEN = true;
 
+/**
+ * Computer AI is dropped for now (December 2026): no sidebar entry, page or admin switch. Its code and old tasks stay;
+ * set this to false (and COMPUTER_AI_OFFERED in the API's routes/work.ts to true) to bring it back.
+ */
+export const COMPUTER_AI_HIDDEN = true;
+
 export const ACTIVE: TaskStatus[] =["queued", "running", "needs_approval"];
 
 export function useWorkTasks(workspaceId: string, engine: "dsh" | "claude" | "opencode" | "computer" = "dsh") {

@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/spinner";
 import { StatTile } from "@/components/admin/charts";
 import { get, post, put } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { SUPER_AI_HIDDEN } from "@/lib/work";
+import { COMPUTER_AI_HIDDEN, SUPER_AI_HIDDEN } from "@/lib/work";
 
 import { msg, useT } from "@/i18n";
 import { useProductName } from "@/components/app/session";
@@ -181,6 +181,7 @@ export default function AdminWorkPage() {
         </Card>
       </Section>
 
+      {!COMPUTER_AI_HIDDEN && (
       <Section title={t("Computer AI")} description={t("Tasks that use the screen, mouse and keyboard of the computer {productName} runs on, with a vision model: for apps that have no other way in. Only admins can use it, one task at a time.", { productName })}>
         <Card className="divide-y divide-border">
           <div className="flex items-start gap-4 p-5">
@@ -196,6 +197,7 @@ export default function AdminWorkPage() {
           </div>
         </Card>
       </Section>
+      )}
 
       <Section title={t("Browser")} description={t("A real browser the agent can use for pages that need clicks, forms or JavaScript. It runs on this server, one per task, and does not need SearXNG.")}>
         <Card className="divide-y divide-border">

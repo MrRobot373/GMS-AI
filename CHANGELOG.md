@@ -9,6 +9,8 @@ without one.
 
 ## Unreleased
 
+- **Computer AI removed for now.** No sidebar entry, page or admin switch, and no new Computer AI tasks; old tasks
+  still open. Its code stays, behind `COMPUTER_AI_HIDDEN` / `COMPUTER_AI_OFFERED`.
 - **Storage limits.** Each person has 2 GB and each project 5 GB by default, with an optional organization total;
   Admin → Storage changes them, gives one person or project its own limit, and lists who and what uses the most and
   the largest files. Over a limit, uploads and new Work AI tasks are refused with how much is used; nothing is
