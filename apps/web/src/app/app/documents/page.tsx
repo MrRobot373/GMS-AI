@@ -17,13 +17,14 @@ import {
   Upload,
   Users,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/app/frame";
 import { ArtOr } from "@/components/art/art";
-import { useSession } from "@/components/app/session";
+import { useCanUseModule, useSession } from "@/components/app/session";
 import { ACCEPT, FileIcon, useDocuments } from "@/components/documents/use-documents";
+import { KnowledgeSection, type KnowledgeTab } from "@/components/knowledge/knowledge";
 import { Button } from "@/components/ui/button";
 import { LabelBadge, LABELS } from "@/components/chat/citations";
 import { Dialog, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlay";
@@ -40,11 +41,33 @@ const FILTERS = [
   { v: "shared", l: msg("Shared with workspace") },
 ] as const;
 
-export default function DocumentsPage() {
+/** Your files, and Knowledge: asking a project's documents (a module an admin can turn off; then only your files show). */
+const TABS = [
+  { v: "mine", l: msg("My documents") },
+  { v: "ask", l: msg("Ask a project") },
+  { v: "sources", l: msg("Project sources") },
+  { v: "references", l: msg("General references") },
+] as const;
+type Tab = (typeof TABS)[number]["v"];
+
+export default function DocumentsRoute() {
+  return (
+    <Suspense>
+      <DocumentsPage />
+    </Suspense>
+  );
+}
+
+function DocumentsPage() {
   const t = useT();
   const { me, workspaceId, workspace } = useSession();
   const qc = useQueryClient();
   const router = useRouter();
+  const canKnow = useCanUseModule("knowledge");
+  const search = useSearchParams();
+  const asked = search.get("tab");
+  const tab: Tab = canKnow && TABS.some((x) => x.v === asked) ? (asked as Tab) : "mine";
+  const setTab = (v: Tab) => router.replace(v === "mine" ? "/app/documents" : `/app/documents?tab=${v}`, { scroll: false });
   const docs = useDocuments(workspaceId);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["v"]>("all");
   const [q, setQ] = useState("");
@@ -103,6 +126,7 @@ export default function DocumentsPage() {
     <div
       className="relative flex h-full min-h-0 flex-col"
       onDragOver={(e) => {
+        if (tab !== "mine") return;
         e.preventDefault();
         setDragging(true);
       }}
@@ -110,6 +134,7 @@ export default function DocumentsPage() {
         if (e.currentTarget === e.target) setDragging(false);
       }}
       onDrop={(e) => {
+        if (tab !== "mine") return;
         e.preventDefault();
         setDragging(false);
         if (e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
@@ -119,9 +144,11 @@ export default function DocumentsPage() {
         icon={<FileText />}
         title={t("Documents")}
         actions={
-          <Button variant="primary" size="sm" onClick={() => inputRef.current?.click()}>
-            <Upload className="size-3.5" /> {t("Upload")}
-          </Button>
+          tab === "mine" ? (
+            <Button variant="primary" size="sm" onClick={() => inputRef.current?.click()}>
+              <Upload className="size-3.5" /> {t("Upload")}
+            </Button>
+          ) : undefined
         }
       />
       <input
@@ -136,13 +163,35 @@ export default function DocumentsPage() {
           e.target.value = "";
         }}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+      <div className="min-h-0 flex-1 overflow-y-auto" id="documents-scroll">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
           <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em]">{t("Documents")}</h1>
           <p className="mt-1 text-[13px] text-fg-subtle">
             {t("Files you upload stay on your organization's servers. Attach them in chat to get answers with sources.")}
           </p>
 
+          {canKnow && (
+            <div className="mt-6 flex gap-5 overflow-x-auto border-b border-border" role="tablist">
+              {TABS.map((x) => (
+                <button
+                  key={x.v}
+                  role="tab"
+                  aria-selected={tab === x.v}
+                  onClick={() => setTab(x.v)}
+                  className={cn("-mb-px shrink-0 border-b-2 pb-2.5 text-[13.5px] transition-colors", tab === x.v ? "border-fg text-fg" : "border-transparent text-fg-muted hover:text-fg")}
+                >
+                  {t(x.l)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab !== "mine" ? (
+            <div className="mt-6">
+              <KnowledgeSection tab={tab as KnowledgeTab} onTab={setTab} />
+            </div>
+          ) : (
+            <>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <div className="flex rounded-lg border border-border bg-surface p-0.5">
               {FILTERS.map((f) => (
@@ -271,6 +320,8 @@ export default function DocumentsPage() {
               })
             )}
           </div>
+            </>
+          )}
         </div>
       </div>
 

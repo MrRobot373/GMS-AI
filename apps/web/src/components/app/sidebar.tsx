@@ -6,7 +6,6 @@ import {
   BookOpenCheck,
   Calculator,
   Check,
-  Library,
   FolderInput,
   FolderOpen,
   Plus,
@@ -354,7 +353,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               {t("Projects")}
             </NavItem>
           )}
-          {can("chat") && (
+          {(can("chat") || canKnow) && (
             <NavItem href="/app/documents" icon={<FileText />} active={pathname.startsWith("/app/documents")}>
               {t("Documents")}
             </NavItem>
@@ -392,7 +391,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             </div>
           </>
         )}
-        {(canLearn || canCalc || canKnow) && (
+        {(canLearn || canCalc) && (
           <>
             <GroupLabel>{t("Learn")}</GroupLabel>
             <div className="space-y-px">
@@ -404,11 +403,6 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               {canCalc && (
                 <NavItem href="/app/calculators" icon={<Calculator />} active={pathname.startsWith("/app/calculators")}>
                   {t("Calculators")}
-                </NavItem>
-              )}
-              {canKnow && (
-                <NavItem href="/app/knowledge" icon={<Library />} active={pathname.startsWith("/app/knowledge")}>
-                  {t("Knowledge")}
                 </NavItem>
               )}
             </div>

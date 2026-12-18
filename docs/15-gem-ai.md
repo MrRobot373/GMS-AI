@@ -7,7 +7,7 @@ top. They share one sidebar, one sign-in, one admin console and the same models 
 |---|---|---|
 | **Learning** | A topic and a level become a course written by your own model, lesson by lesson, saved so opening it later costs nothing | `/app/learning` |
 | **Calculators** | 202 engineering formula calculators, all verified (each with at least five hand-worked cases), keypads, a unit converter and math, science, programmer, finance and date tools; the same code is a tool in chat | `/app/calculators` |
-| **Knowledge** | Questions answered only from one project's documents, citing document, version, page and passage, and saying so when the documents don't have the answer | `/app/knowledge` |
+| **Knowledge** | Questions answered only from one project's documents, citing document, version, page and passage, and saying so when the documents don't have the answer | `/app/documents?tab=ask` (Documents → Ask a project; `/app/knowledge` redirects there) |
 
 ## Switching modules on and off
 

@@ -40,6 +40,11 @@ text and code. Each one is **Private** (only you) or **Shared** with the workspa
 everyone how far to trust it: *Confirmed*, *Assumption* or *To be decided*. Ask about any document
 from Chat with **@**, or **Ask about this** on the document.
 
+Documents has four tabs. **My documents** is the library above. **Ask a project** answers a
+question only from one project's documents (see Knowledge below). **Project sources** lists a
+project's files and how each was read. **General references** are the workspace's shared
+engineering references.
+
 ## Projects
 
 A project keeps a piece of work together: instructions every chat follows ("answer as a
@@ -97,9 +102,9 @@ If your admin has switched them on, three more items sit in the sidebar
   hand-worked cases; *beta* ones against fewer, so double-check those. In chat, ask "what is the
   ideal buck output at 48 V and 0.4 duty?" or type `/calc buck-ideal Vin=48V D=0.4`, and a result
   card shows the tested calculation.
-- **Knowledge**: pick a project and ask. Answers come only from that project's documents, with the
-  document, version and page for each source, and say so when the documents don't have the answer.
-  Add documents in **Sources**.
+- **Knowledge** (in **Documents → Ask a project**): pick a project and ask. Answers come only from
+  that project's documents, with the document, version and page for each source, and say so when the
+  documents don't have the answer. Add documents in **Project sources**.
 
 ## Your settings
 
