@@ -15,7 +15,9 @@ without one.
   deleted. Documents and Project settings show a storage bar. See [docs/24-storage.md](docs/24-storage.md).
   **Updating:** run the migration (0043). People already over 2 GB (often from Work AI tasks) can't upload until an
   admin raises their limit or they delete tasks.
-- **Documents and Knowledge in one page.** Knowledge's Ask, Sources and General references are tabs of Documents.
+- **Knowledge in project chat.** A **Knowledge** button in a project's chat answers only from the project's documents,
+  every statement cited, and says so when they don't have the answer. Knowledge is no longer its own page: a
+  project's sources and the general references are tabs of Documents.
 - **Deep research removed from chat.** The telescope button, its longer search limits and its report prompt are gone;
   chat answers use the normal tool limits. The microphone and Skills placeholders in the message box are gone too.
 - **Knowledge, redesigned.** Ask keeps every answer of the visit (newest first) with your recent questions beside them,

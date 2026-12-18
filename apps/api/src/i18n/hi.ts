@@ -415,7 +415,7 @@ export const HI: Record<string, string> = {
   "That version isn't available.": "यह संस्करण उपलब्ध नहीं है।",
   "Learning is not enabled for you. Ask your admin.": "आपके लिए लर्निंग चालू नहीं है। अपने एडमिन से कहें।",
   "Calculators are not enabled for you. Ask your admin.": "आपके लिए कैलकुलेटर चालू नहीं हैं। अपने एडमिन से कहें।",
-  "Knowledge is not enabled for you. Ask your admin.": "आपके लिए नॉलेज चालू नहीं है। अपने एडमिन से कहें।",
+  "Knowledge is not enabled for you. Ask your admin.": "आपके लिए जानकारी चालू नहीं है। अपने एडमिन से कहें।",
   "This module is turned off for your organization.": "यह मॉड्यूल आपके संगठन के लिए बंद है।",
   "The documents don't contain an answer to this.": "दस्तावेज़ों में इसका उत्तर नहीं है।",
   "The model's reply didn't match the required format twice, so nothing was saved. Try again, or pick another model.": "मॉडल का उत्तर दोनों बार ज़रूरी प्रारूप में नहीं था, इसलिए कुछ सहेजा नहीं गया। फिर से कोशिश करें, या कोई दूसरा मॉडल चुनें।",
@@ -521,4 +521,5 @@ export const HI: Record<string, string> = {
   "This project's space is full: {used} of {limit} used. Delete files in the project, or ask your admin for more space.": "इस प्रोजेक्ट की जगह भर गई है: {limit} में से {used} इस्तेमाल हो चुका है। प्रोजेक्ट की फ़ाइलें हटाएँ, या अपने एडमिन से और जगह माँगें।",
   "Your space is full: {used} of {limit} used. Delete files you no longer need, or ask your admin for more space.": "आपकी जगह भर गई है: {limit} में से {used} इस्तेमाल हो चुका है। जो फ़ाइलें अब नहीं चाहिए उन्हें हटाएँ, या अपने एडमिन से और जगह माँगें।",
   "Your organization's storage is full: {used} of {limit} used. Ask your admin to free space or raise the limit.": "आपके संगठन का स्टोरेज भर गया है: {limit} में से {used} इस्तेमाल हो चुका है। अपने एडमिन से जगह खाली करने या सीमा बढ़ाने को कहें।",
+  "Knowledge answers from a project's documents: use it in a chat inside a project.": "जानकारी किसी प्रोजेक्ट के दस्तावेज़ों से जवाब देता है: इसे प्रोजेक्ट के अंदर की चैट में इस्तेमाल करें।",
 };

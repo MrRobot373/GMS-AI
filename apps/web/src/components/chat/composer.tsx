@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, AtSign, Brain, Check, ChevronDown, Globe, Loader2, Plus, Search, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, AtSign, Brain, Check, ChevronDown, Globe, Library, Loader2, Plus, Search, Sparkles, Square, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { ACCEPT, FileIcon } from "@/components/documents/use-documents";
 import { useSession } from "@/components/app/session";
@@ -47,6 +47,8 @@ interface Props {
   webSearch?: { on: boolean; onToggle: () => void };
   /** "Think": the model thinks before answering (any model), as the person chooses. */
   thinking?: { on: boolean; onToggle: () => void };
+  /** "Knowledge", in a project's chat: answers only from the project's documents, cited. */
+  knowledge?: { on: boolean; onToggle: () => void };
 }
 
 /** Bordered prompt box: text on top, tools and send on the bottom row. */
@@ -70,6 +72,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     library,
     webSearch,
     thinking,
+    knowledge,
   },
   ref,
 ) {
@@ -173,6 +176,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         />
         {webSearch && <WebToggle on={webSearch.on} onToggle={webSearch.onToggle} disabled={disabled} />}
         {thinking && <ThinkToggle on={thinking.on} onToggle={thinking.onToggle} disabled={disabled} />}
+        {knowledge && <KnowledgeToggle on={knowledge.on} onToggle={knowledge.onToggle} disabled={disabled} />}
         <span className="mx-1.5 h-4 w-px bg-border max-sm:hidden" />
         <ModelPicker models={models} value={model} onChange={onModelChange} />
         <span className="flex-1" />
@@ -281,6 +285,32 @@ function ThinkToggle({ on, onToggle, disabled }: { on: boolean; onToggle: () => 
         >
           <Brain />
           {on && <span className="max-sm:hidden">{t("Think")}</span>}
+        </button>
+      </span>
+    </Tooltip>
+  );
+}
+
+/** Knowledge: answers only from the project's documents, every statement cited; says so when they don't have it. */
+function KnowledgeToggle({ on, onToggle, disabled }: { on: boolean; onToggle: () => void; disabled?: boolean }) {
+  const t = useT();
+  return (
+    <Tooltip content={on ? t("Knowledge on: answers come only from this project's documents, with citations. Click to turn off.") : t("Knowledge: answer only from this project's documents, with citations")}>
+      <span>
+        <button
+          type="button"
+          aria-label={t("Knowledge")}
+          aria-pressed={on}
+          disabled={disabled}
+          onClick={onToggle}
+          data-testid="knowledge-toggle"
+          className={cn(
+            "flex h-7 items-center justify-center gap-1.5 rounded-md text-[13px] transition-colors disabled:pointer-events-none disabled:text-fg-subtle [&_svg]:size-4",
+            on ? "bg-accent-soft px-2 text-accent-text hover:bg-accent-soft/70" : "w-7 text-fg-muted hover:bg-surface-2 hover:text-fg",
+          )}
+        >
+          <Library />
+          {on && <span className="max-sm:hidden">{t("Knowledge")}</span>}
         </button>
       </span>
     </Tooltip>

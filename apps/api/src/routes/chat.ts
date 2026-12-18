@@ -11,6 +11,7 @@ import type { FastifyInstance } from "fastify";
 import { audit, parse, requireUser, requireWorkspaceCap, type AppContext, type SessionUser } from "../context";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "../errors";
 import { accessibleDocs, buildContext, recallProjectChats, retrieve } from "../services/documents";
+import { knowledgePrompt, retrieveKnowledge } from "../services/knowledge";
 import { chatToDocx, chatToMarkdown, fileNameFor, type ExportMessage } from "../services/export";
 import { getProjectAccess, requireNotGuest, requireProjectMember } from "../services/projects";
 import { ensureSpace, remeasure } from "../services/storage-usage";
@@ -23,7 +24,7 @@ import { fill, localeOf, msg, tr } from "../i18n";
 import { calcContext, findCalculation, saveChatCalculation } from "../services/calc-tool";
 import { awaitApproval, callConnectorTool, chatConnectorTools, decideApproval, waitingApprovals } from "../services/chat-connectors";
 import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, runChatTool, type ChatToolSet } from "../services/chat-tools";
-import { getGemSettings, webSearchDeps } from "../services/gem";
+import { getGemSettings, requireModule, webSearchDeps } from "../services/gem";
 import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
 import { asData, chatWebSearch, domainOf, dropModelImages, dropUnknownCitations, queryModel } from "../services/chat-web";
 import { webSearchReady, type WebSearchDeps } from "../services/web-search";
@@ -447,6 +448,10 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     const projectDocIds = proj
       ? (await db.select({ id: projectSource.documentId }).from(projectSource).where(eq(projectSource.projectId, proj.id))).map((r) => r.id)
       : [];
+    // Knowledge: only the project's documents, cited, as on the Knowledge page (docs/15-gem-ai.md).
+    const strict = !!body.knowledge;
+    if (strict && !proj) throw badRequest("Knowledge answers from a project's documents: use it in a chat inside a project.");
+    if (strict) await requireModule(ctx, u, c.workspaceId, "knowledge");
 
     // Web search, when the person switched it on: only if the organization allows it in chat and a
     // provider is set up. A greeting has nothing to look up.
@@ -456,7 +461,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     // The model may also search the web on its own (the web_search tool) wherever the organization allows web search in
     // chat; "Search the web" makes it search before answering.
     const searchDeps = gem.chatWebSearch ? await webSearchDeps(ctx).then((d) => (webSearchReady(d) ? d : null)).catch(() => null) : null;
-    if (body.webSearch && !isSmallTalk(content)) {
+    if (body.webSearch && !strict && !isSmallTalk(content)) {
       if (!gem.chatWebSearch) webOff = msg("Web search is turned off for your organization.");
       else if (searchDeps) webDeps = searchDeps;
       else webOff = msg("Web search isn't set up. An admin can choose a provider in Admin → Settings → GEM AI.");
@@ -590,7 +595,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     ].join("\n");
 
     // The project brain: what the project holds true so far, the same for everyone in it.
-    const brain = proj
+    const brain = proj && !strict
       ? await brainContext(db, { id: proj.id, name: proj.name, brainMode: proj.brainMode }, content, 6000, {
           box,
           workspaceId: c.workspaceId,
@@ -599,7 +604,10 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
           },
         }).catch(() => null)
       : null;
-    const [retrieval, recollections] = await Promise.all([
+    const known = strict ? await retrieveKnowledge(db, box, { workspaceId: c.workspaceId, userId: u.id, projectId: proj!.id, includeGeneral: false, query: content }) : null;
+    const [retrieval, recollections] = known
+      ? [{ chunks: [], embedTokens: known.embedTokens, embeddingModelId: known.embeddingModelId }, []]
+      : await Promise.all([
       retrieve(db, box, {
         workspaceId: c.workspaceId,
         userId: u.id,
@@ -609,11 +617,16 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
       // The project's memory of other chats, unless the project turned it off (independent questions).
       proj?.chatMemory ? recallProjectChats(db, { projectId: proj.id, chatId: c.id, userId: u.id, query: content }) : [],
     ]);
-    const docContext = buildContext(retrieval.chunks, recollections);
+    const docContext = known
+      ? {
+          system: knowledgePrompt(proj!.name, known.passages, product),
+          citations: known.passages.map((p, i) => ({ n: i + 1, kind: "document" as const, documentId: p.documentId, name: p.name, page: p.page, snippet: p.content.slice(0, 700), label: p.label })),
+        }
+      : buildContext(retrieval.chunks, recollections);
 
     // Calculators: a question the rules can already match runs before the model speaks. The model
     // can also call calculators_search and calculators_run itself when that misses.
-    const calcOn = gem.modules.calculators && (!membership || membership.sections.includes("calculators") || isOrgAdmin(u.orgRole));
+    const calcOn = !strict && gem.modules.calculators && (!membership || membership.sections.includes("calculators") || isOrgAdmin(u.orgRole));
     let calculation = calcOn
         ? await findCalculation({
             text: content,
@@ -646,9 +659,11 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
 
     // Tools the model calls on its own: the web (where allowed), the person's documents, the calculators.
     // With "Search the web" off, the model may still search when the question needs it, but asks the person first.
-    const toolSet: ChatToolSet = { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
+    const toolSet: ChatToolSet = strict
+      ? { web: false, webAskFirst: false, documents: false, calculators: false, python: false }
+      : { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
     // The person's connected apps (Gmail, Drive…), as the project allows; a connector that fails is left out.
-    const conn = gem.chatConnectors && !isSmallTalk(content)
+    const conn = gem.chatConnectors && !strict && !isSmallTalk(content)
       ? await chatConnectorTools(db, ctx.connectors, { userId: u.id, only: proj?.connectorIds ?? null, fetch: ctx.fetch }).catch(() => null)
       : null;
     const connNames = [...new Set([...(conn?.byName.values() ?? [])].map((e) => e.connector.displayName))];
@@ -677,7 +692,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     const messages: ChatMessage[] = [
       {
         role: "system",
-        content: (docContext.system ? `${system}\n\n${docContext.system}` : system) + (brain ? `\n\n${brain}` : "") + calcSystem + chatToolsPrompt({ ...toolSet, calculators: false }) + (inputs.length ? `\nFiles the person gave this chat, for run_python: ${inputs.slice(0, 40).join(", ")}.` : "") +
+        content: strict ? docContext.system + pictureNote : (docContext.system ? `${system}\n\n${docContext.system}` : system) + (brain ? `\n\n${brain}` : "") + calcSystem + chatToolsPrompt({ ...toolSet, calculators: false }) + (inputs.length ? `\nFiles the person gave this chat, for run_python: ${inputs.slice(0, 40).join(", ")}.` : "") +
           (connNames.length
             ? `\nThe person's connected apps: ${connNames.join(", ")}. Use their tools (named <app>__<tool>) when the question is about their mail, files, calendar or other data there. A tool that changes something (sends, creates, deletes) is shown to the person to approve when you call it: call it directly, don't ask in your reply first.`
             : "") +
@@ -983,7 +998,9 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     // With web search, a number that matches no source is taken out of what's saved (and shown),
     // and so is any image the model wrote (the page shows web answers' images as their alt text).
     const streamed = text;
-    if (web || toolCited) text = dropModelImages(dropUnknownCitations(text, citations.length));
+    if (web || toolCited || strict) text = dropModelImages(dropUnknownCitations(text, citations.length));
+    // Knowledge: the sources are the passages the answer cites (none when the documents don't have it).
+    const keptCitations = strict ? citations.filter((x) => new RegExp(`\\[${x.n}\\]`).test(text)) : citations;
 
     // Saving fails when the chat was deleted while it answered: the usage still counts, and the stream still ends.
     let assistant: { id: string } | undefined;
@@ -999,7 +1016,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         error,
-        citations: citations.length ? citations : null,
+        citations: keptCitations.length ? keptCitations : null,
         routing,
         calculation: calculation as unknown as Record<string, unknown> | null,
         web,
@@ -1030,7 +1047,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     });
 
     if (!res.writableEnded && !res.destroyed) {
-      const changed = text !== streamed ? { content: text } : {};
+      const changed = { ...(text !== streamed ? { content: text } : {}), ...(strict ? { citations: keptCitations } : {}) };
       if (!assistant) send("error", { message: tr(locale, msg("This chat was deleted, so the answer wasn't saved.")) });
       else if (error) send("error", { message: tr(locale, error), messageId: assistant!.id, ...changed });
       else send("done", { messageId: assistant!.id, usage, quota: (await quotaFor(db, c.workspaceId, u.id, m, c.projectId)).status, ...changed });

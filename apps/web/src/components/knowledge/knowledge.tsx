@@ -6,65 +6,30 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
-  Copy,
   FileText,
   FileUp,
-  History,
   Library,
   Loader2,
-  Quote,
   RefreshCw,
   Search,
-  SearchX,
-  Send,
-  ShieldCheck,
   Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { useSession } from "@/components/app/session";
 import { ACCEPT } from "@/components/documents/use-documents";
 import { ProjectIcon, useProjects } from "@/components/projects/projects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { Badge, EmptyState, Switch, Tooltip } from "@/components/ui/misc";
-import { Dialog, Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlay";
+import { Badge, EmptyState, Tooltip } from "@/components/ui/misc";
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/spinner";
-import { msg, useT } from "@/i18n";
-import { ApiError, formatBytes, get, post, put, readSse } from "@/lib/api";
+import { useT } from "@/i18n";
+import { formatBytes, get, post, put } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
-
-interface KCitation {
-  n: number;
-  chunkId: string;
-  documentId: string;
-  name: string;
-  version: number;
-  page: number | null;
-  excerpt: string;
-  scope: "project" | "general";
-  label?: string | null;
-  cited?: boolean;
-  /** No longer open to this person (removed from the project, or access lost): nothing of it is shown. */
-  unavailable?: boolean;
-}
-
-interface Answer {
-  /** This page's own key for it (a question being answered has no queryId yet). */
-  key: number;
-  queryId: string | null;
-  question: string;
-  text: string;
-  status: "streaming" | "answered" | "not_found" | "error";
-  citations: KCitation[];
-  error?: string;
-  general?: boolean;
-}
 
 interface SourceRow {
   id: string;
@@ -91,9 +56,8 @@ interface KnowledgeProject {
 
 const LAST = "gem.knowledge.project";
 /** The Knowledge tabs of the Documents page. */
-export type KnowledgeTab = "ask" | "sources" | "references";
+export type KnowledgeTab = "sources" | "references";
 
-let nextKey = 1;
 
 const useKnowledgeProject = (projectId: string) =>
   useQuery({
@@ -108,13 +72,12 @@ const useKnowledgeProject = (projectId: string) =>
  * Knowledge, shown in the Documents page: ask a project's documents (answers cite the document, version and page),
  * the project's sources, and the workspace's general references.
  */
-export function KnowledgeSection({ tab, onTab }: { tab: KnowledgeTab; onTab: (tab: KnowledgeTab) => void }) {
+export function KnowledgeSection({ tab }: { tab: KnowledgeTab }) {
   const t = useT();
   const { workspaceId } = useSession();
   const projects = useProjects(workspaceId);
   const search = useSearchParams();
   const router = useRouter();
-  const [answers, setAnswers] = useState<Answer[]>([]);
 
   // Only projects whose documents this person may read: an admin also sees the others in the list of projects.
   const all = projects.data ?? [];
@@ -137,7 +100,6 @@ export function KnowledgeSection({ tab, onTab }: { tab: KnowledgeTab; onTab: (ta
       /* not kept */
     }
   }, [projectId]);
-  useEffect(() => setAnswers([]), [projectId]);
   const choose = (id: string) => router.replace(`/app/documents?tab=${tab}&project=${id}`, { scroll: false });
 
   if (tab === "references") return <References />;
@@ -159,7 +121,7 @@ export function KnowledgeSection({ tab, onTab }: { tab: KnowledgeTab; onTab: (ta
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] text-fg-subtle">{tab === "ask" ? t("Ask a project's documents and get answers that cite the document, version and page.") : null}</p>
+        <p className="max-w-xl text-[13px] text-fg-subtle">{t("A project's documents: how each was read, its versions, and new uploads. To ask them, turn on Knowledge in the project's chat.")}</p>
         {current && (
           <Menu>
             <MenuTrigger asChild>
@@ -180,369 +142,8 @@ export function KnowledgeSection({ tab, onTab }: { tab: KnowledgeTab; onTab: (ta
           </Menu>
         )}
       </div>
-      {tab === "ask" ? <Ask projectId={projectId} answers={answers} setAnswers={setAnswers} toSources={() => onTab("sources")} /> : <Sources projectId={projectId} />}
+      <Sources projectId={projectId} />
     </>
-  );
-}
-
-/** "[2]" in the answer becomes a chip that opens the passage. */
-function AnswerText({ text, citations, onCite }: { text: string; citations: KCitation[]; onCite: (n: number) => void }) {
-  const ns = new Set(citations.map((c) => c.n));
-  const linked = text.replace(/\[(\d{1,3})\](?!\()/g, (m, n) => (ns.has(Number(n)) ? `[${n}](#kcite-${n})` : m));
-  return (
-    <div className="prose-chat">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          a: ({ children, href }) => {
-            const n = href?.startsWith("#kcite-") ? Number(href.slice(7)) : null;
-            const c = n ? citations.find((x) => x.n === n) : undefined;
-            if (c)
-              return (
-                <Tooltip content={`${c.name} · v${c.version}${c.page ? ` · p. ${c.page}` : ""}`}>
-                  <button type="button" onClick={() => onCite(c.n)} className="mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-px items-center justify-center rounded-[5px] border border-accent/40 bg-accent-soft px-1 align-middle text-[10.5px] font-medium text-accent no-underline hover:border-accent">
-                    {c.n}
-                  </button>
-                </Tooltip>
-              );
-            return (
-              <a href={href} target="_blank" rel="noreferrer noopener">
-                {children}
-              </a>
-            );
-          },
-        }}
-      >
-        {linked}
-      </ReactMarkdown>
-    </div>
-  );
-}
-
-type SetAnswers = (f: (a: Answer[]) => Answer[]) => void;
-
-function Ask({ projectId, answers, setAnswers, toSources }: { projectId: string; answers: Answer[]; setAnswers: SetAnswers; toSources: () => void }) {
-  const t = useT();
-  const qc = useQueryClient();
-  const k = useKnowledgeProject(projectId);
-  const [question, setQuestion] = useState("");
-  const [general, setGeneral] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<{ queryId: string; n: number } | null>(null);
-  const abort = useRef<AbortController | null>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
-
-  const patch = (key: number, f: (a: Answer) => Answer) => setAnswers((list) => list.map((a) => (a.key === key ? f(a) : a)));
-  const ask = async (text?: string) => {
-    const q = (text ?? question).trim();
-    if (q.length < 3 || busy) return;
-    setBusy(true);
-    setQuestion("");
-    const key = nextKey++;
-    setAnswers((list) => [{ key, queryId: null, question: q, text: "", status: "streaming", citations: [], general }, ...list]);
-    abort.current = new AbortController();
-    try {
-      const res = await fetch("/api/knowledge/ask", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, question: q, includeGeneral: general }), signal: abort.current.signal });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new ApiError(res.status, d.error ?? t("The question couldn't be answered."), d.code);
-      }
-      for await (const ev of readSse(res)) {
-        if (ev.event === "start") patch(key, (a) => ({ ...a, queryId: ev.data.queryId, citations: ev.data.citations }));
-        else if (ev.event === "delta") patch(key, (a) => ({ ...a, text: a.text + ev.data.text }));
-        else if (ev.event === "done") patch(key, (a) => ({ ...a, text: ev.data.answer, status: ev.data.status, citations: ev.data.citations }));
-        else if (ev.event === "error") patch(key, (a) => ({ ...a, status: "error", error: ev.data.message }));
-      }
-      qc.invalidateQueries({ queryKey: ["knowledge-queries", projectId] });
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") patch(key, (a) => ({ ...a, status: "error", error: (e as Error).message }));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const openPast = (a: Omit<Answer, "key">) => {
-    setAnswers((list) => [{ ...a, key: nextKey++ }, ...list.filter((x) => x.queryId !== a.queryId)]);
-    document.getElementById("documents-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const stats = k.data?.stats;
-  const empty = stats && stats.ready === 0;
-
-  return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <div className="min-w-0 space-y-5">
-        <div className="rounded-2xl border border-border bg-surface p-3 shadow-soft transition-colors focus-within:border-border-strong">
-          <textarea
-            ref={box}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void ask();
-              }
-            }}
-            rows={3}
-            maxLength={2000}
-            disabled={!!empty}
-            placeholder={t("e.g. What overtemperature problems did the 5 kW inverter have?")}
-            aria-label={t("Question")}
-            className="w-full resize-none bg-transparent px-1.5 pt-1 text-[14.5px] leading-relaxed outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
-          />
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
-            <label className="flex items-center gap-2 text-[12.5px] text-fg-muted">
-              <Switch checked={general} onCheckedChange={setGeneral} label={t("Include general engineering references")} />
-              {t("Include general engineering references")}
-            </label>
-            <div className="flex items-center gap-3">
-              <span className="hidden text-[11.5px] text-fg-subtle sm:inline">{t("Enter to ask · Shift+Enter for a new line")}</span>
-              <Button variant="primary" onClick={() => void ask()} loading={busy} disabled={question.trim().length < 3 || !!empty}>
-                <Send className="size-3.5" /> {t("Ask")}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {k.isError ? (
-          <p className="flex items-center gap-2 text-[12.5px] text-danger">
-            <CircleAlert className="size-3.5" /> {(k.error as Error).message}
-          </p>
-        ) : empty ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-[13px] text-warning">
-            <CircleAlert className="size-4 shrink-0" />
-            <span className="flex-1">{stats.processing ? t("This project's documents are still being processed. You can ask once they're ready.") : t("This project has no documents to search yet.")}</span>
-            <Button size="sm" onClick={toSources}>
-              {k.data?.canEdit ? t("Add documents") : t("See sources")}
-            </Button>
-          </div>
-        ) : stats ? (
-          <p className="flex items-center gap-1.5 text-[12px] text-fg-subtle">
-            <ShieldCheck className="size-3.5" />
-            {t("Searches {docs} and {pages}, only what you're allowed to open.", { docs: t.n(stats.ready, "{n} document", "{n} documents"), pages: t.n(stats.pages, "{n} page", "{n} pages") })}
-          </p>
-        ) : null}
-
-        {answers.length === 0 ? (
-          !empty && <HowItWorks />
-        ) : (
-          answers.map((a) => <AnswerCard key={a.key} answer={a} onCite={(n) => a.queryId && setOpen({ queryId: a.queryId, n })} onAgain={() => void ask(a.question)} busy={busy} />)
-        )}
-      </div>
-
-      <aside className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-        <HistoryList projectId={projectId} onOpen={openPast} openIds={answers.map((a) => a.queryId)} />
-      </aside>
-      {open && <CitationDialog queryId={open.queryId} n={open.n} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-function HowItWorks() {
-  const t = useT();
-  const items = [
-    { icon: <Quote className="size-4" />, title: t("Cited answers"), text: t("Every claim points to the document, its version and page. Click a number to read the passage.") },
-    { icon: <SearchX className="size-4" />, title: t("Honest when it's missing"), text: t("When the documents don't contain the answer, it says so instead of guessing.") },
-    { icon: <ShieldCheck className="size-4" />, title: t("Only what you may open"), text: t("Answers use only passages from documents you're allowed to read.") },
-  ];
-  return (
-    <div className="grid gap-3 pt-2 sm:grid-cols-3">
-      {items.map((x) => (
-        <div key={x.title} className="rounded-xl border border-dashed border-border p-4">
-          <div className="mb-2 flex size-8 items-center justify-center rounded-lg bg-surface-2 text-fg-muted">{x.icon}</div>
-          <div className="text-[13px] font-medium text-fg">{x.title}</div>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">{x.text}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AnswerCard({ answer, onCite, onAgain, busy }: { answer: Answer; onCite: (n: number) => void; onAgain: () => void; busy: boolean }) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-  const used = answer.citations.filter((c) => c.cited);
-  const others = answer.citations.filter((c) => !c.cited);
-  const done = answer.status !== "streaming";
-  const copy = () => {
-    void navigator.clipboard?.writeText(answer.text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-  return (
-    <article className="animate-rise overflow-hidden rounded-2xl border border-border bg-surface" data-testid="knowledge-answer">
-      <header className="flex items-start gap-3 border-b border-border bg-bg-subtle/50 px-5 py-3.5">
-        <Search className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
-        <h2 className="min-w-0 flex-1 text-[14px] leading-snug font-medium text-fg">{answer.question}</h2>
-        {answer.general && <Badge tone="accent">{t("+ general references")}</Badge>}
-      </header>
-      <div className="px-5 py-4">
-        {answer.status === "error" ? (
-          <p className="flex items-center gap-2 text-[13px] text-danger">
-            <CircleAlert className="size-4 shrink-0" /> {answer.error}
-          </p>
-        ) : answer.status === "not_found" ? (
-          <div className="flex items-start gap-3 rounded-xl bg-surface-2 px-4 py-3">
-            <SearchX className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
-            <div>
-              <div className="text-[13px] font-medium text-fg">{t("Not in the documents")}</div>
-              <p className="mt-0.5 text-[13px] text-fg-muted">{answer.text}</p>
-            </div>
-          </div>
-        ) : answer.text ? (
-          <AnswerText text={answer.text} citations={answer.citations} onCite={onCite} />
-        ) : (
-          <div className="space-y-2">
-            <p className="flex items-center gap-2 text-[13px] text-fg-subtle">
-              <Loader2 className="size-3.5 animate-spin" /> {answer.citations.length ? t.n(answer.citations.length, "Found {n} passage, writing the answer…", "Found {n} passages, writing the answer…") : t("Searching the project's documents…")}
-            </p>
-            <Skeleton className="h-3 w-5/6" />
-            <Skeleton className="h-3 w-2/3" />
-          </div>
-        )}
-      </div>
-      {done && answer.status !== "error" && (answer.citations.length > 0 || answer.status === "answered") && (
-        <div className="border-t border-border px-5 py-4">
-          {used.length > 0 && (
-            <>
-              <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">
-                <BookMarked className="size-3.5" /> {t("Sources cited")}
-              </div>
-              <CitationList items={used} onOpen={onCite} />
-            </>
-          )}
-          {answer.status === "answered" && used.length === 0 && <p className="mb-2 text-[12px] text-warning">{t("The answer doesn't cite a passage: check it against the sources below.")}</p>}
-          {others.length > 0 && (
-            <details className="group mt-3">
-              <summary className="flex cursor-pointer list-none items-center gap-1 text-[12px] text-fg-subtle hover:text-fg">
-                <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
-                {t.n(others.length, "{n} more passage was searched but not cited", "{n} more passages were searched but not cited")}
-              </summary>
-              <div className="mt-2">
-                <CitationList items={others} onOpen={onCite} />
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-      {done && (
-        <footer className="flex gap-1 border-t border-border px-3 py-1.5">
-          {answer.status === "answered" && answer.text && (
-            <Button size="sm" variant="ghost" onClick={copy}>
-              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? t("Copied") : t("Copy answer")}
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={onAgain} disabled={busy}>
-            <RefreshCw className="size-3.5" /> {t("Ask again")}
-          </Button>
-        </footer>
-      )}
-    </article>
-  );
-}
-
-function CitationList({ items, onOpen }: { items: KCitation[]; onOpen: (n: number) => void }) {
-  const t = useT();
-  return (
-    <ul className="grid gap-2 sm:grid-cols-2">
-      {items.map((c) =>
-        c.unavailable ? (
-          <li key={c.n} className="flex items-start gap-2 rounded-xl border border-dashed border-border px-3 py-2.5">
-            <span className="mt-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-border text-[10.5px] text-fg-subtle">{c.n}</span>
-            <span className="text-[12.5px] text-fg-subtle">{t("This source is no longer available to you.")}</span>
-          </li>
-        ) : (
-          <li key={c.n}>
-            <button onClick={() => onOpen(c.n)} className="flex h-full w-full items-start gap-2.5 rounded-xl border border-border px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-2">
-              <span className="mt-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-accent/40 bg-accent-soft text-[10.5px] font-medium text-accent">{c.n}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] text-fg">{c.name}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1">
-                  <Badge>v{c.version}</Badge>
-                  {c.page && <Badge>{t("p. {page}", { page: c.page })}</Badge>}
-                  {c.scope === "general" && <Badge tone="accent">{t("General reference")}</Badge>}
-                </span>
-                <span className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-fg-subtle">{c.excerpt}</span>
-              </span>
-            </button>
-          </li>
-        ),
-      )}
-    </ul>
-  );
-}
-
-function CitationDialog({ queryId, n, onClose }: { queryId: string; n: number; onClose: () => void }) {
-  const t = useT();
-  const q = useQuery({ queryKey: ["kcite", queryId, n], queryFn: () => get<KCitation & { content: string; superseded: boolean }>(`/api/knowledge/queries/${queryId}/citations/${n}`), retry: false });
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={q.data ? q.data.name : t("Source")} description={q.data ? `${t("Version {v}", { v: q.data.version })}${q.data.page ? ` · ${t("Page {page}", { page: q.data.page })}` : ""}` : undefined} className="max-w-2xl">
-      {q.isLoading ? (
-        <Skeleton className="h-32" />
-      ) : q.isError ? (
-        <p className="text-[13px] text-danger">{(q.error as Error).message}</p>
-      ) : q.data ? (
-        <div>
-          {q.data.superseded && <p className="mb-2 rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] text-warning">{t("A newer version of this document has been uploaded since.")}</p>}
-          <pre className="max-h-[60vh] overflow-y-auto rounded-lg bg-bg-subtle p-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap text-fg">{q.data.content}</pre>
-          <button onClick={() => void navigator.clipboard?.writeText(q.data!.content)} className="mt-2 flex items-center gap-1 text-[12px] text-fg-subtle hover:text-fg">
-            <Copy className="size-3.5" /> {t("Copy passage")}
-          </button>
-        </div>
-      ) : null}
-    </Dialog>
-  );
-}
-
-/** The person's earlier questions in this project, beside the answers. */
-function HistoryList({ projectId, onOpen, openIds }: { projectId: string; onOpen: (a: Omit<Answer, "key">) => void; openIds: (string | null)[] }) {
-  const t = useT();
-  const [all, setAll] = useState(false);
-  const q = useQuery({ queryKey: ["knowledge-queries", projectId], queryFn: () => get<{ id: string; question: string; status: string; createdAt: string }[]>(`/api/knowledge/queries?projectId=${projectId}`) });
-  const load = useMutation({
-    mutationFn: (id: string) => get<{ id: string; question: string; answer: string; status: Answer["status"]; citations: KCitation[]; error: string | null }>(`/api/knowledge/queries/${id}`),
-    onSuccess: (r) => onOpen({ queryId: r.id, question: r.question, text: r.answer, status: r.status, citations: r.citations, error: r.error ?? undefined }),
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const rows = q.data ?? [];
-  const shown = all ? rows : rows.slice(0, 12);
-  return (
-    <div>
-      <div className="mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">
-        <History className="size-3.5" /> {t("Recent questions")}
-      </div>
-      {q.isLoading ? (
-        <Skeleton className="h-24" />
-      ) : rows.length === 0 ? (
-        <p className="px-1 text-[12.5px] leading-relaxed text-fg-subtle">{t("Your questions in this project are kept here, with their sources.")}</p>
-      ) : (
-        <ul className="space-y-0.5">
-          {shown.map((x) => (
-            <li key={x.id}>
-              <button
-                onClick={() => load.mutate(x.id)}
-                disabled={load.isPending && load.variables === x.id}
-                className={cn("group w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-surface-2", openIds.includes(x.id) && "bg-surface-2")}
-              >
-                <span className="line-clamp-2 text-[13px] leading-snug text-fg-muted group-hover:text-fg">{x.question}</span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-fg-subtle">
-                  {load.isPending && load.variables === x.id && <Loader2 className="size-3 animate-spin" />}
-                  {timeAgo(x.createdAt, t)}
-                  {x.status === "not_found" && <span>· {t("not in the documents")}</span>}
-                  {x.status === "error" && <span className="text-danger">· {t("failed")}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-          {rows.length > shown.length && (
-            <li>
-              <button onClick={() => setAll(true)} className="px-2.5 py-1.5 text-[12px] text-fg-subtle hover:text-fg">
-                {t.n(rows.length - shown.length, "Show {n} more", "Show {n} more")}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-    </div>
   );
 }
 

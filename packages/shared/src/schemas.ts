@@ -175,6 +175,11 @@ export const sendMessageSchema = z
     regenerateOf: z.string().optional(),
     /** Search the web for this answer (when the organization has web search set up and allows it in chat). */
     webSearch: z.boolean().optional(),
+    /**
+     * Knowledge (a project chat's Knowledge switch): answer only from the project's documents, every statement cited,
+     * and say so when they don't contain the answer; no web, brain, other chats, tools or the model's own knowledge.
+     */
+    knowledge: z.boolean().optional(),
     /** Think before answering (the Think switch), for any model. Omitted: Auto decides (on for hard questions). */
     thinking: z.boolean().optional(),
   })

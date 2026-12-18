@@ -38,7 +38,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { latestLeaf, pathTo, siblingsOf } from "@/lib/branches";
 import { toast } from "sonner";
 import { TopBar, TopBarButton } from "@/components/app/frame";
-import { useCanUse, useSession } from "@/components/app/session";
+import { useCanUse, useCanUseModule, useSession } from "@/components/app/session";
 import { useChats } from "@/components/app/sidebar";
 import { Button } from "@/components/ui/button";
 import { AppLogo } from "@/components/org-logo";
@@ -162,6 +162,9 @@ export function ChatView({
       return !v;
     });
   const webFromChat = useRef(false);
+  // "Knowledge", in a project's chat: answers only from the project's documents, every statement cited.
+  const canKnow = useCanUseModule("knowledge");
+  const [knowOn, setKnowOn] = useState(false);
 
   const models = useQuery({
     queryKey: ["models", workspaceId, "chat"],
@@ -325,7 +328,8 @@ export function ChatView({
     async (text: string, opts: { parentId?: string | null; regenerateOf?: string } = {}) => {
       const content = text.trim();
       if ((!content && !opts.regenerateOf) || streaming || !workspaceId) return;
-      const webSearch = webAvailable && webOn ? true : undefined;
+      const knowledge = !!project && canKnow && knowOn ? true : undefined;
+      const webSearch = webAvailable && webOn && !knowledge ? true : undefined;
       const sending = opts.regenerateOf ? [] : (attachments.filter((a) => a.id && a.status !== "failed") as (Attachment & { id: string })[]);
       const forFolder = opts.regenerateOf ? [] : attachments.filter((a) => a.file);
       if (!opts.regenerateOf && opts.parentId === undefined) {
@@ -393,8 +397,8 @@ export function ChatView({
           headers: { "content-type": "application/json" },
           body: JSON.stringify(
             opts.regenerateOf
-              ? { regenerateOf: opts.regenerateOf, modelId: model?.id, webSearch, thinking: thinkOn }
-              : { content, parentId, modelId: model?.id, documentIds: sending.length ? sending.map((a) => a.id) : undefined, webSearch, thinking: thinkOn },
+              ? { regenerateOf: opts.regenerateOf, modelId: model?.id, webSearch, knowledge, thinking: thinkOn }
+              : { content, parentId, modelId: model?.id, documentIds: sending.length ? sending.map((a) => a.id) : undefined, webSearch, knowledge, thinking: thinkOn },
           ),
           signal: ctrl.signal,
         });
@@ -454,7 +458,8 @@ export function ChatView({
           else if (ev.event === "delta") patchAsst((m) => ({ ...m, content: m.content + ev.data.text }));
           else if (ev.event === "done") {
             // `content`: the answer as saved, when a citation number that matched no source was taken out.
-            patchAsst((m) => ({ ...m, streaming: false, content: ev.data.content ?? m.content }));
+            // `citations`: in Knowledge, only the passages the answer cites.
+            patchAsst((m) => ({ ...m, streaming: false, content: ev.data.content ?? m.content, citations: ev.data.citations ?? m.citations }));
             renameNode(asstId, ev.data.messageId);
             asstId = ev.data.messageId;
             if (ev.data.quota) qc.setQueryData(quotaKey, ev.data.quota);
@@ -489,7 +494,7 @@ export function ChatView({
         }
       }
     },
-    [attachments, chatId, leafId, model?.id, onCreated, project, qc, renameNode, streaming, temporary, thinkOn, webAvailable, webOn, workspaceId],
+    [attachments, chatId, leafId, model?.id, onCreated, project, qc, renameNode, streaming, temporary, thinkOn, webAvailable, webOn, workspaceId, canKnow, knowOn],
   );
 
   /** Show another version of a message (and the newest branch under it). */
@@ -613,7 +618,8 @@ export function ChatView({
       onAttachDocument={attachDocument}
       onRemoveAttachment={(key) => setAttachments((l) => l.filter((a) => a.key !== key))}
       library={library.data}
-      webSearch={webAvailable ? { on: webOn, onToggle: () => setWebOn((v) => !v) } : undefined}
+      webSearch={webAvailable && !(project && canKnow && knowOn) ? { on: webOn, onToggle: () => setWebOn((v) => !v) } : undefined}
+      knowledge={project && canKnow ? { on: knowOn, onToggle: () => setKnowOn((v) => !v) } : undefined}
       thinking={{ on: thinkOn, onToggle: toggleThink }}
     />
   );

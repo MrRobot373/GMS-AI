@@ -70,6 +70,8 @@ d("tools in chat", () => {
       return { text: "I searched once; nothing useful came back." };
     }
     if (user.includes("THINK")) return { reasoning: "91 = 7 × 13, so it isn't prime.", text: "No: 91 = 7 × 13." };
+    // Knowledge: answers from the numbered passages it was given.
+    if (user.includes("KNOW")) return { text: r.messages[0]?.content.includes("trips at 35 A") ? "The inverter trips at 35 A [1]. Invented [9]." : "The documents don't contain an answer to this." };
     if (!r.tools.length) return { text: cited.length ? `From what I found: 570 kHz [${cited[0]}][${cited.at(-1)}]. Invented [99].` : "Answered without tools." };
     if (user.includes("LOOP")) return { call: { name: "web_search", args: { query: `again ${results.length}` } } };
     if (user.includes("WEB") || user.includes("NOTE") || user.includes("PAGE")) {
@@ -225,6 +227,35 @@ d("tools in chat", () => {
     expect(inA).toContain("converter-notes.txt");
     // Outside a project, the person's projects are all in reach.
     expect(await toolText()).toContain("777 kHz");
+  }, 30_000);
+
+  it("Knowledge in a project chat: only the project's documents, cited; no tools, web, brain or other chats", async () => {
+    const pk = (await h.call(h.alice, "POST", "/api/projects", { workspaceId: h.workspaceId, name: "Inverter" })).json.id;
+    await h.call(h.alice, "POST", `/api/projects/${pk}/sources/note`, { title: "Inverter spec", content: "The inverter trips at 35 A." });
+    await h.settle();
+    const chatId = (await h.call(h.alice, "POST", "/api/chats", { workspaceId: h.workspaceId, modelId, projectId: pk })).json.id as string;
+    const before = seen.length;
+    const r = await h.call(h.alice, "POST", `/api/chats/${chatId}/messages`, { content: "KNOW: what is the trip current?", modelId, knowledge: true, webSearch: true });
+    expect(r.status).toBe(200);
+    const sent = seen.slice(before);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.tools).toEqual([]);
+    const system = sent[0]!.messages[0]!.content;
+    expect(system).toMatch(/using only the numbered passages/);
+    expect(system).toContain("trips at 35 A");
+    expect(system).not.toMatch(/calculators_search|PROJECT BRAIN|Earlier chat/i);
+    expect(web.searches).toEqual([]);
+    const saved = (await h.db.select().from(message).where(eq(message.chatId, chatId))).find((m) => m.role === "assistant")!;
+    // A passage number that doesn't exist is dropped.
+    expect(saved.content).toBe("The inverter trips at 35 A [1]. Invented.");
+    // Its sources are the passages it cites.
+    expect(saved.citations).toHaveLength(1);
+    expect(saved.citations?.[0]).toMatchObject({ n: 1, kind: "document", name: "Inverter spec.md" });
+    // Not in a project: there's no project's documents to answer from.
+    const loose = (await h.call(h.alice, "POST", "/api/chats", { workspaceId: h.workspaceId, modelId })).json.id as string;
+    const off = await h.call(h.alice, "POST", `/api/chats/${loose}/messages`, { content: "KNOW: anything", modelId, knowledge: true });
+    expect(off.status).toBe(400);
+    expect(off.json.error).toMatch(/use it in a chat inside a project/);
   }, 30_000);
 
   it("when the model used tools and then wrote nothing, asks once more for the write-up", async () => {

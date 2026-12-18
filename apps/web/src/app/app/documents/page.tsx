@@ -45,7 +45,6 @@ const FILTERS = [
 /** Your files, and Knowledge: asking a project's documents (a module an admin can turn off; then only your files show). */
 const TABS = [
   { v: "mine", l: msg("My documents") },
-  { v: "ask", l: msg("Ask a project") },
   { v: "sources", l: msg("Project sources") },
   { v: "references", l: msg("General references") },
 ] as const;
@@ -192,7 +191,7 @@ function DocumentsPage() {
 
           {tab !== "mine" ? (
             <div className="mt-6">
-              <KnowledgeSection tab={tab as KnowledgeTab} onTab={setTab} />
+              <KnowledgeSection tab={tab as KnowledgeTab} />
             </div>
           ) : (
             <>
