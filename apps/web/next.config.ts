@@ -4,6 +4,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 const config: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["100.98.185.26"],
   transpilePackages: ["@aatmiq/shared", "@aatmiq/ui", "@aatmiq/calculators"],
   poweredByHeader: false,
   // Streamed answers (a model writing a long program, a deep research) can be quiet for a while: don't cut the proxied

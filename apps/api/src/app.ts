@@ -196,6 +196,7 @@ export async function buildApp(
   // another site (or the IDE's host, with IDE_URL) can't make them with the person's cookies.
   // Calls without Origin (servers, the agent runtime, scripts with tokens) are unaffected.
   const APP_ORIGIN = new URL(cfg.appUrl).origin;
+  const allowedOrigins = new Set([APP_ORIGIN, "http://127.0.0.1:3000", "http://localhost:3000", "http://100.98.185.26:3000"]);
   app.addHook("onRequest", async (req) => {
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return;
     const path = req.url.split("?")[0]!;
@@ -203,7 +204,7 @@ export async function buildApp(
     // A SAML identity provider posts its signed answers and logout requests from its own site (checked in routes/sso.ts).
     if (/^\/api\/auth\/sso\/[^/]+\/(acs|slo)$/.test(path)) return;
     const origin = req.headers.origin;
-    if (origin && origin !== APP_ORIGIN) throw new HttpError(403, "Requests from other sites aren't allowed.", "bad_origin");
+    if (origin && !allowedOrigins.has(origin)) throw new HttpError(403, "Requests from other sites aren't allowed.", "bad_origin");
   });
 
   // License enforcement for changes. Reading stays possible so nobody loses access to their history.

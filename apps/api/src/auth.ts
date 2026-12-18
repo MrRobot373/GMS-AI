@@ -78,7 +78,7 @@ export function createAuth(db: DB, cfg: Config, hash: (s: string) => string, mai
     baseURL: cfg.appUrl,
     basePath: "/api/auth",
     secret: cfg.secret,
-    trustedOrigins: [cfg.appUrl],
+    trustedOrigins: [cfg.appUrl, "http://127.0.0.1:3000", "http://localhost:3000", "http://100.98.185.26:3000"],
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user, session, account, verification, twoFactor: twoFactorTable },
