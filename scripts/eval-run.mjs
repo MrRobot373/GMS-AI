@@ -7,7 +7,8 @@
  *   node scripts/eval-run.mjs --selftest           # grades the graders: needs no server, no model
  *
  * Options:
- *   --engine work|claude|agent|both|all   Work AI, Super AI, Agent AI; both = Work AI and Super AI; all = the three (default work)
+ *   --engine work|claude|agent|both|all   Work AI, Super AI, Agent AI; both = Work AI and Super AI; all = the three (default work);
+ *                              or a list, e.g. work,agent (each task runs on them in turn, one task at a time)
  *   --model <name>             the Work AI model under test (default: the workspace's)
  *   --judge-model <name>       a chat model that judges the criteria a program can't check (one judge for every run)
  *   --task a,b                 task ids, categories or tags (default all)
@@ -72,8 +73,9 @@ const EMAIL = process.env.AATMIQ_EMAIL;
 const PASSWORD = process.env.AATMIQ_PASSWORD;
 if (!EMAIL || !PASSWORD) die("set AATMIQ_EMAIL and AATMIQ_PASSWORD in the environment (never on the command line).");
 const engineArg = opt("engine") ?? "work";
-if (!["work", "claude", "agent", "both", "all"].includes(engineArg)) die('--engine must be "work", "claude", "agent", "both" or "all".');
-const engines = engineArg === "both" ? ["work", "claude"] : engineArg === "all" ? ["work", "claude", "agent"] : [engineArg];
+const ENGINES = ["work", "claude", "agent"];
+const engines = engineArg === "both" ? ["work", "claude"] : engineArg === "all" ? ENGINES : [...new Set(engineArg.split(","))];
+if (!engines.length || engines.some((e) => !ENGINES.includes(e))) die('--engine must be "work", "claude", "agent", "both", "all" or a list such as work,agent.');
 const NAMES = { work: "Work AI", claude: "Super AI", agent: "Agent AI" };
 const attempts = Math.max(1, Number(opt("attempts") ?? 1));
 const approve = !flag("no-approve");
