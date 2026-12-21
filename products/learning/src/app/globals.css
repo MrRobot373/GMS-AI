@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@source "../components";
+@source "../app";
+
+/* Printing a course (the PDF export): no app chrome, black on white, lessons start on a new page. */
+@media print {
+  [data-print-hide] {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .print-lesson {
+    break-before: page;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
+}
