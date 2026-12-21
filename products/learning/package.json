@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3100",
     "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 3100",
+    "start": "node scripts/start.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test \"tests/**/*.test.ts\""
   },
