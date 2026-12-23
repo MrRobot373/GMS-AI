@@ -35,11 +35,33 @@ What a running task or Python writes in its own folder isn't stopped midway: the
 measurement and stops the next upload or task. Work AI's own per-person cap (Admin → Work AI, off by default) still
 applies on top.
 
+## Clearing what can be downloaded again
+
+A software task's packages often take far more space than its code (one website: 1.7 GB, of which 64 files were its own).
+Once a task has ended and is no longer kept ready (Admin → Work AI → *Keep a finished task ready*), the server clears from
+its private folder what can be made again, within about 10 minutes:
+
+- `node_modules` and build caches (`.next`, `.nuxt`, `.turbo`…) with a `package.json` beside them;
+- a Python environment (`.venv`) with its list of packages (`requirements.txt`, `pyproject.toml`) beside it;
+- tools' caches (`__pycache__`, npm's download cache, the task browser's caches; its sign-ins stay).
+
+The code, the results, `dist` and `build` stay, and so do pinned tasks, people's own folders and Code workspaces. A
+follow-up installs the packages again when it needs them. The automatic pass covers tasks that ended in the last two days;
+**Clear older tasks now** (Admin → Work AI → Limits) does all of them once. The switch beside it turns the pass off.
+Code: `clearRebuildable` in `services/work-storage.ts`, `clearEndedTasks` in `services/work.ts`.
+
+## Who is told
+
+- **The person** (and a project's owner, for the project) gets a notification at 80% and again when the space is full.
+- **Admins** see it in Admin → Health → *Storage* from 90%, with the same alerts as other problems: in the app, by email
+  when it's set up, and a daily reminder while it lasts.
+
 ## Measuring
 
 Files in Documents and projects count by their size in the database, so they are current at once. Chat and Work AI
 folders count by what is on disk. Walking them can take minutes (a task's folder can hold a whole software project),
-so the server measures them in the background, every half hour and again after an upload into one; a deleted task
+so the server measures them in the background, every half hour and again after an upload into one (an ended task's folder
+only once, until the task changes); a deleted task
 stops counting at once. Until the first measurement after a restart, folders count as empty, and Admin → Storage says
 so. Code: `apps/api/src/services/storage-usage.ts`, routes in `apps/api/src/routes/storage.ts`, tests in
 `apps/api/src/storage-limits.test.ts`.

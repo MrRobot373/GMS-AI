@@ -27,3 +27,5 @@ export interface StorageUse {
   parts: { documents: number; chats: number; work: number };
 }
 export const STORAGE_WARN_AT = 0.8;
+/** From here on the admins are told too (Admin → Health); the person is told from STORAGE_WARN_AT. */
+export const STORAGE_ALERT_AT = 0.9;

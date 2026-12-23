@@ -3,7 +3,7 @@
  * something breaks: in Aatmiq and by email, once when it starts, a reminder every day while it
  * lasts, and once when it's fixed.
  *
- * Checks: the database, disk space, each model server, Work AI's queue, background jobs, backups
+ * Checks: the database, disk space, people's and projects' storage limits, each model server, Work AI's queue, background jobs, backups
  * (deploy/backup/backup.sh records each run), the network fence for tasks and IDEs, the license
  * and email.
  */
@@ -11,8 +11,10 @@ import { and, document, eq, inArray, lt, model, modelProvider, sql, systemStatus
 import { testProvider } from "@aatmiq/model-gateway";
 import { statfs } from "node:fs/promises";
 import { resolve } from "node:path";
+import { STORAGE_ALERT_AT, STORAGE_WARN_AT } from "@aatmiq/shared";
 import { getOrg, notify, type AppContext } from "../context";
 import { fill, msg } from "../i18n";
+import { fillingSpaces, formatSize, type Filling } from "./storage-usage";
 import { getWorkSettings } from "./work";
 
 export type Level = "ok" | "warn" | "error";
@@ -20,7 +22,7 @@ export type Level = "ok" | "warn" | "error";
 export interface Check {
   /** Stable id: alerts remember which problems admins were told about by it. */
   id: string;
-  area: "Database" | "Disk" | "Models" | "Work AI" | "Background jobs" | "Backups" | "Security" | "License" | "Email" | "Directory";
+  area: "Database" | "Disk" | "Storage" | "Models" | "Work AI" | "Background jobs" | "Backups" | "Security" | "License" | "Email" | "Directory";
   level: Level;
   summary: string;
   /** What to do about it. */
@@ -33,6 +35,8 @@ export interface HealthReport {
   checkedAt: string;
   level: Level;
   checks: Check[];
+  /** Checks that couldn't be made this time (ids starting with these): what was told about them still stands. */
+  unknown: string[];
 }
 
 const GiB = 1024 ** 3;
@@ -126,6 +130,69 @@ async function diskChecks(ctx: AppContext): Promise<Check[]> {
       alert: true,
     } satisfies Check;
   });
+}
+
+/** At most this many full spaces are listed one by one. */
+const MAX_SPACES = 20;
+
+/** People's and projects' spaces against their limits (null: the folders aren't measured yet). */
+async function storageChecks(ctx: AppContext): Promise<Check[] | null> {
+  const spaces = await fillingSpaces(ctx, STORAGE_ALERT_AT);
+  if (!spaces) return null;
+  if (!spaces.length) return [{ id: "storage", area: "Storage", level: "ok", summary: "Every person and project has room left.", alert: true }];
+  return spaces.slice(0, MAX_SPACES).map((s): Check => {
+    const full = s.share >= 1;
+    const used = formatSize(s.use.usedBytes);
+    const limit = formatSize(s.use.limitBytes ?? 0);
+    const name = s.name;
+    const base = { id: `storage:${s.key}`, area: "Storage" as const, level: full ? ("error" as const) : ("warn" as const), alert: true };
+    const hint = msg("Admin → Storage shows what takes the space and can raise the limit. Deleting old tasks and files frees it.");
+    if (s.key === "org")
+      return { ...base, hint, summary: full ? `The organization's storage is full (${used} of ${limit}): uploads and new tasks are refused.` : `The organization's storage is nearly full (${used} of ${limit}).` };
+    if (s.projectId)
+      return { ...base, hint, summary: full ? `The project ${name} is out of space (${used} of ${limit}): uploads and new tasks in it are refused.` : `The project ${name} is nearly out of space (${used} of ${limit}).` };
+    return { ...base, hint, summary: full ? `${name} is out of space (${used} of ${limit}): their uploads and new tasks are refused.` : `${name} is nearly out of space (${used} of ${limit}).` };
+  });
+}
+
+/**
+ * Tells people about their own space, and a project's owner about the project's: once when it's nearly full and once
+ * when it's full; again only after it had room in between.
+ */
+export async function tellFilling(ctx: AppContext): Promise<number> {
+  const spaces = await fillingSpaces(ctx, STORAGE_WARN_AT);
+  if (!spaces) return 0;
+  const before = (await readStatus<Record<string, "nearly" | "full">>(ctx.db, "storage_told"))?.value ?? {};
+  const now: Record<string, "nearly" | "full"> = {};
+  let told = 0;
+  const tell = async (s: Filling, full: boolean) => {
+    const used = formatSize(s.use.usedBytes);
+    const limit = formatSize(s.use.limitBytes ?? 0);
+    const name = s.name;
+    const title = s.projectId
+      ? full
+        ? fill(msg("The project {name} is out of space: {used} of {limit} used"), { name, used, limit })
+        : fill(msg("The project {name} is nearly out of space: {used} of {limit} used"), { name, used, limit })
+      : full
+        ? fill(msg("Your space is full: {used} of {limit} used"), { used, limit })
+        : fill(msg("Your space is nearly full: {used} of {limit} used"), { used, limit });
+    await notify(ctx.db, [s.ownerId!], {
+      type: "storage",
+      title,
+      body: full ? "Uploads and new tasks are refused until there's room. Delete files or old tasks you no longer need, or ask your admin for more space." : "Delete files or old tasks you no longer need, or ask your admin for more space.",
+      link: s.projectId ? `/app/projects/${s.projectId}` : "/app/documents",
+    });
+    told++;
+  };
+  for (const s of spaces) {
+    if (!s.ownerId) continue;
+    const full = s.share >= 1;
+    // Dropping from full to nearly full is no news, and filling up again from there isn't either.
+    now[s.key] = full || before[s.key] === "full" ? "full" : "nearly";
+    if (now[s.key] !== before[s.key]) await tell(s, full);
+  }
+  if (JSON.stringify(now) !== JSON.stringify(before)) await writeStatus(ctx.db, "storage_told", now);
+  return told;
 }
 
 /** Each model server that has models, asked for its model list (as Admin → Models → Test does). */
@@ -355,12 +422,19 @@ async function emailCheck(ctx: AppContext): Promise<Check> {
 
 export async function runChecks(ctx: AppContext): Promise<HealthReport> {
   const db = await databaseCheck(ctx.db);
+  const unknown: string[] = [];
   const rest =
     db.level === "error"
       ? []
       : (
           await Promise.all([
             diskChecks(ctx),
+            storageChecks(ctx)
+              .catch(() => null)
+              .then((c) => {
+                if (!c) unknown.push("storage");
+                return c ?? [];
+              }),
             modelChecks(ctx),
             workCheck(ctx).then((c) => [c]),
             jobsCheck(ctx).then((c) => [c]),
@@ -372,7 +446,7 @@ export async function runChecks(ctx: AppContext): Promise<HealthReport> {
           ])
         ).flat();
   const checks = [db, ...rest];
-  return { checkedAt: new Date().toISOString(), level: worst(checks.map((c) => c.level)), checks };
+  return { checkedAt: new Date().toISOString(), level: worst(checks.map((c) => c.level)), checks, unknown };
 }
 
 /* ───────────── Alerts ───────────── */
@@ -436,9 +510,13 @@ export class HealthMonitor {
       } else state[c.id] = { ...prev, level: c.level };
     }
     // A check that's gone (a model server removed) has nothing left to report.
-    for (const id of Object.keys(state)) if (!report.checks.some((c) => c.id === id)) delete state[id];
+    for (const id of Object.keys(state)) {
+      if (report.checks.some((c) => c.id === id) || report.unknown.some((u) => id.startsWith(u))) continue;
+      delete state[id];
+    }
     await writeStatus(db, "health_alerts", state);
     if (told.length) await this.tell(told);
+    if (report.checks[0]?.level !== "error") await tellFilling(this.ctx).catch((e) => this.opts.log("telling people about their space failed", e));
     return { report, told: told.map((t) => ({ id: t.check.id, kind: t.kind })) };
   }
 

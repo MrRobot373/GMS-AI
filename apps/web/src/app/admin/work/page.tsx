@@ -32,6 +32,7 @@ interface WorkSettings {
   folderRoots: string[];
   taskRetentionDays: number | null;
   taskStorageMbPerUser: number | null;
+  clearPackages: boolean;
   containerCpus: number;
   containerMemoryMb: number;
   containerNetwork: "proxy" | "none";
@@ -78,6 +79,11 @@ export default function AdminWorkPage() {
       void qc.invalidateQueries({ queryKey: ["work-info"] });
       toast.success(t("Work AI settings saved"));
     },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const clearNow = useMutation({
+    mutationFn: () => post("/api/admin/work/clear-packages"),
+    onSuccess: () => toast.success(t("Clearing in the background. You get a notification when it's done.")),
     onError: (e: Error) => toast.error(e.message),
   });
   const testSearch = useMutation({
@@ -318,6 +324,18 @@ export default function AdminWorkPage() {
                 data-testid="task-storage-mb"
               />
             </Field>
+          </div>
+          <div className="flex items-start gap-4 p-5" data-testid="work-clear-packages">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] text-fg">{t("Clear downloaded packages when a task has ended")}</div>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">
+                {t("Packages and caches (such as node_modules) can be downloaded again and often take the most space. The task's code and files stay, and pinned tasks aren't touched.")}
+              </p>
+              <Button variant="ghost" size="sm" className="-ml-2 mt-2" onClick={() => clearNow.mutate()} disabled={clearNow.isPending}>
+                {t("Clear older tasks now")}
+              </Button>
+            </div>
+            <Switch checked={form.clearPackages} onCheckedChange={(v) => setForm({ ...form, clearPackages: v })} label={t("Clear downloaded packages when a task has ended")} />
           </div>
         </Card>
       </Section>

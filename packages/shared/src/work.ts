@@ -30,6 +30,8 @@ export const DEFAULT_WORK_SETTINGS = {
   taskRetentionDays: null as number | null,
   /** How much one person's tasks may hold on disk, in MB (null: no limit). */
   taskStorageMbPerUser: null as number | null,
+  /** Clear an ended task's downloaded packages and caches (they can be downloaded again); its files stay. */
+  clearPackages: true,
   /** Container mode: CPUs, memory and internet access per task. */
   containerCpus: 2,
   containerMemoryMb: 4096,
@@ -53,6 +55,7 @@ export const workSettingsSchema = z.object({
   folderRoots: z.array(z.string().trim().min(1).max(500)).max(100).optional(),
   taskRetentionDays: z.number().int().min(1).max(3650).nullable().optional(),
   taskStorageMbPerUser: z.number().int().min(10).max(10_000_000).nullable().optional(),
+  clearPackages: z.boolean().optional(),
   containerCpus: z.number().min(0.25).max(64).optional(),
   containerMemoryMb: z.number().int().min(256).max(262_144).optional(),
   containerNetwork: z.enum(["proxy", "none"]).optional(),

@@ -87,7 +87,7 @@ database, the model servers or your office network: [10-team-server.md#security]
 
 ## Keeping it healthy
 
-- **Admin → Health** checks the database, disk, models, Work AI, background jobs, backups,
+- **Admin → Health** checks the database, disk, people's and projects' storage, models, Work AI, background jobs, backups,
   isolation, license and email every 5 minutes. Admins get an email when something breaks, a
   reminder each day it lasts, and another when it's fixed.
 - **Backups** run every night to `BACKUP_DIR` and keep the last 14. Practise a restore once
@@ -105,6 +105,7 @@ database, the model servers or your office network: [10-team-server.md#security]
 | A task waits for ever | The task page, the bell | It's waiting for an approval; or for a slot (Health shows the queue) |
 | A document says *Failed* | Documents, Health → Background jobs | A scanned file without text, or a damaged file: open it to check, upload again |
 | No emails arrive | Admin → Settings → Email → **Send test email** | The mail server settings or a spam filter |
+| "Your space is full" | Admin → Storage, Health → Storage | Raise the person's or project's limit, or have them delete old tasks and files; Admin → Work AI → *Clear older tasks now* frees packages that can be downloaded again |
 | Health says Disk is low | Admin → Health | Old task folders and documents: ask people to delete what they don't need; move backups off the server |
 
 For anything else, `deploy/team.sh logs api` shows what the server did, and support (from your

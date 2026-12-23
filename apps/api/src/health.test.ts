@@ -13,7 +13,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startSmtpSink } from "../test/smtp-sink.mjs";
 import { buildApp } from "./app";
 import type { Config } from "./config";
+import type { AppContext } from "./context";
 import { diskLevel, writeStatus } from "./services/health";
+import { measureNow } from "./services/storage-usage";
 
 const url = process.env.TEST_DATABASE_URL;
 const APP_URL = "http://localhost:3000";
@@ -101,8 +103,9 @@ d("Health and alerts", () => {
 
   it("only admins see it; every area is checked", async () => {
     expect((await call(member, "GET", "/api/admin/health")).status).toBe(403);
+    await measureNow((app.workRunner as unknown as { ctx: AppContext }).ctx);
     const h = await health();
-    expect(new Set(h.checks.map((c) => c.area))).toEqual(new Set(["Database", "Disk", "Models", "Work AI", "Background jobs", "Backups", "Security", "License", "Email"]));
+    expect(new Set(h.checks.map((c) => c.area))).toEqual(new Set(["Database", "Disk", "Storage", "Models", "Work AI", "Background jobs", "Backups", "Security", "License", "Email"]));
     expect(h.checks.find((c) => c.id === "database")).toMatchObject({ level: "ok" });
     expect(h.checks.find((c) => c.area === "Disk")?.summary).toMatch(/free of .* for uploads, Work AI task folders/);
     expect(h.checks.find((c) => c.id === "work:queue")).toMatchObject({ level: "ok", summary: expect.stringMatching(/^0 of 8 tasks working, 0 waiting for a slot, 0 waiting for someone's approval\.$/) });

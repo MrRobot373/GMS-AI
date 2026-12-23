@@ -6,12 +6,14 @@ import { librarySkill, librarySkills } from "@aatmiq/skills";
 import { AUTO_MODEL_ID, DEFAULT_WORK_SETTINGS, orgCan, scheduleSchema, skillSchema, workSettingsSchema } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { audit, parse, requireOrgCap, requireUser, type AppContext, type SessionUser } from "../context";
+import { audit, notify, parse, requireOrgCap, requireUser, type AppContext, type SessionUser } from "../context";
 import { claudeAvailable, computerAvailable, computerSupport, agentEngineAvailable } from "@aatmiq/harness";
 import { badRequest, forbidden, notFound } from "../errors";
+import { fill, msg } from "../i18n";
 import { resolveModel } from "../services/models";
 import { getProjectAccess } from "../services/projects";
 import { assertReasonable, nextRun, runSchedule } from "../services/schedules";
+import { formatSize } from "../services/storage-usage";
 import { getWorkSettings, slugify } from "../services/work";
 import { requireWorkSection } from "./work";
 
@@ -270,6 +272,25 @@ export async function workConfigRoutes(app: FastifyInstance, ctx: AppContext) {
     const saved = { ...DEFAULT_WORK_SETTINGS, ...merged };
     ctx.browser.allowedHosts = saved.browserAllowedHosts;
     return saved;
+  });
+
+  /** Clear every ended task's downloaded packages and caches, old ones too (it can take minutes: the admin is told when it's done). */
+  app.post("/api/admin/work/clear-packages", async (req) => {
+    const u = await requireUser(ctx, req);
+    requireOrgCap(u, "org.work.manage");
+    await audit(ctx, { actor: u, action: "work.packages.cleared", targetType: "organization" });
+    void ctx.work
+      .clearEndedTasks({ all: true })
+      .then(({ tasks, bytes }) => {
+        const size = formatSize(bytes);
+        return notify(db, [u.id], {
+          type: "storage",
+          title: tasks ? fill(msg("Cleared {size} of downloaded packages from {tasks} tasks"), { size, tasks }) : "No downloaded packages to clear",
+          link: "/admin/storage",
+        });
+      })
+      .catch((e) => req.log.error(e, "clearing packages failed"));
+    return { started: true };
   });
 
   /** Try a SearXNG server before saving it. */

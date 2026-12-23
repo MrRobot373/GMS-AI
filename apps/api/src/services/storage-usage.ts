@@ -28,6 +28,8 @@ const SWEEP_MS = 30 * 60_000;
 const folders = new Map<string, number>();
 let sweeping: Promise<void> | null = null;
 let sweptAt = 0;
+/** Ended tasks' folders don't change: when each was measured, as the task's last change (measured again only when it differs). */
+const settled = new Map<string, number>();
 
 /** A folder's size as last measured (0 before its first measurement). Starts a measurement when one is due. */
 function folder(ctx: AppContext, dir: string): number {
@@ -35,7 +37,7 @@ function folder(ctx: AppContext, dir: string): number {
   return folders.get(dir) ?? 0;
 }
 
-function sweepIfDue(ctx: AppContext) {
+export function sweepIfDue(ctx: AppContext) {
   if (sweeping || Date.now() - sweptAt < SWEEP_MS) return;
   sweeping = sweep(ctx)
     .catch((e) => console.error("storage: measuring folders failed", e instanceof Error ? e.message : e))
@@ -47,23 +49,42 @@ function sweepIfDue(ctx: AppContext) {
 
 /** Measure every chat's and task's folder, one after another (in the background). */
 async function sweep(ctx: AppContext) {
-  const [chats, tasks] = await Promise.all([ctx.db.select({ id: chat.id }).from(chat), ctx.db.select({ id: workTask.id }).from(workTask)]);
-  const dirs = [...chats.map((c) => chatDir(ctx, c.id)), ...tasks.map((t) => ctx.work.taskDir(t.id))];
-  const seen = new Set(dirs);
-  for (const dir of dirs) folders.set(dir, await folderBytes(dir));
-  for (const dir of folders.keys()) if (!seen.has(dir)) folders.delete(dir);
+  const [chats, tasks] = await Promise.all([
+    ctx.db.select({ id: chat.id }).from(chat),
+    ctx.db.select({ id: workTask.id, finishedAt: workTask.finishedAt, updatedAt: workTask.updatedAt }).from(workTask),
+  ]);
+  const seen = new Set<string>();
+  for (const c of chats) {
+    const dir = chatDir(ctx, c.id);
+    seen.add(dir);
+    folders.set(dir, await folderBytes(dir));
+  }
+  for (const t of tasks) {
+    const dir = ctx.work.taskDir(t.id);
+    seen.add(dir);
+    const change = t.finishedAt && !ctx.work.isLive(t.id) ? t.updatedAt.getTime() : null;
+    if (change !== null && settled.get(dir) === change && folders.has(dir)) continue;
+    folders.set(dir, await folderBytes(dir));
+    if (change === null) settled.delete(dir);
+    else settled.set(dir, change);
+  }
+  for (const dir of folders.keys()) if (!seen.has(dir)) forgetFolder(dir);
 }
 
 /** Measure one folder again soon (a file was added to a chat's or a task's folder). */
-export function remeasure(ctx: AppContext, dir: string) {
-  void folderBytes(dir).then((bytes) => folders.set(dir, bytes));
+export function remeasure(_ctx: AppContext, dir: string): Promise<void> {
+  return folderBytes(dir).then((bytes) => void folders.set(dir, bytes));
 }
 /** A deleted task's or chat's folder no longer counts. */
-export const forgetFolder = (dir: string) => folders.delete(dir);
+export const forgetFolder = (dir: string) => {
+  settled.delete(dir);
+  return folders.delete(dir);
+};
 /** When the folders were last measured (null: not yet since the server started). */
 export const foldersMeasuredAt = () => (sweptAt ? new Date(sweptAt).toISOString() : null);
 /** For tests: measure now. */
 export async function measureNow(ctx: AppContext) {
+  settled.clear();
   await sweep(ctx);
   sweptAt = Date.now();
 }
@@ -160,6 +181,66 @@ export async function ensureSpace(ctx: AppContext, who: { userId: string; projec
     const o = await orgUse(ctx);
     if (over(o, adding)) throw full(msg("Your organization's storage is full: {used} of {limit} used. Ask your admin to free space or raise the limit."), o);
   }
+}
+
+/** One space that is filling up, for the alerts: whose it is and how full. */
+export interface Filling {
+  /** "user:<id>", "project:<id>" or "org". */
+  key: string;
+  name: string;
+  /** Who to tell besides the admins: the person, or the project's owner. */
+  ownerId: string | null;
+  projectId: string | null;
+  use: StorageUse;
+  /** Used share of the limit (1: full). */
+  share: number;
+}
+
+/**
+ * Spaces at or over `from` of their limit, fullest first; null while the folders haven't been measured yet (after a
+ * start), since a task's folder would count as empty. The database is asked once per kind, not once per person.
+ */
+export async function fillingSpaces(ctx: AppContext, from: number): Promise<Filling[] | null> {
+  sweepIfDue(ctx);
+  if (!sweptAt) return null;
+  const { db } = ctx;
+  const [settings, people, projects, docs, chats, tasks] = await Promise.all([
+    getStorageSettings(db),
+    db.select({ id: user.id, name: user.name, limitMb: user.storageLimitMb }).from(user).where(eq(user.status, "active")),
+    db.select({ id: project.id, name: project.name, ownerId: project.ownerId, limitMb: project.storageLimitMb }).from(project),
+    db
+      .select({ ownerId: document.ownerId, projectId: document.projectId, n: sql<string>`coalesce(sum(${document.sizeBytes}), 0)` })
+      .from(document)
+      .groupBy(document.ownerId, document.projectId),
+    db.select({ id: chat.id, userId: chat.userId }).from(chat),
+    db.select({ id: workTask.id, userId: workTask.userId, projectId: workTask.projectId }).from(workTask),
+  ]);
+  const uses = new Map<string, StorageUse["parts"]>();
+  const add = (key: string, part: keyof StorageUse["parts"], n: number) => {
+    const p = uses.get(key) ?? { documents: 0, chats: 0, work: 0 };
+    p[part] += n;
+    uses.set(key, p);
+  };
+  const both = (key: string, part: keyof StorageUse["parts"], n: number) => {
+    add(key, part, n);
+    add("org", part, n);
+  };
+  for (const r of docs) both(r.projectId ? `project:${r.projectId}` : `user:${r.ownerId}`, "documents", Number(r.n));
+  for (const c of chats) both(`user:${c.userId}`, "chats", folder(ctx, chatDir(ctx, c.id)));
+  for (const t of tasks) both(t.projectId ? `project:${t.projectId}` : `user:${t.userId}`, "work", folder(ctx, ctx.work.taskDir(t.id)));
+  const found: Filling[] = [];
+  const check = (key: string, name: string, limitMb: number | null, ownerId: string | null, projectId: string | null) => {
+    const parts = uses.get(key);
+    const limitBytes = toBytes(limitMb);
+    if (!parts || !limitBytes) return;
+    const usedBytes = parts.documents + parts.chats + parts.work;
+    const share = usedBytes / limitBytes;
+    if (share >= from) found.push({ key, name, ownerId, projectId, use: { usedBytes, limitBytes, parts }, share });
+  };
+  for (const p of people) check(`user:${p.id}`, p.name, p.limitMb ?? settings.personMb, p.id, null);
+  for (const p of projects) check(`project:${p.id}`, p.name, p.limitMb ?? settings.projectMb, p.ownerId, p.id);
+  check("org", "", settings.orgMb, null, null);
+  return found.sort((a, b) => b.share - a.share);
 }
 
 /** For Admin → Storage: the organization, who and which projects use the most, and the largest files. */

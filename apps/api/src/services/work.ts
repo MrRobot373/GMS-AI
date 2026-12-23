@@ -13,7 +13,8 @@
  *  - The runtime reaches back to /api/internal/work with a per-task token for models,
  *    approvals and web search; nothing else from this server is visible to it.
  */
-import { forgetUsage, oldTasks } from "./work-storage";
+import { remeasure } from "./storage-usage";
+import { clearRebuildable, endedTasks, forgetUsage, oldTasks } from "./work-storage";
 import {
   and,
   asc,
@@ -657,6 +658,11 @@ export class WorkRunner {
   private claudeEngine: HarnessEngine | null = null;
   private agentEngine: HarnessEngine | null = null;
   private cleanupTimer: NodeJS.Timeout | null = null;
+  private clearTimer: NodeJS.Timeout | null = null;
+  /** Ended tasks whose packages are being cleared now (a follow-up waits for it), and those done (task, when it ended). */
+  private clearing = new Map<string, Promise<number>>();
+  private cleared = new Map<string, number>();
+  private clearingAll = false;
   private computerEngine: HarnessEngine | null = null;
   /** Container mode: Work AI tasks run here (Aatmiq Code's agent stays in the person's IDE workspace). */
   private containerEngine: HarnessEngine | null = null;
@@ -990,6 +996,7 @@ export class WorkRunner {
     l.parentId = task.parentId;
     this.live.set(taskId, l);
     this.byToken.set(token, taskId);
+    await this.clearing.get(taskId)?.catch(() => 0);
     await this.setStatus(taskId, "running");
 
     try {
@@ -1813,6 +1820,39 @@ export class WorkRunner {
     return removed;
   }
 
+  /**
+   * Clears the downloaded packages and caches of tasks that ended and are no longer kept ready (every 10 minutes; Admin →
+   * Work AI → "Clear packages"). Only tasks that ended in the last two days, so switching it on doesn't sweep through
+   * everything ever made: `all` (the admin's button) does the older ones too. Returns the tasks and bytes cleared.
+   */
+  async clearEndedTasks(opts: { all?: boolean } = {}): Promise<{ tasks: number; bytes: number }> {
+    const done = { tasks: 0, bytes: 0 };
+    const settings = await getWorkSettings(this.ctx.db);
+    if (this.clearingAll || (!settings.clearPackages && !opts.all)) return done;
+    this.clearingAll = true;
+    try {
+      const now = Date.now();
+      for (const t of await endedTasks(this.ctx.db, opts.all ? null : new Date(now - 2 * 86_400_000), new Date(now - settings.idleMinutes * 60_000))) {
+        if (this.stopped) break;
+        const ended = t.finishedAt?.getTime() ?? 0;
+        if (this.live.has(t.id) || this.cleared.get(t.id) === ended) continue;
+        const work = clearRebuildable(this.taskDir(t.id));
+        this.clearing.set(t.id, work);
+        const bytes = await work.catch(() => 0).finally(() => this.clearing.delete(t.id));
+        this.cleared.set(t.id, ended);
+        if (!bytes) continue;
+        done.tasks++;
+        done.bytes += bytes;
+        forgetUsage(t.userId);
+        await remeasure(this.ctx, this.taskDir(t.id));
+      }
+    } finally {
+      this.clearingAll = false;
+    }
+    if (done.tasks) this.opts.log?.(`work: cleared ${Math.round(done.bytes / 1048576)} MB of packages and caches from ${done.tasks} ended task(s)`);
+    return done;
+  }
+
   /** After a restart nothing is running: unfinished tasks fail visibly, queued ones start again. */
   async recover() {
     if (!this.cleanupTimer) {
@@ -1820,6 +1860,8 @@ export class WorkRunner {
       run();
       this.cleanupTimer = setInterval(run, 60 * 60_000);
       this.cleanupTimer.unref();
+      this.clearTimer = setInterval(() => void this.clearEndedTasks().catch((e) => this.opts.log?.("work: clearing packages failed", e)), 10 * 60_000);
+      this.clearTimer.unref();
     }
     if (this.containerEngine) await removeStaleContainers(this.ctx.cfg.workContainer?.docker);
     const stale = await this.ctx.db
@@ -1836,6 +1878,7 @@ export class WorkRunner {
   async stopAll() {
     this.stopped = true;
     if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+    if (this.clearTimer) clearInterval(this.clearTimer);
     await Promise.all([...this.live.keys()].map((id) => this.release(id)));
   }
 

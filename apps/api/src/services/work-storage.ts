@@ -4,9 +4,12 @@
  *   still working and a person's own folders (Working in a folder) are never touched;
  * - cap how much one person's tasks may hold: over the cap, new tasks are refused with how much is used and what to do.
  * Usage is measured on disk (the task's private folder: files, notes, runtime) and kept for a few minutes.
+ *
+ * What a task downloaded and can download again (packages, build and browser caches) is cleared once it has ended, so
+ * it doesn't fill the person's space: one website's packages can take over a gigabyte.
  */
-import { and, eq, inArray, isNull, lt, workTask, type DB } from "@aatmiq/db";
-import { readdir, stat } from "node:fs/promises";
+import { and, eq, gt, inArray, isNull, lt, workTask, type DB } from "@aatmiq/db";
+import { access, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 const FINISHED = ["completed", "failed", "cancelled"] as const;
@@ -24,6 +27,56 @@ export async function folderBytes(dir: string): Promise<number> {
   };
   await walk(dir);
   return total;
+}
+
+/** Folders a package manager or a build makes again from the package.json beside them. */
+const NODE_MADE = new Set(["node_modules", ".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache"]);
+/** Caches that tools fill again by themselves. */
+const TOOL_CACHES = new Set(["__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]);
+/** Caches in a task's private runtime folder: package managers' and the browser's (its sign-ins and settings stay). */
+const RUNTIME_CACHES = new Set(["npm-cache", ".npm", "_cacache", "pnpm-cache", "optimization_guide_model_store", "component_crx_cache", "extensions_crx_cache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "Code Cache", "Cache_Data", "GPUCache"]);
+const VENVS = new Set([".venv", "venv"]);
+const PYTHON_LISTS = ["requirements.txt", "pyproject.toml", "Pipfile"];
+
+/**
+ * Clears what a task's private folder can get back by itself, and returns the bytes freed. Only folders that can be
+ * made again: node_modules and build caches with a package.json beside them, a Python environment with its list of
+ * packages beside it, and tools' own caches. The person's files, the code and finished builds (dist, build) stay.
+ * Links are neither followed nor removed, and anything that can't be removed (in use) is left.
+ */
+export async function clearRebuildable(taskDir: string): Promise<number> {
+  let freed = 0;
+  const clear = async (dir: string) => {
+    const bytes = await folderBytes(dir);
+    const gone = await rm(dir, { recursive: true, force: true, maxRetries: 2 }).then(() => true, () => false);
+    freed += gone ? bytes : Math.max(0, bytes - (await folderBytes(dir)));
+  };
+  const walk = async (dir: string, rebuildable: (name: string, path: string, beside: Set<string>) => boolean | Promise<boolean>) => {
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    const files = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name === ".git") continue;
+      const p = join(dir, e.name);
+      if (await rebuildable(e.name, p, files)) await clear(p);
+      else await walk(p, rebuildable);
+    }
+  };
+  await walk(join(taskDir, "files"), async (name, path, beside) => {
+    if (TOOL_CACHES.has(name)) return true;
+    if (NODE_MADE.has(name)) return beside.has("package.json");
+    if (VENVS.has(name) && PYTHON_LISTS.some((f) => beside.has(f))) return access(join(path, "pyvenv.cfg")).then(() => true, () => false);
+    return false;
+  });
+  await walk(join(taskDir, "runtime"), (name) => RUNTIME_CACHES.has(name));
+  return freed;
+}
+
+/** Ended, unpinned tasks: those that ended between `from` and `to` (from null: any time before `to`). */
+export async function endedTasks(db: DB, from: Date | null, to: Date): Promise<{ id: string; userId: string; finishedAt: Date | null }[]> {
+  return db
+    .select({ id: workTask.id, userId: workTask.userId, finishedAt: workTask.finishedAt })
+    .from(workTask)
+    .where(and(inArray(workTask.status, [...FINISHED]), eq(workTask.pinned, false), lt(workTask.finishedAt, to), ...(from ? [gt(workTask.finishedAt, from)] : [])));
 }
 
 const usageCache = new Map<string, { bytes: number; at: number }>();
