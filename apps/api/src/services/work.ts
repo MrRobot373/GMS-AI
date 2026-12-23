@@ -14,8 +14,11 @@
  *    approvals and web search; nothing else from this server is visible to it.
  */
 import { remeasure } from "./storage-usage";
-import { clearRebuildable, endedTasks, forgetUsage, oldTasks } from "./work-storage";
+import { clearProjectCopies, clearRebuildable, endedTasks, forgetUsage, oldTasks, sha256 } from "./work-storage";
 import {
+  document,
+  isNull,
+  projectSource,
   and,
   asc,
   codeWorkspace,
@@ -1821,7 +1824,7 @@ export class WorkRunner {
   }
 
   /**
-   * Clears the downloaded packages and caches of tasks that ended and are no longer kept ready (every 10 minutes; Admin →
+   * Clears the downloaded packages, caches and project copies of tasks that ended and are no longer kept ready (every 10 minutes; Admin →
    * Work AI → "Clear packages"). Only tasks that ended in the last two days, so switching it on doesn't sweep through
    * everything ever made: `all` (the admin's button) does the older ones too. Returns the tasks and bytes cleared.
    */
@@ -1832,11 +1835,12 @@ export class WorkRunner {
     this.clearingAll = true;
     try {
       const now = Date.now();
+      const hashes = new Map<string, Promise<string | null>>();
       for (const t of await endedTasks(this.ctx.db, opts.all ? null : new Date(now - 2 * 86_400_000), new Date(now - settings.idleMinutes * 60_000))) {
         if (this.stopped) break;
         const ended = t.finishedAt?.getTime() ?? 0;
         if (this.live.has(t.id) || this.cleared.get(t.id) === ended) continue;
-        const work = clearRebuildable(this.taskDir(t.id));
+        const work = this.clearTask(t, hashes);
         this.clearing.set(t.id, work);
         const bytes = await work.catch(() => 0).finally(() => this.clearing.delete(t.id));
         this.cleared.set(t.id, ended);
@@ -1849,8 +1853,35 @@ export class WorkRunner {
     } finally {
       this.clearingAll = false;
     }
-    if (done.tasks) this.opts.log?.(`work: cleared ${Math.round(done.bytes / 1048576)} MB of packages and caches from ${done.tasks} ended task(s)`);
+    if (done.tasks) this.opts.log?.(`work: cleared ${Math.round(done.bytes / 1048576)} MB of packages, caches and project copies from ${done.tasks} ended task(s)`);
     return done;
+  }
+
+  /** One ended task: its packages and caches, and its copies of the project's files. `hashes`: the originals read so far. */
+  private async clearTask(t: { id: string; projectId: string | null; parentId: string | null }, hashes: Map<string, Promise<string | null>>): Promise<number> {
+    const { db, storage } = this.ctx;
+    let freed = await clearRebuildable(this.taskDir(t.id));
+    // A reviewer works on a copy of its builder's folder.
+    const [parent] = !t.projectId && t.parentId ? await db.select({ projectId: workTask.projectId }).from(workTask).where(eq(workTask.id, t.parentId)) : [];
+    const projectId = t.projectId ?? parent?.projectId;
+    if (!projectId) return freed;
+    const originals = async (size: number) => {
+      const docs = await db
+        .select({ key: document.storageKey })
+        .from(projectSource)
+        .innerJoin(document, eq(document.id, projectSource.documentId))
+        .where(and(eq(projectSource.projectId, projectId), eq(document.sizeBytes, size), isNull(document.supersededById)));
+      const found = new Set<string>();
+      for (const { key } of docs) {
+        if (!hashes.has(key)) hashes.set(key, storage.get(key).then(sha256, () => null));
+        const h = await hashes.get(key)!;
+        if (h) found.add(h);
+      }
+      return found;
+    };
+    // In the task's files, or beside them for a task that worked in a person's own folder.
+    for (const dir of [join(this.filesDir(t.id), PROJECT_FOLDER), join(this.taskDir(t.id), PROJECT_FOLDER)]) freed += await clearProjectCopies(dir, originals);
+    return freed;
   }
 
   /** After a restart nothing is running: unfinished tasks fail visibly, queued ones start again. */

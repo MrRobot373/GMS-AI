@@ -10,8 +10,8 @@ without one.
 ## Unreleased
 
 - **Storage that doesn't fill up by itself.** When a Work AI or Agent AI task has ended, the packages and caches it
-  downloaded (`node_modules`, build and browser caches) are cleared; its code and files stay, and a follow-up downloads
-  them again. Admin → Work AI → Limits has the switch and *Clear older tasks now*.
+  downloaded (`node_modules`, build and browser caches) and its unchanged copies of the project's files are cleared; its
+  code and files stay, and a follow-up gets them again. Admin → Work AI → Limits has the switch and *Clear older tasks now*.
 - **Storage warnings.** People are told when their space (and a project's owner when the project's) is 80% used and when
   it's full; admins see spaces over 90% in Admin → Health and get the usual alerts.
 - **Files.** Documents is now **Files**, with four tabs: Mine (your library and your storage bar), Shared with me

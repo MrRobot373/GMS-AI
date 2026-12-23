@@ -24,7 +24,7 @@ describe("what is cleared from an ended task", () => {
     const dir = await mkdtemp(join(tmpdir(), "clear-"));
     const outside = await mkdtemp(join(tmpdir(), "clear-own-"));
     await put(outside, "mine.txt");
-    const gone = ["files/node_modules/a/index.js", "files/.next/cache/x", "files/client/node_modules/b/index.js", "files/py/.venv/pyvenv.cfg", "files/py/__pycache__/a.pyc", "runtime/agent/localappdata/npm-cache/x", "runtime/browser/data/optimization_guide_model_store/m"];
+    const gone = ["files/node_modules/a/index.js", "files/.next/cache/x", "files/client/node_modules/b/index.js", "files/py/.venv/pyvenv.cfg", "files/py/__pycache__/a.pyc", "runtime/agent/localappdata/npm-cache/x", "runtime/browser/data/optimization_guide_model_store/m", "runtime/agent/config/x/node_modules/p/index.js"];
     const kept = [
       "files/package.json",
       "files/src/index.js",
@@ -39,6 +39,7 @@ describe("what is cleared from an ended task", () => {
       // The browser's sign-ins, and the task's own state.
       "runtime/browser/data/Default/Cookies",
       "runtime/state.json",
+      "runtime/agent/config/x/package.json",
     ];
     for (const p of [...gone, ...kept]) await put(dir, p);
     // A workspace links its own packages into node_modules: the link goes, what it points at stays.
@@ -105,7 +106,7 @@ d("ended tasks and storage warnings", () => {
 
     expect((await h.call(h.alice, "POST", "/api/admin/work/clear-packages")).status).toBe(403);
     expect((await h.call(h.owner, "POST", "/api/admin/work/clear-packages")).status).toBe(200);
-    await expect.poll(async () => (await notes(h.owner))[0]?.title, { timeout: 5000 }).toBe("Cleared 1 MB of downloaded packages from 1 tasks");
+    await expect.poll(async () => (await notes(h.owner))[0]?.title, { timeout: 5000 }).toBe("Cleared 1 MB of packages and copies from 1 tasks");
     expect([justNow, working, pinned, old].map(has)).toEqual([true, true, true, false]);
 
     // Freed space counts at once.
@@ -118,6 +119,29 @@ d("ended tasks and storage warnings", () => {
     await put(join(workDir, ended), "files/node_modules/y.js", MB);
     await h.db.update(workTask).set({ finishedAt: sql`now() - interval '30 minutes'` as never }).where(eq(workTask.id, ended));
     expect((await clearEnded()).tasks).toBe(1);
+  }, 60_000);
+
+  it("clears copies the project still has, and keeps changed ones and ones whose original is gone", async () => {
+    const projectId = (await h.call(h.alice, "POST", "/api/projects", { workspaceId: h.workspaceId, name: "Copies" })).json.id;
+    const book = Buffer.alloc(MB, "book");
+    const other = Buffer.alloc(MB, "gone");
+    for (const [name, data] of [["book.txt", book], ["gone.txt", other]] as const) {
+      const r = await h.upload(h.alice, `/api/projects/${projectId}/sources/upload`, {}, { name, type: "text/plain", data });
+      expect(r.status).toBe(200);
+    }
+    await h.settle();
+    await h.db.delete(document).where(eq(document.name, "gone.txt"));
+    const id = await task(60, { projectId });
+    const dir = join(workDir, id, "files/project");
+    await mkdir(dir, { recursive: true });
+    const changed = Buffer.from(book);
+    changed[10] = 0;
+    for (const [name, data] of [["book.txt", book], ["changed.txt", changed], ["gone.txt", other], ["README.md", Buffer.from("list")]] as const) await writeFile(join(dir, name), data);
+    // The same bytes outside the project folder are the task's own.
+    await writeFile(join(workDir, id, "files/result.txt"), book);
+    expect(await clearEnded()).toEqual({ tasks: 1, bytes: 2 * MB });
+    expect(["book.txt", "changed.txt", "gone.txt", "README.md", "../result.txt"].map((f) => existsSync(join(dir, f)))).toEqual([false, true, true, true, true]);
+    await h.call(h.alice, "DELETE", `/api/projects/${projectId}`);
   }, 60_000);
 
   it("tells the person at 80% and when full, and admins from 90%, once each", async () => {

@@ -5,12 +5,16 @@
  * - cap how much one person's tasks may hold: over the cap, new tasks are refused with how much is used and what to do.
  * Usage is measured on disk (the task's private folder: files, notes, runtime) and kept for a few minutes.
  *
- * What a task downloaded and can download again (packages, build and browser caches) is cleared once it has ended, so
- * it doesn't fill the person's space: one website's packages can take over a gigabyte.
+ * What a task downloaded and can download again (packages, build and browser caches), and its copies of the project's
+ * files, are cleared once it has ended, so they don't fill the space: one website's packages can take over a gigabyte,
+ * and a project's books are copied into every one of its tasks.
  */
 import { and, eq, gt, inArray, isNull, lt, workTask, type DB } from "@aatmiq/db";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { access, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 
 const FINISHED = ["completed", "failed", "cancelled"] as const;
 const CACHE_MS = 5 * 60_000;
@@ -67,14 +71,46 @@ export async function clearRebuildable(taskDir: string): Promise<number> {
     if (VENVS.has(name) && PYTHON_LISTS.some((f) => beside.has(f))) return access(join(path, "pyvenv.cfg")).then(() => true, () => false);
     return false;
   });
-  await walk(join(taskDir, "runtime"), (name) => RUNTIME_CACHES.has(name));
+  // The engines install their own helper packages here again when a task starts.
+  await walk(join(taskDir, "runtime"), (name, _path, beside) => RUNTIME_CACHES.has(name) || (name === "node_modules" && beside.has("package.json")));
+  return freed;
+}
+
+/** Smaller copies aren't worth comparing. */
+const MIN_COPY_BYTES = 256 * 1024;
+export const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+/**
+ * Clears a task's copies of its project's files, which are copied again whenever the task starts, and returns the bytes
+ * freed. A copy goes only when it's byte for byte a file the project still has (`originals`: the hashes of its files of
+ * that size): one the task changed, or whose original was removed from the project, stays.
+ */
+export async function clearProjectCopies(dir: string, originals: (size: number) => Promise<Set<string>>): Promise<number> {
+  let freed = 0;
+  for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (!e.isFile()) continue;
+    const p = join(dir, e.name);
+    try {
+      const { size } = await stat(p);
+      if (size < MIN_COPY_BYTES) continue;
+      const known = await originals(size);
+      if (!known.size) continue;
+      const hash = createHash("sha256");
+      await pipeline(createReadStream(p), hash);
+      if (!known.has(hash.digest("hex"))) continue;
+      await rm(p, { force: true });
+      freed += size;
+    } catch {
+      /* unreadable or in use: it stays */
+    }
+  }
   return freed;
 }
 
 /** Ended, unpinned tasks: those that ended between `from` and `to` (from null: any time before `to`). */
-export async function endedTasks(db: DB, from: Date | null, to: Date): Promise<{ id: string; userId: string; finishedAt: Date | null }[]> {
+export async function endedTasks(db: DB, from: Date | null, to: Date): Promise<{ id: string; userId: string; finishedAt: Date | null; projectId: string | null; parentId: string | null }[]> {
   return db
-    .select({ id: workTask.id, userId: workTask.userId, finishedAt: workTask.finishedAt })
+    .select({ id: workTask.id, userId: workTask.userId, finishedAt: workTask.finishedAt, projectId: workTask.projectId, parentId: workTask.parentId })
     .from(workTask)
     .where(and(inArray(workTask.status, [...FINISHED]), eq(workTask.pinned, false), lt(workTask.finishedAt, to), ...(from ? [gt(workTask.finishedAt, from)] : [])));
 }

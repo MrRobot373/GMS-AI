@@ -327,15 +327,15 @@ export default function AdminWorkPage() {
           </div>
           <div className="flex items-start gap-4 p-5" data-testid="work-clear-packages">
             <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] text-fg">{t("Clear downloaded packages when a task has ended")}</div>
+              <div className="text-[13.5px] text-fg">{t("Clear packages and project copies when a task has ended")}</div>
               <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">
-                {t("Packages and caches (such as node_modules) can be downloaded again and often take the most space. The task's code and files stay, and pinned tasks aren't touched.")}
+                {t("Packages and caches (such as node_modules) can be downloaded again, and unchanged copies of the project's files are copied again when the task continues. The task's code and files stay, and pinned tasks aren't touched.")}
               </p>
               <Button variant="ghost" size="sm" className="-ml-2 mt-2" onClick={() => clearNow.mutate()} disabled={clearNow.isPending}>
                 {t("Clear older tasks now")}
               </Button>
             </div>
-            <Switch checked={form.clearPackages} onCheckedChange={(v) => setForm({ ...form, clearPackages: v })} label={t("Clear downloaded packages when a task has ended")} />
+            <Switch checked={form.clearPackages} onCheckedChange={(v) => setForm({ ...form, clearPackages: v })} label={t("Clear packages and project copies when a task has ended")} />
           </div>
         </Card>
       </Section>

@@ -43,7 +43,10 @@ its private folder what can be made again, within about 10 minutes:
 
 - `node_modules` and build caches (`.next`, `.nuxt`, `.turbo`…) with a `package.json` beside them;
 - a Python environment (`.venv`) with its list of packages (`requirements.txt`, `pyproject.toml`) beside it;
-- tools' caches (`__pycache__`, npm's download cache, the task browser's caches; its sign-ins stay).
+- tools' caches (`__pycache__`, npm's download cache, the task browser's caches; its sign-ins stay) and the helper
+  packages an engine installs for itself;
+- the task's copies of its project's files (`project/`), which are copied again whenever the task starts. A copy goes only
+  when it is byte for byte a file the project still has: one the task changed, or whose original is gone, stays.
 
 The code, the results, `dist` and `build` stay, and so do pinned tasks, people's own folders and Code workspaces. A
 follow-up installs the packages again when it needs them. The automatic pass covers tasks that ended in the last two days;

@@ -285,7 +285,7 @@ export async function workConfigRoutes(app: FastifyInstance, ctx: AppContext) {
         const size = formatSize(bytes);
         return notify(db, [u.id], {
           type: "storage",
-          title: tasks ? fill(msg("Cleared {size} of downloaded packages from {tasks} tasks"), { size, tasks }) : "No downloaded packages to clear",
+          title: tasks ? fill(msg("Cleared {size} of packages and copies from {tasks} tasks"), { size, tasks }) : "There was nothing to clear",
           link: "/admin/storage",
         });
       })
