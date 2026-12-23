@@ -1,6 +1,6 @@
 # Skill library
 
-Aatmiq ships 73 built-in skills that Work AI and the Aatmiq panel (Code) can use. A skill is a
+Aatmiq ships 71 built-in skills that Work AI and the Aatmiq panel (Code) can use. A skill is a
 folder with a `SKILL.md`: a one-line description the agent sees in every task ("Use when…"), and
 detailed instructions it loads only when a task matches — a workflow, checklists, templates,
 pitfalls and a "Done when" bar. Some skills also ship tested helper scripts the agent runs from the
@@ -139,14 +139,12 @@ in `coveredBy`. Maturity stays `draft` until the cases have been run in a real t
 | `strategy-okrs` — Strategy, plans and OKRs | planning and strategy: OKRs, quarterly or annual plans, business plans, decision memos comparing options. | – |
 | `web-research` — Web research | a question needs current or external information from the web: good searches, source checking, cited answers. | – |
 
-### Apps (4)
+### Apps (2)
 
 | Skill | Use it for | Helpers |
 |---|---|---|
-| `design-with-canva` — Designing with connected apps (Canva, Figma, Miro, Gamma) | making or finding designs in connected design apps (Canva, Figma, Miro, Gamma): social posts, flyers, decks, exports. | – |
-| `email-calendar-assistant` — Email and calendar assistant | working with the person's connected email or calendar (Gmail, Google Calendar, Outlook): triage, drafts, scheduling. | – |
+| `design-with-canva` — Designing with connected apps (Canva, Figma) | making or finding designs in connected design apps (Canva, Figma): social posts, flyers, decks, exports. | – |
 | `github-workflow` — GitHub through the connector | working with GitHub through the connected app: issues, pull requests, PR reviews, triage, release notes, CI runs. | – |
-| `work-trackers` — Project trackers and team docs (connected apps) | working with connected trackers and team docs (Jira, Confluence, Linear, Asana, Notion…): find, summarize, create tasks. | – |
 
 ### Platform (12)
 

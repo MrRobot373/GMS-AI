@@ -390,7 +390,7 @@ function ConnectorForm({
                 const v = e.target.value;
                 setForm((f) => ({ ...f, displayName: v, ...(connector || source ? {} : { name: slug(v) }) }));
               }}
-              placeholder="Jira"
+              placeholder="Notes"
               data-testid="connector-display-name"
             />
           </Field>

@@ -21,6 +21,10 @@ describe("ask first, without a server", () => {
     expect(asksFirst("*", "search_mail")).toBe(true);
     expect(asksFirst("", "send_mail")).toBe(false);
     expect(asksFirst("create_*,merge_*", "create_issue")).toBe(true);
+    // However the server writes its names.
+    for (const read of ["search-designs", "searchDesigns", "list.items", "getURL"]) expect(asksFirst(changes, read), read).toBe(false);
+    for (const change of ["create-design", "createDesign", "getaway-booking", "research_add"]) expect(asksFirst(changes, change), change).toBe(true);
+    expect(asksFirst("create_*", "create-design")).toBe(true);
   });
 });
 

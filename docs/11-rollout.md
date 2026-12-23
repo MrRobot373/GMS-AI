@@ -114,7 +114,7 @@ What we have, and what's left before a customer pays for it.
 | Chat | Streaming answers, model choice or Auto (picks the model per message by difficulty), versions, temporary chats, export, documents with numbered sources |
 | Documents | PDF, Word, Excel, images (OCR), text; keyword + meaning search (EmbeddingGemma 2); Confirmed/Assumption/TBD labels |
 | Projects | Instructions, sources, memory over chats and Work AI tasks, sharing with roles |
-| Work AI | 29 tools (files, shell, web, browser, documents, skills, helpers, background jobs, connected apps), approvals, plans, 59 built-in skills, 20 app connectors |
+| Work AI | 29 tools (files, shell, web, browser, documents, skills, helpers, background jobs, connected apps), approvals, plans, 59 built-in skills, 14 app connectors |
 | Code | Code-OSS in the browser per person, agent panel with diffs, desktop app (Windows, macOS, Linux) |
 | Admin | Users, invitations in bulk, groups, budgets, token requests, usage, audit log, Health with email alerts |
 | Accounts | Passwords, two-step sign-in (with a grace period), single sign-on, email, signed-in devices |

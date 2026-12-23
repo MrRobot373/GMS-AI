@@ -1859,9 +1859,9 @@
       "phase": 5,
       "group": "connected",
       "purpose": "Search, summarize, draft, label, and send email",
-      "status": "routed",
+      "status": "proposed",
       "installedAs": null,
-      "coveredBy": "email-calendar-assistant"
+      "coveredBy": null
     },
     {
       "name": "calendar-assistant",
@@ -1869,9 +1869,9 @@
       "phase": 5,
       "group": "connected",
       "purpose": "Search availability and manage meetings",
-      "status": "routed",
+      "status": "proposed",
       "installedAs": null,
-      "coveredBy": "email-calendar-assistant"
+      "coveredBy": null
     },
     {
       "name": "drive-document-operations",
@@ -1889,9 +1889,9 @@
       "phase": 5,
       "group": "connected",
       "purpose": "Read and update tracker records",
-      "status": "routed",
+      "status": "proposed",
       "installedAs": null,
-      "coveredBy": "work-trackers"
+      "coveredBy": null
     },
     {
       "name": "source-control-connector",

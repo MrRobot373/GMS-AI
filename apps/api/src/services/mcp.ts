@@ -3,6 +3,8 @@
  * connect, initialize and list the tools it offers. The agent runtime has its own client.
  */
 
+import { connecting } from "./connecting";
+
 export interface McpTool {
   name: string;
   description?: string;
@@ -32,12 +34,13 @@ async function readRpc(res: Response, id: number): Promise<Record<string, unknow
   return (reply.result ?? {}) as Record<string, unknown>;
 }
 
-export async function probeMcp(url: string, headers: Record<string, string> = {}, timeoutMs = 10_000): Promise<{ serverName: string | null; tools: McpTool[] }> {
+export async function probeMcp(url: string, headers: Record<string, string> = {}, timeoutMs = 35_000): Promise<{ serverName: string | null; tools: McpTool[] }> {
   const signal = AbortSignal.timeout(timeoutMs);
+  const fetching = connecting(fetch);
   const base = { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers };
   let session: string | null = null;
   const post = async (body: Record<string, unknown>) => {
-    const res = await fetch(url, { method: "POST", headers: { ...base, ...(session ? { "mcp-session-id": session } : {}) }, body: JSON.stringify(body), signal });
+    const res = await fetching(url, { method: "POST", headers: { ...base, ...(session ? { "mcp-session-id": session } : {}) }, body: JSON.stringify(body), signal });
     if (res.status === 401 || res.status === 403) throw new Error(`The server refused the credentials (${res.status}).`);
     if (!res.ok && res.status !== 202) throw new Error(`The server answered ${res.status}.`);
     session = res.headers.get("mcp-session-id") ?? session;
@@ -87,9 +90,9 @@ export class McpSession {
   }
 
   static async open(url: string, headers: Record<string, string>, opts: { fetch?: typeof fetch; timeoutMs?: number } = {}): Promise<McpSession> {
-    const s = new McpSession(url, headers, opts.fetch ?? fetch);
-    await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "aatmiq", version: "1" } }, opts.timeoutMs ?? 15_000);
-    await s.post({ jsonrpc: "2.0", method: "notifications/initialized" }, AbortSignal.timeout(opts.timeoutMs ?? 15_000)).then((r) => r.body?.cancel());
+    const s = new McpSession(url, headers, connecting(opts.fetch ?? fetch));
+    await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "aatmiq", version: "1" } }, opts.timeoutMs ?? 35_000);
+    await s.post({ jsonrpc: "2.0", method: "notifications/initialized" }, AbortSignal.timeout(opts.timeoutMs ?? 35_000)).then((r) => r.body?.cancel());
     return s;
   }
 

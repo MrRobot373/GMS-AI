@@ -62,7 +62,7 @@ Phase 0 skills are `draft`. Structural validation is not a production evaluation
 - `proposed` — do not select it and do not author it unless someone explicitly asks the `skill-authoring` skill for that capability and no router already covers it.
 - `retainedLibrary` — installed skills that are not a catalog row and not a current router. They remain selectable when their description matches.
 
-Broad routers that must keep doing the work until a specialist is installed include `ui-ux-design`, `excel-spreadsheets`, `word-documents`, `pdf-documents`, `presentations`, `email-calendar-assistant`, `system-design`, `project-management`, and `product-management`.
+Broad routers that must keep doing the work until a specialist is installed include `ui-ux-design`, `excel-spreadsheets`, `word-documents`, `pdf-documents`, `presentations`, `system-design`, `project-management`, and `product-management`.
 
 ## 4. Phases
 

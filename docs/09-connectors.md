@@ -10,8 +10,8 @@ real services.
 
 | Kind | Examples | What the admin does |
 |---|---|---|
-| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Figma, Linear, Atlassian, monday.com, GitLab, Vercel, Netlify, Cloudflare, Supabase (10) | Nothing. Add it from the catalog; each person clicks **Connect**. |
-| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, Slack, GitHub, Zoom, Asana, HubSpot (9) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
+| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Figma, Vercel, Netlify, Cloudflare, Supabase (6) | Nothing. Add it from the catalog; each person clicks **Connect**. |
+| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, Slack, GitHub, Zoom (7) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
 | **Shared token** or **open** | GitHub (token) (1); open servers only as custom servers | Paste a token, or nothing. |
 
 The **redirect URI** for every OAuth app is `APP_URL/api/connectors/oauth/callback`, for example
@@ -40,14 +40,8 @@ and secret.
 the *Authorization callback URL*. Paste the client ID and a client secret. (For a shared bot
 account instead, use **GitHub (token)** with a fine-grained personal access token.)
 
-**GitLab** (automatic, nothing to register). A GitLab admin allows MCP access first: on GitLab.com
-for the top-level group (*Settings → General → Permissions*), on your own GitLab for the instance
-(*Admin → Settings → General → Visibility and access controls*). For your own GitLab (18.6 or
-later), change the server URL to `https://<your GitLab>/api/v4/mcp` when adding it; it must be
-reachable from the Aatmiq server.
-
-**Zoom, Asana, HubSpot.** Create an OAuth app in the service's developer console (Zoom App Marketplace, *General app*; Asana developer console; HubSpot,
-*Development → MCP Auth Apps*) with the redirect URI, then paste the client ID and secret.
+**Zoom.** Create an OAuth app in the Zoom App Marketplace (*General app*) with the redirect URI, then paste the client ID
+and secret.
 
 ## Google verification
 
@@ -83,7 +77,7 @@ It never registers clients or signs anyone in, so it creates nothing at the serv
 cd apps/api && NODE_USE_ENV_PROXY=1 npx tsx ../../tests/connectors/check.mts
 ```
 
-The catalog was cut to 20 entries on 23 December 2026; the result below is for the earlier, larger catalog.
+The catalog was cut to 14 entries on 23 December 2026; the result below is for the earlier, larger catalog.
 
 **Result on 2026-10-07: 44/44 passed.** GitLab was added later the same day and passes (signs in
 at gitlab.com, registers itself). On that rerun, Netlify's MCP host reset connections from our test

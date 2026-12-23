@@ -108,12 +108,12 @@ run at all stops after 3 tries and says why.
 - **Tasks per person at once** (others queue) and **how long a finished task stays warm** for instant follow-ups.
 - **Connectors**: apps and MCP servers (streamable HTTP) the agent can use as tools. **Add
   connector** opens a catalog of official remote servers (Google Drive/Docs/Sheets/
-  Slides, Canva, Figma, Slack, GitHub, Jira & Confluence, Linear, Asana, HubSpot, Supabase and
+  Slides, Canva, Figma, Slack, GitHub, Zoom, Vercel, Netlify, Supabase and
   ~30 more, in `packages/shared/src/connectors.ts`) or takes any custom server. Three ways to sign in:
   - **Each person signs in** (OAuth 2.1, the MCP authorization spec). People connect their own
     account in **Work AI → Connections**, and tasks act with that person's access only. Where the
-    service supports dynamic client registration (Canva, Linear, Atlassian, Figma, Supabase…)
-    there is nothing to set up. Google, Slack, GitHub, HubSpot, Zoom and Asana need an OAuth app
+    service supports dynamic client registration (Canva, Figma, Vercel, Netlify, Supabase…)
+    there is nothing to set up. Google, Slack, GitHub and Zoom need an OAuth app
     from the admin: the dialog shows the redirect URI (`<app>/api/connectors/oauth/callback`) and
     the steps. Tokens are stored encrypted per person, refreshed when they expire, and revoked on
     disconnect when the service supports it.

@@ -9,12 +9,17 @@ without one.
 
 ## Unreleased
 
+- **Two built-in skills removed**, since the apps they were for left the connector catalog: `email-calendar-assistant` and
+  `work-trackers` (71 remain).
+- **Connectors cope with a poor network.** A call that never got a connection is tried again (up to three times), and a
+  sign-in that can't be renewed because the service or network is down is no longer marked expired.
+- **Connectors ask less for reading.** "Ask before changes" now knows reading tools written `search-designs` or
+  `searchDesigns` as well as `search_designs`, in Chat, Work AI and Agent AI. Before, Canva asked before every search.
 - **Scheduled tasks are gone**: the page, `/api/work/schedules` and the runner. The `work_schedule` table stays, unused, so
   older backups still restore.
-- **Fewer connectors.** The catalog has 20 entries instead of 45: Gmail, Google Calendar, Calendly, Notion, Dropbox, Box,
-  Miro, Gamma, Fireflies.ai, ClickUp, Todoist, Intercom, Attio, Close, Stripe, PayPal, Square, Sentry, Neon, Airtable,
-  DeepWiki, Microsoft Learn, AWS Knowledge, Hugging Face and Zapier are gone. One already added keeps working, and any MCP
-  server can still be added as a custom server.
+- **Fewer connectors.** The catalog has 14 entries instead of 45: Google Drive, Docs, Sheets and Slides, Canva, Figma, Slack,
+  Zoom, GitHub (sign-in or shared token), Vercel, Netlify, Cloudflare Workers and Supabase. A connector already added keeps
+  working, and any MCP server can still be added as a custom server.
 - **The project brain has no Obsidian export** any more (`GET /api/projects/:id/brain/export` is removed).
 - **Storage that doesn't fill up by itself.** When a Work AI or Agent AI task has ended, the packages and caches it
   downloaded (`node_modules`, build and browser caches) and its unchanged copies of the project's files are cleared; its

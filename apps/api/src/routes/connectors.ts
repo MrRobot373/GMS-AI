@@ -12,6 +12,7 @@
  */
 import { forgetConnectorTools } from "../services/chat-connectors";
 import { and, asc, connector, connectorAccount, eq, sql } from "@aatmiq/db";
+import { connecting } from "../services/connecting";
 import { APPROVAL_PRESETS, catalogEntry, CONNECTOR_CATALOG, connectorSchema, connectorUpdateSchema } from "@aatmiq/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -281,7 +282,7 @@ export async function connectorRoutes(app: FastifyInstance, ctx: AppContext) {
         if (typeof v === "string") headers[h] = v;
       }
       Object.assign(headers, await connectors.upstreamHeaders(c, t.userId, forceRefresh));
-      return fetch(c.url, { method: req.method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: abort.signal });
+      return connecting(fetch)(c.url, { method: req.method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: abort.signal });
     };
     let upstream: Response;
     try {

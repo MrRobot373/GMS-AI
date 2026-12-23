@@ -27,8 +27,6 @@ const EXPECTED_IDP: Record<string, RegExp> = {
   "google-slides": /accounts\.google\.com/,
   slack: /slack\.com/,
   zoom: /zoom\.us/,
-  asana: /asana\.com/,
-  hubspot: /hubspot\.com/,
   github: /github\.com/,
 };
 

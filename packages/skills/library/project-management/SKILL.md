@@ -79,7 +79,7 @@ What went well · What didn't · What we'll change (owner + date). Blameless; fo
 
 ## Connected tools
 
-If Jira, Linear, Asana, monday.com or ClickUp is connected, read the real tasks there and create or
+If a task tracker is connected, read the real tasks there and create or
 update issues (changes ask for approval) instead of retyping them.
 
 ## Done when

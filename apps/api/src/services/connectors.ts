@@ -14,14 +14,18 @@ import { and, connector, connectorAccount, eq, type ConnectorOAuthMeta, type DB 
 import { catalogEntry } from "@aatmiq/shared";
 import { createHash, randomBytes } from "node:crypto";
 import type { SecretBox } from "../crypto";
+import { connecting } from "./connecting";
 
 export class ConnectorError extends Error {}
+/** The service didn't answer (or is failing): nothing is wrong with the person's sign-in. */
+class ConnectorUnreachable extends ConnectorError {}
 
 type Connector = typeof connector.$inferSelect;
 type Fetch = typeof fetch;
 
 const b64url = (buf: Buffer) => buf.toString("base64url");
-const TIMEOUT = 15_000;
+/** Long enough for three tries to connect (services/connecting.ts). */
+const TIMEOUT = 35_000;
 
 /** Issuers that reject the RFC 8707 `resource` parameter or need extra parameters for refresh tokens. */
 function issuerQuirks(issuer: string) {
@@ -60,7 +64,7 @@ function checkEndpoint(u: unknown, connectorUrl: string): string {
 export type Discovery = Omit<ConnectorOAuthMeta, "client" | "redirectUri"> & { registrationEndpoint?: string; metadataDocuments: boolean };
 
 /** Find how a connector's server wants clients to sign in. */
-export async function discoverOAuth(serverUrl: string, fetchImpl: Fetch = fetch): Promise<Discovery> {
+export async function discoverOAuth(serverUrl: string, fetchImpl: Fetch = connecting(fetch)): Promise<Discovery> {
   const u = new URL(serverUrl);
   let prm: Record<string, unknown> | null = null;
   try {
@@ -122,7 +126,7 @@ type Tokens = { accessToken: string; refreshToken: string | null; expiresAt: Dat
 
 export function createConnectors(opts: ConnectorsOptions) {
   const { db, box } = opts;
-  const fetchImpl = opts.fetch ?? fetch;
+  const fetchImpl = connecting(opts.fetch ?? fetch);
   const redirectUri = `${opts.appUrl}/api/connectors/oauth/callback`;
   const metadataUrl = `${opts.appUrl}/api/connectors/oauth/client.json`;
   const refreshing = new Map<string, Promise<string>>();
@@ -217,7 +221,11 @@ export function createConnectors(opts: ConnectorsOptions) {
     }
     if (issuerQuirks(meta.issuer).sendResource) body.set("resource", meta.resource);
     const r = await fetchImpl(meta.tokenEndpoint, { method: "POST", headers, body, signal: AbortSignal.timeout(TIMEOUT) }).catch(() => null);
-    const text = (await r?.text().catch(() => "")) ?? "";
+    if (!r || r.status >= 500 || r.status === 429) {
+      await r?.body?.cancel().catch(() => undefined);
+      throw new ConnectorUnreachable(`${c.displayName} couldn't be reached to sign you in. Try again in a moment.`);
+    }
+    const text = await r.text().catch(() => "");
     let j: Record<string, unknown> = {};
     try {
       j = JSON.parse(text) as Record<string, unknown>;
@@ -226,8 +234,8 @@ export function createConnectors(opts: ConnectorsOptions) {
     }
     // Slack's user-token flow nests the token.
     const t = (j.authed_user && typeof j.authed_user === "object" ? (j.authed_user as Record<string, unknown>) : j) as Record<string, unknown>;
-    if (!r?.ok || typeof t.access_token !== "string" || j.ok === false) {
-      const why = String(j.error_description ?? j.error ?? (r ? `status ${r.status}` : "no answer"));
+    if (!r.ok || typeof t.access_token !== "string" || j.ok === false) {
+      const why = String(j.error_description ?? j.error ?? `status ${r.status}`);
       throw new ConnectorError(`The service refused the sign-in (${why}).`);
     }
     const expiresIn = Number(t.expires_in);
@@ -287,6 +295,8 @@ export function createConnectors(opts: ConnectorsOptions) {
         await save(c.id, userId, t, refreshToken);
         return t.accessToken;
       } catch (e) {
+        // The service is down or the network failed: the sign-in is still good, so the next try can renew it.
+        if (e instanceof ConnectorUnreachable) throw e;
         await db.update(connectorAccount).set({ status: "expired", updatedAt: new Date() }).where(eq(connectorAccount.id, acc.id));
         throw new ConnectorError(
           e instanceof Error

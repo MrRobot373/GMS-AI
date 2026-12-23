@@ -35,14 +35,12 @@ export interface CatalogConnector {
   approveTools?: string;
 }
 
-export type CatalogCategory = "Files & docs" | "Design" | "Chat & meetings" | "Projects & tasks" | "CRM & support" | "Developer" | "Data";
+export type CatalogCategory = "Files & docs" | "Design" | "Chat & meetings" | "Developer" | "Data";
 
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
   "Files & docs",
   "Design",
   "Chat & meetings",
-  "Projects & tasks",
-  "CRM & support",
   "Developer",
   "Data",
 ];
@@ -156,43 +154,6 @@ export const CONNECTOR_CATALOG: CatalogConnector[] = [
     setup: "In the Zoom App Marketplace, create a general OAuth app with the redirect URI shown here, then enter its client ID and secret.",
   },
 
-  /* Projects & tasks */
-  { id: "linear", name: "Linear", category: "Projects & tasks", description: "Issues, projects and cycles.", url: "https://mcp.linear.app/mcp", auth: "oauth", client: "dynamic" },
-  {
-    id: "atlassian",
-    name: "Jira & Confluence",
-    category: "Projects & tasks",
-    description: "Jira issues and Confluence pages (Atlassian Cloud).",
-    url: "https://mcp.atlassian.com/v1/mcp",
-    auth: "oauth",
-    client: "dynamic",
-  },
-  {
-    id: "asana",
-    name: "Asana",
-    category: "Projects & tasks",
-    description: "Tasks, projects and portfolios.",
-    url: "https://mcp.asana.com/v2/mcp",
-    auth: "oauth",
-    client: "admin",
-    setup: "In the Asana developer console, create an app with the redirect URI shown here, then enter its client ID and secret.",
-    docsUrl: "https://developers.asana.com/docs/using-asanas-mcp-server",
-  },
-  { id: "monday", name: "monday.com", category: "Projects & tasks", description: "Boards, items and updates.", url: "https://mcp.monday.com/mcp", auth: "oauth", client: "dynamic" },
-
-  /* CRM & support */
-  {
-    id: "hubspot",
-    name: "HubSpot",
-    category: "CRM & support",
-    description: "Contacts, companies, deals and tickets.",
-    url: "https://mcp.hubspot.com",
-    auth: "oauth",
-    client: "admin",
-    setup: "In HubSpot, create an MCP auth app (Development → MCP Auth Apps) with the redirect URI shown here, then enter its client ID and secret.",
-    docsUrl: "https://developers.hubspot.com/mcp",
-  },
-
   /* Developer */
   {
     id: "github",
@@ -216,19 +177,6 @@ export const CONNECTOR_CATALOG: CatalogConnector[] = [
     tokenHeader: { name: "Authorization", prefix: "Bearer ", label: "Personal access token" },
     setup: "Create a fine-grained personal access token with access to the repositories the agent may use.",
     docsUrl: "https://github.com/github/github-mcp-server",
-  },
-  {
-    id: "gitlab",
-    name: "GitLab",
-    category: "Developer",
-    description: "Projects, issues, merge requests, pipelines and code, on GitLab.com or your own GitLab.",
-    url: "https://gitlab.com/api/v4/mcp",
-    urlHint: "For your own GitLab (18.6 or later), use https://<your GitLab>/api/v4/mcp.",
-    auth: "oauth",
-    client: "dynamic",
-    scopes: "mcp",
-    setup: "A GitLab admin allows MCP access first: on GitLab.com for the top-level group (Settings → General → Permissions), on your own GitLab for the instance (Admin → Settings → General → Visibility and access controls).",
-    docsUrl: "https://docs.gitlab.com/user/model_context_protocol/mcp_server/",
   },
   { id: "vercel", name: "Vercel", category: "Developer", description: "Projects, deployments and logs.", url: "https://mcp.vercel.com/", auth: "oauth", client: "dynamic" },
   { id: "netlify", name: "Netlify", category: "Developer", description: "Sites, deploys and forms.", url: "https://netlify-mcp.netlify.app/mcp", auth: "oauth", client: "dynamic" },

@@ -214,10 +214,10 @@ ROWS: list[tuple[str, str, int, str, str, str, str, str]] = [
     ("okr-and-strategy", "P1", 5, "business", "Define strategy, OKRs, and the execution review", "routed", "", "strategy-okrs"),
     ("compliance-audit", "P1", 5, "business", "Plan and perform internal control reviews", "proposed", "", ""),
     # 5M connected applications
-    ("email-assistant", "P0", 5, "connected", "Search, summarize, draft, label, and send email", "routed", "", "email-calendar-assistant"),
-    ("calendar-assistant", "P0", 5, "connected", "Search availability and manage meetings", "routed", "", "email-calendar-assistant"),
+    ("email-assistant", "P0", 5, "connected", "Search, summarize, draft, label, and send email", "proposed", "", ""),
+    ("calendar-assistant", "P0", 5, "connected", "Search availability and manage meetings", "proposed", "", ""),
     ("drive-document-operations", "P1", 5, "connected", "Find, organize, share, and export cloud files", "proposed", "", ""),
-    ("work-tracker-operations", "P1", 5, "connected", "Read and update tracker records", "routed", "", "work-trackers"),
+    ("work-tracker-operations", "P1", 5, "connected", "Read and update tracker records", "proposed", "", ""),
     ("source-control-connector", "P1", 5, "connected", "Work with GitHub or GitLab issues, pull requests, and CI", "routed", "", "github-workflow"),
     ("crm-connector", "P1", 5, "connected", "Read and update CRM accounts, contacts, and opportunities", "proposed", "", ""),
     ("erp-procurement-connector", "P1", 5, "connected", "Work with purchasing, inventory, and finance systems", "proposed", "", ""),

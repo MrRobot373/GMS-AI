@@ -30,7 +30,7 @@ let workDir = "";
 let storageDir = "";
 const modelRequests: { role: string; content: unknown }[][] = [];
 const mcpCalls: { name: string; arguments?: Record<string, unknown>; auth?: string }[] = [];
-const oauth = { registered: [] as Record<string, unknown>[], authorize: [] as Record<string, string>[], grants: [] as string[], challenge: "" };
+const oauth = { registered: [] as Record<string, unknown>[], authorize: [] as Record<string, string>[], grants: [] as string[], challenge: "", down: false };
 let lastTools: string[] = [];
 let busyRefused = false;
 let emptySent = 0;
@@ -276,6 +276,7 @@ d("Work AI", () => {
         res.writeHead(302, { location: `${q.redirect_uri}?code=code-1&state=${q.state}` });
         return res.end();
       }
+      if (req.url === "/oauth/token" && oauth.down) return json(503, { error: "temporarily_unavailable" });
       if (req.url === "/oauth/token") {
         const f = Object.fromEntries(new URLSearchParams(raw));
         oauth.grants.push(f.grant_type ?? "");
@@ -1092,8 +1093,14 @@ d("Work AI", () => {
     expect(r1.events.find((e) => e.kind === "tool_result")?.data.text).toContain("get_profile with token=at-1");
     expect(JSON.stringify(modelRequests.at(-1))).toContain("Mail (asha@mail.example)");
 
-    // An expired token is refreshed on the way; sending asks first.
+    // While the service is down an expired token can't be renewed, but the person stays connected.
     await db.update(connectorAccount).set({ expiresAt: new Date(Date.now() - 1000) });
+    oauth.down = true;
+    expect((await call("POST", `/api/admin/connectors/${c.json.id}/test`)).json).toMatchObject({ ok: false, error: expect.stringContaining("couldn't be reached") });
+    oauth.down = false;
+    expect(await mine()).toMatchObject({ connected: true });
+
+    // An expired token is refreshed on the way; sending asks first.
     const t2 = await call("POST", "/api/work/tasks", { workspaceId, prompt: 'use mcp__mail__send_message {"to":"boss@example.com"}' });
     await waitStatus(t2.json.id, "needs_approval");
     const pending = (await call("GET", "/api/work/approvals")).json;

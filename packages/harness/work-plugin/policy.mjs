@@ -105,6 +105,10 @@ function globToRegExp(glob) {
   return new RegExp(`^${esc}$`, "i");
 }
 
+/** A tool's name as it is, and as snake_case: servers write search_designs, search-designs or searchDesigns, and a pattern covers all three. */
+const spellings = (tool) => [tool, tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[-.\s]+/g, "_").toLowerCase()];
+const matches = (glob, tool) => spellings(tool).some((t) => globToRegExp(glob).test(t));
+
 /** What a reviewer is told when a command that would need approval is refused. */
 export const reviewDenial = (reason) =>
   `Not allowed in a review (${reason}). A reviewer only tests: use the browser tools, run the program, and read files. Don't install, download, delete, move or change anything outside scratch/; if you can't test something without it, report it as untested.`;
@@ -125,7 +129,7 @@ export function classifyRisk(call, policy) {
     const globs = conn?.approveTools ?? ["*"];
     const never = globs.filter((g) => g.startsWith("!")).map((g) => g.slice(1));
     const ask = globs.filter((g) => !g.startsWith("!"));
-    const asks = ask.some((g) => globToRegExp(g).test(mcp[2])) && !never.some((g) => globToRegExp(g).test(mcp[2]));
+    const asks = ask.some((g) => matches(g, mcp[2])) && !never.some((g) => matches(g, mcp[2]));
     return asks ? `Uses the ${mcp[1]} connector (${mcp[2]})` : null;
   }
   if (name.startsWith("browser_")) {

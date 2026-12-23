@@ -32,18 +32,21 @@ const lists = new Map<string, { at: number; tools: McpToolFull[] }>();
 /** A connector that failed isn't tried again for a while, so one down service doesn't slow every message. */
 const failed = new Map<string, { at: number; why: string }>();
 const FAILED_TTL_MS = 2 * 60_000;
-const LIST_TIMEOUT_MS = 8_000;
+/** Room for a second try to connect; a connector that takes longer is left out of this message. */
+const LIST_TIMEOUT_MS = 15_000;
 
 const glob = (g: string) => new RegExp(`^${g.trim().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`);
 
 /**
  * Whether a tool waits for the person, by the connector's "ask first" list (Admin → Work AI → Connectors), the same
- * rule as Work AI's: comma-separated globs, "!" excludes ("*,!get_*,!list_*" asks before everything but reading).
+ * rule as Work AI's: comma-separated globs, "!" excludes ("*,!get_*,!list_*" asks before everything but reading). Servers
+ * write search_designs, search-designs or searchDesigns: a pattern covers all three.
  */
 export function asksFirst(approveTools: string, tool: string): boolean {
   const globs = approveTools.split(",").map((s) => s.trim()).filter(Boolean);
-  const never = globs.filter((g) => g.startsWith("!")).map((g) => glob(g.slice(1)));
-  return globs.some((g) => !g.startsWith("!") && glob(g).test(tool)) && !never.some((g) => g.test(tool));
+  const names = [tool, tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[-.\s]+/g, "_").toLowerCase()];
+  const matches = (g: string) => names.some((n) => glob(g).test(n));
+  return globs.some((g) => !g.startsWith("!") && matches(g)) && !globs.some((g) => g.startsWith("!") && matches(g.slice(1)));
 }
 
 /** The model-facing name: <connector>__<tool>, in the characters and length providers accept. */

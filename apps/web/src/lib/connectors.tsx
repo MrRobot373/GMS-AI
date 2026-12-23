@@ -1,5 +1,5 @@
 import { APPROVAL_PRESETS, type CatalogCategory } from "@aatmiq/shared";
-import { Code2, Database, FileText, ListChecks, MessageSquare, Palette, Plug, Users } from "lucide-react";
+import { Code2, Database, FileText, MessageSquare, Palette, Plug } from "lucide-react";
 import type { CSSProperties } from "react";
 import { BRAND_ICONS } from "@/lib/brand-icons";
 import { cn } from "@/lib/cn";
@@ -9,8 +9,6 @@ const ICONS: Record<CatalogCategory, typeof Plug> = {
   "Files & docs": FileText,
   Design: Palette,
   "Chat & meetings": MessageSquare,
-  "Projects & tasks": ListChecks,
-  "CRM & support": Users,
   Developer: Code2,
   Data: Database,
 };
