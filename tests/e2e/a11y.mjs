@@ -38,7 +38,6 @@ const pages = [
   ["A project", `/app/projects/${project.id}`],
   ["Work AI", "/app/work"],
   ["A task", `/app/work/${task.id}`],
-  ["Scheduled", "/app/work/schedules"],
   ["Skills", "/app/work/skills"],
   ["Connections", "/app/work/connections"],
   ["Code", "/app/code"],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Brain, Check, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Brain, Check, ChevronRight, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -116,11 +116,6 @@ export function BrainSection({ project: p }: { project: ProjectDetail }) {
                 </Button>
               )}
             </>
-          )}
-          {b && b.counts.active + waiting.length > 0 && (
-            <a href={`/api/projects/${p.id}/brain/export`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-[12.5px] text-fg transition-colors hover:bg-surface-2">
-              <Download className="size-3.5" /> {t("Export for Obsidian")}
-            </a>
           )}
           {b?.canEdit && (
             <Select value={b.mode} onChange={(e) => setMode.mutate(e.target.value as BrainMode)} aria-label={t("How the brain learns")} className="h-8 w-52 text-[12.5px]" data-testid="brain-mode">

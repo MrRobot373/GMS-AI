@@ -195,20 +195,6 @@
     ],
     "accent": true
   },
-  "empty-schedules": {
-    "src": "/images/empty/schedules",
-    "width": 1024,
-    "height": 1024,
-    "widths": [
-      176,
-      352
-    ],
-    "variants": [
-      "dark",
-      "light"
-    ],
-    "accent": true
-  },
   "empty-code": {
     "src": "/images/empty/code",
     "width": 1024,

@@ -1109,26 +1109,6 @@ d("Work AI", () => {
     await call("PATCH", `/api/admin/connectors/${c.json.id}`, { enabled: false });
   }, 90_000);
 
-  it("schedules recurring tasks", async () => {
-    expect((await call("POST", "/api/work/schedules", { workspaceId, name: "Too often", prompt: "x", cron: "* * * * *" })).status).toBe(400);
-    expect((await call("POST", "/api/work/schedules", { workspaceId, name: "Bad", prompt: "x", cron: "0 9 * *" })).status).toBe(400);
-    expect((await call("POST", "/api/work/schedules", { workspaceId, name: "Bad tz", prompt: "x", cron: "0 9 * * *", timezone: "Mars/Olympus" })).status).toBe(400);
-    const s = await call("POST", "/api/work/schedules", { workspaceId, name: "Morning brief", prompt: "good morning", cron: "0 9 * * 1-5", timezone: "Asia/Kolkata" });
-    expect(s.status).toBe(200);
-    expect(new Date(s.json.nextRunAt).getUTCHours()).toBe(3);
-    expect(new Date(s.json.nextRunAt).getUTCMinutes()).toBe(30);
-    const preview = await call("GET", "/api/work/schedules/preview?cron=0%209%20*%20*%201-5&timezone=UTC");
-    expect(preview.json.runs).toHaveLength(3);
-
-    const run = await call("POST", `/api/work/schedules/${s.json.id}/run`);
-    const t = await waitStatus(run.json.taskId, "completed", "failed");
-    expect(t.task.result).toContain("good morning");
-    const list = await call("GET", `/api/work/schedules?workspaceId=${workspaceId}`);
-    expect(list.json[0]).toMatchObject({ lastTaskId: run.json.taskId, lastStatus: "completed" });
-    const off = await call("PATCH", `/api/work/schedules/${s.json.id}`, { enabled: false });
-    expect(off.json.nextRunAt).toBeNull();
-  }, 60_000);
-
   it("runs tasks in a project: its instructions, files and connectors; shared tasks are read-only", async () => {
     const proj = (await call("POST", "/api/projects", { workspaceId, name: "Launch", instructions: "Answer like a ship captain." })).json;
     const budget = await call("POST", `/api/projects/${proj.id}/sources/note`, { title: "Budget", content: "The budget is 42 lakh." });
@@ -1194,14 +1174,6 @@ d("Work AI", () => {
     expect(r.task.status).toBe("completed");
     await call("PATCH", `/api/admin/connectors/${wiki.id}`, { enabled: false });
 
-    // Scheduled runs become tasks in the project.
-    const sch = await call("POST", "/api/work/schedules", { workspaceId, projectId: proj.id, name: "Weekly", prompt: "run: ls project", cron: "0 9 * * 1" });
-    expect(sch.status).toBe(200);
-    const run = await call("POST", `/api/work/schedules/${sch.json.id}/run`);
-    const ran = await waitStatus(run.json.taskId, "completed", "failed");
-    expect(String(ran.events.find((e) => e.kind === "tool_result")?.data.text)).toContain("out.md");
-    expect((await call("GET", `/api/work/schedules?workspaceId=${workspaceId}`)).json.find((x: { id: string }) => x.id === sch.json.id)).toMatchObject({ projectName: "Launch" });
-    await call("DELETE", `/api/work/schedules/${sch.json.id}`);
     expect(budget.status).toBe(200);
   }, 120_000);
 

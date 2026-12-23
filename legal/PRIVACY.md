@@ -63,7 +63,7 @@ not through us, when the customer uses them:
   words a model writes from the person's message or the lesson's topic (without the person's
   identity); and the websites in the results, which the server reads;
 - YouTube, to find lesson videos and confirm they're public;
-- websites the Work AI browser opens, and apps people connect (such as Gmail, Slack or GitHub),
+- websites the Work AI browser opens, and apps people connect (such as Google Drive, Slack or GitHub),
   at their direction;
 - the customer's email server, and any external model service the customer configures.
 

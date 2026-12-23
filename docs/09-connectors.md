@@ -1,6 +1,6 @@
 # Connectors: setup and verification
 
-Connectors let Work AI use people's apps (Gmail, Google Calendar, GitHub, Slack, Notion…) through
+Connectors let Work AI use people's apps (Google Drive, GitHub, Slack, Canva…) through
 their official remote MCP servers. How they work inside Aatmiq (catalog, per-person sign-in,
 the proxy that keeps tokens away from the agent, approvals) is in [06-work-ai.md](06-work-ai.md).
 This page covers what an admin sets up at each service, and what has been checked against the
@@ -10,9 +10,9 @@ real services.
 
 | Kind | Examples | What the admin does |
 |---|---|---|
-| **Automatic** (OAuth, Aatmiq registers itself) | Notion, Canva, Linear, Atlassian, Figma, GitLab, Stripe… (30) | Nothing. Add it from the catalog; each person clicks **Connect**. |
-| **Admin's OAuth app** | Gmail, Google Calendar/Drive/Docs/Sheets/Slides, Slack, GitHub, Box, Zoom, Asana, HubSpot (12) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
-| **Shared token** or **open** | GitHub (token); DeepWiki, Microsoft Learn, AWS Knowledge, Hugging Face (open) | Paste a token, or nothing. |
+| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Figma, Linear, Atlassian, monday.com, GitLab, Vercel, Netlify, Cloudflare, Supabase (10) | Nothing. Add it from the catalog; each person clicks **Connect**. |
+| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, Slack, GitHub, Zoom, Asana, HubSpot (9) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
+| **Shared token** or **open** | GitHub (token) (1); open servers only as custom servers | Paste a token, or nothing. |
 
 The **redirect URI** for every OAuth app is `APP_URL/api/connectors/oauth/callback`, for example
 `https://ai.acme.com/api/connectors/oauth/callback`. The add-connector dialog shows it with a copy
@@ -20,9 +20,9 @@ button. `APP_URL` must be the address people actually use, over HTTPS.
 
 ## Setting up the admin's OAuth apps
 
-**Google (Gmail, Calendar, Drive, Docs, Sheets, Slides).** One OAuth client works for all six.
+**Google (Drive, Docs, Sheets, Slides).** One OAuth client works for all four.
 1. In Google Cloud, create a project. For each product you want, enable its API and its MCP API
-   (for example `gmail.googleapis.com` and `gmailmcp.googleapis.com`).
+   (for example `drive.googleapis.com` and `drivemcp.googleapis.com`).
 2. Configure the OAuth consent screen (Google Auth Platform → Branding/Audience):
    - **Internal** if everyone who will connect is in your own Google Workspace. Internal apps
      need **no Google verification** and have no user cap. This is the right choice for most
@@ -30,7 +30,7 @@ button. `APP_URL` must be the address people actually use, over HTTPS.
    - **External** only if people outside your Workspace (or personal @gmail.com accounts) must
      connect. See "Google verification" below.
 3. Create an OAuth client of type **Web application** with the redirect URI above.
-4. In Aatmiq, add Gmail (and the others) from the catalog and paste the client ID and secret.
+4. In Aatmiq, add Google Drive (and the others) from the catalog and paste the client ID and secret.
 
 **Slack.** At api.slack.com/apps, create an app in your workspace, add the redirect URI under
 *OAuth & Permissions*, and turn on its MCP access (Slack's MCP server docs). Paste the client ID
@@ -46,8 +46,7 @@ for the top-level group (*Settings → General → Permissions*), on your own Gi
 later), change the server URL to `https://<your GitLab>/api/v4/mcp` when adding it; it must be
 reachable from the Aatmiq server.
 
-**Box, Zoom, Asana, HubSpot.** Create an OAuth app in the service's developer console (Box
-Developer Console; Zoom App Marketplace, *General app*; Asana developer console; HubSpot,
+**Zoom, Asana, HubSpot.** Create an OAuth app in the service's developer console (Zoom App Marketplace, *General app*; Asana developer console; HubSpot,
 *Development → MCP Auth Apps*) with the redirect URI, then paste the client ID and secret.
 
 ## Google verification
@@ -84,6 +83,8 @@ It never registers clients or signs anyone in, so it creates nothing at the serv
 cd apps/api && NODE_USE_ENV_PROXY=1 npx tsx ../../tests/connectors/check.mts
 ```
 
+The catalog was cut to 20 entries on 23 December 2026; the result below is for the earlier, larger catalog.
+
 **Result on 2026-10-07: 44/44 passed.** GitLab was added later the same day and passes (signs in
 at gitlab.com, registers itself). On that rerun, Netlify's MCP host reset connections from our test
 machine while netlify.com itself answered; the entry is unchanged.
@@ -103,8 +104,8 @@ organization's own OAuth app), so do it once per service you turn on:
    entries). **Test** should list the tools.
 2. Work AI → **Connections** → **Connect** → sign in at the service → you return with
    "Connected".
-3. Start a task that reads something ("List my next 3 calendar events", "Summarize my latest
-   unread email") and one that changes something; the change should ask for approval first.
+3. Start a task that reads something ("List my open GitHub issues", "Summarize the latest
+   file in my Drive") and one that changes something; the change should ask for approval first.
 4. Disconnect, and check the service's "connected apps" page shows Aatmiq's access removed.
 
 The same flow runs end to end in the automated tests against a fake OAuth MCP server

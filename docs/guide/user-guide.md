@@ -76,7 +76,7 @@ your files, researches on the web, fills in a form, organizes data, writes and r
 (Project settings) that its tasks use by default, one task at a time; tick *private copy* to avoid it.
 
 Also in Work AI: **Skills** (your own
-instructions it can follow) and **Connections** (your accounts in other apps, such as Gmail or
+instructions it can follow) and **Connections** (your accounts in other apps, such as Google Drive or
 GitHub, signed in once by you; nobody else can use them).
 
 ## Code

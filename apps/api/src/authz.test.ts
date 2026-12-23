@@ -1,6 +1,6 @@
 /**
  * Who may touch what, route by route. Asha (A) owns one of everything private: a chat, a document,
- * a project with a source, a Work AI task with an approval waiting, a schedule, a personal skill, a
+ * a project with a source, a Work AI task with an approval waiting, a personal skill, a
  * Code workspace and a token request. Ben (B) is a member of the same workspace; Cara (C) is in
  * another workspace. Every route that takes an id is called as Ben and as Cara with a valid body
  * (so input checks can't hide a missing permission check): none may succeed, and Asha's things
@@ -81,7 +81,6 @@ d("Authorization, route by route", () => {
       task: await q(sql`select title, pinned, shared_to_project from work_task where id = ${ids.task}`),
       taskMessages: await q(sql`select count(*)::int as n from work_event where task_id = ${ids.task} and kind = 'user'`),
       approval: await q(sql`select status from work_approval where id = ${ids.approval}`),
-      schedule: await q(sql`select name, enabled from work_schedule where id = ${ids.schedule}`),
       skill: await q(sql`select name, enabled from skill where id = ${ids.skill}`),
       codeWorkspace: await q(sql`select name from code_workspace where id = ${ids.code}`),
       tokenRequest: await q(sql`select status from token_request where id = ${ids.request}`),
@@ -137,11 +136,10 @@ d("Authorization, route by route", () => {
     }
     const [a] = await db.insert(workApproval).values({ taskId: ids.task!, toolName: "bash", reason: "Deletes files", detail: { command: "rm x" } }).returning();
     ids.approval = a!.id;
-    ids.schedule = (await call(asha, "POST", "/api/work/schedules", { workspaceId: ids.ws1, name: "Weekly", prompt: "Report", cron: "0 9 * * 1" })).json.id;
     ids.skill = (await call(asha, "POST", "/api/work/skills", { name: "My style", description: "How I write", body: "Short sentences." })).json.id;
     ids.code = (await call(asha, "POST", "/api/code/workspaces", { workspaceId: ids.ws1, name: "asha-site" })).json.id;
     ids.request = (await call(asha, "POST", "/api/token-requests", { workspaceId: ids.ws1, amount: 1000 })).json.id;
-    for (const k of ["chat", "doc", "project", "source", "task", "approval", "schedule", "skill", "code", "request"]) expect(ids[k], k).toBeTruthy();
+    for (const k of ["chat", "doc", "project", "source", "task", "approval", "skill", "code", "request"]) expect(ids[k], k).toBeTruthy();
   }, 120_000);
 
   afterAll(async () => {
@@ -183,9 +181,6 @@ d("Authorization, route by route", () => {
     ["POST", `/api/work/tasks/${ids.task}/cancel`],
     ["DELETE", `/api/work/tasks/${ids.task}`],
     ["POST", `/api/work/approvals/${ids.approval}`, { decision: "approve" }],
-    ["PATCH", `/api/work/schedules/${ids.schedule}`, { workspaceId: ids.ws1, name: "Taken", prompt: "Report", cron: "0 9 * * 1", enabled: false }],
-    ["POST", `/api/work/schedules/${ids.schedule}/run`],
-    ["DELETE", `/api/work/schedules/${ids.schedule}`],
     ["PATCH", `/api/work/skills/${ids.skill}`, { name: "Taken", description: "x", body: "x", enabled: false }],
     ["DELETE", `/api/work/skills/${ids.skill}`],
     ["PATCH", `/api/code/workspaces/${ids.code}`, { name: "taken" }],
@@ -211,7 +206,7 @@ d("Authorization, route by route", () => {
   }
 
   it("lists show Ben only what's his or shared, and Cara nothing from another workspace", async () => {
-    for (const path of ["/api/chats", "/api/documents", "/api/projects", "/api/work/tasks", "/api/work/schedules", "/api/code/workspaces"]) {
+    for (const path of ["/api/chats", "/api/documents", "/api/projects", "/api/work/tasks", "/api/code/workspaces"]) {
       const b = await call(ben, "GET", `${path}?workspaceId=${ids.ws1}`);
       expect(b.status, path).toBe(200);
       expect(JSON.stringify(b.json), path).not.toMatch(/Asha's|Salary\.txt|Summarize my week|Weekly|asha-site/);

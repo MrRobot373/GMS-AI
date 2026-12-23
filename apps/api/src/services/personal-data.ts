@@ -40,7 +40,6 @@ import {
   userGroupMember,
   videoFeedback,
   workEvent,
-  workSchedule,
   workspace,
   workspaceMember,
   workTask,
@@ -253,9 +252,8 @@ export async function exportPerson(ctx: AppContext, userId: string): Promise<{ s
       }
     }
 
-    const [skills, schedules, connections, codeSpaces, requests, notes2, usage, events] = await Promise.all([
+    const [skills, connections, codeSpaces, requests, notes2, usage, events] = await Promise.all([
       db.select({ name: skill.name, description: skill.description, body: skill.body, scope: skill.scope, enabled: skill.enabled }).from(skill).where(eq(skill.ownerId, userId)),
-      db.select({ name: workSchedule.name, prompt: workSchedule.prompt, cron: workSchedule.cron, timezone: workSchedule.timezone, enabled: workSchedule.enabled }).from(workSchedule).where(eq(workSchedule.userId, userId)),
       db
         .select({ app: connector.name, label: connectorAccount.label, status: connectorAccount.status, scope: connectorAccount.scope, connectedAt: connectorAccount.createdAt })
         .from(connectorAccount)
@@ -333,7 +331,6 @@ export async function exportPerson(ctx: AppContext, userId: string): Promise<{ s
     }
     await zip.json("knowledge-questions.json", answered);
     await zip.json("skills.json", skills);
-    await zip.json("schedules.json", schedules);
     await zip.json("connected-apps.json", connections);
     await zip.json("code-workspaces.json", codeSpaces);
     await zip.json("token-requests.json", requests);
@@ -352,7 +349,7 @@ export async function exportPerson(ctx: AppContext, userId: string): Promise<{ s
         "projects.json         projects you own and the ones you're a member of",
         "work/                Work AI tasks: the timeline of each and the files it made",
         "learning/            your courses with every lesson version, and your ratings of lesson videos",
-        "skills.json, schedules.json, connected-apps.json, code-workspaces.json",
+        "skills.json, connected-apps.json, code-workspaces.json",
         "token-requests.json, notifications.json",
         "usage.csv             each model call: when, which section, tokens",
         "activity-log.json     what the activity log recorded about you or by you",
@@ -446,7 +443,7 @@ export async function erasePerson(ctx: AppContext, actor: SessionUser, targetId:
   await db.delete(invitation).where(eq(sql`lower(${invitation.email})`, email));
 
   // The account and everything that hangs off it: sessions, sign-in methods, memberships, chats,
-  // tasks, schedules, personal skills, connected apps, code workspaces, notifications. Usage
+  // tasks, personal skills, connected apps, code workspaces, notifications. Usage
   // events lose the name (the totals stay right).
   // Their recorded conversations (compliance recording) go too.
   await db.delete(conversationLog).where(eq(conversationLog.userId, target.id));

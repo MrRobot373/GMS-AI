@@ -1,6 +1,6 @@
 ---
 name: work-trackers
-description: "Use when working with connected trackers and team docs (Jira, Confluence, Linear, Asana, Notion…): find, summarize, create tasks."
+description: "Use when working with connected trackers and team docs (Jira, Confluence, Linear, Asana, monday.com…): find, summarize, create tasks."
 category: Apps
 ---
 
@@ -22,7 +22,7 @@ changing tasks, pages or comments asks the person to approve.
 totals by status, overdue items, blocked items with reasons, and what changed since the last summary.
 Follow the `project-management` status report shape for a written update.
 
-**Search team docs** (Confluence, Notion) — answer with quotes and links to the pages used; say when
+**Search team docs** (Confluence) — answer with quotes and links to the pages used; say when
 pages look outdated (last edited date).
 
 ## Creating items from notes
@@ -47,7 +47,6 @@ Bulk changes: show the list of affected items first.
 | Jira | JQL search (`project = APP AND status != Done AND duedate < now()`); issue types matter (Bug/Story/Task) |
 | Linear | Teams, cycles, projects; issue identifiers like `ENG-123` |
 | Asana / monday / ClickUp | Projects/boards with sections/groups; custom fields vary per workspace |
-| Notion / Airtable | Databases with properties; match property names and types exactly |
 | Confluence | Spaces and pages; cite page title + space |
 
 ## Done when

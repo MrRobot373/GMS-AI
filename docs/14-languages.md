@@ -10,7 +10,7 @@ write in, whichever the interface is.
 Everything people use day to day: signing in (passwords, two-step sign-in, invitations, resets),
 the sidebar and search, chat (the composer, model picker, answers' tools, sources, token notices),
 documents, projects (sources, sharing, instructions), settings (profile, security, usage, your
-data), Work AI (tasks, steps, approvals, files, schedules, skills, connections) and the Code home
+data), Work AI (tasks, steps, approvals, files, skills, connections) and the Code home
 page. Dates and counts follow the language too ("5 मिनट पहले", "1 नव॰", "3 दस्तावेज़").
 
 The **admin console** too: every page under Admin (users, groups, workspaces, models and Auto,

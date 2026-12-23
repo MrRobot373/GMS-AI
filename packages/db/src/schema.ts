@@ -1131,7 +1131,7 @@ export const skill = pgTable(
   (t) => [index("skill_owner_idx").on(t.scope, t.ownerId)],
 );
 
-/** Recurring tasks: a prompt run on a cron schedule. */
+/** Recurring tasks, no longer offered (December 2026): nothing reads or runs these rows. Kept so older backups restore. */
 export const workSchedule = pgTable(
   "work_schedule",
   {

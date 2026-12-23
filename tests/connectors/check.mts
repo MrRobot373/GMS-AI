@@ -17,21 +17,14 @@ import { probeMcp } from "../../apps/api/src/services/mcp";
 
 /** One read-only call per open server, to prove tools really run. */
 const SAMPLE_CALLS: Record<string, { tool: string; args: Record<string, unknown> }> = {
-  deepwiki: { tool: "read_wiki_structure", args: { repoName: "facebook/react" } },
-  "microsoft-learn": { tool: "microsoft_docs_search", args: { query: "Entra ID app registration redirect URI" } },
-  "aws-knowledge": { tool: "aws___search_documentation", args: { search_phrase: "S3 bucket versioning", limit: 2 } },
-  huggingface: { tool: "hub_repo_search", args: { query: "whisper", limit: 2 } },
 };
 
 /** Where the admin's OAuth app lives for "admin" entries. */
 const EXPECTED_IDP: Record<string, RegExp> = {
-  gmail: /accounts\.google\.com/,
-  "google-calendar": /accounts\.google\.com/,
   "google-drive": /accounts\.google\.com/,
   "google-docs": /accounts\.google\.com/,
   "google-sheets": /accounts\.google\.com/,
   "google-slides": /accounts\.google\.com/,
-  box: /box\.com/,
   slack: /slack\.com/,
   zoom: /zoom\.us/,
   asana: /asana\.com/,

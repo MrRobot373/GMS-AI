@@ -1,21 +1,18 @@
 import { APPROVAL_PRESETS, type CatalogCategory } from "@aatmiq/shared";
-import { BookOpen, Code2, CreditCard, Database, FileText, ListChecks, Mail, MessageSquare, Palette, Plug, Users } from "lucide-react";
+import { Code2, Database, FileText, ListChecks, MessageSquare, Palette, Plug, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import { BRAND_ICONS } from "@/lib/brand-icons";
 import { cn } from "@/lib/cn";
 import { msg, type Translate } from "@/i18n";
 
 const ICONS: Record<CatalogCategory, typeof Plug> = {
-  "Email & calendar": Mail,
   "Files & docs": FileText,
   Design: Palette,
   "Chat & meetings": MessageSquare,
   "Projects & tasks": ListChecks,
   "CRM & support": Users,
-  "Payments & commerce": CreditCard,
   Developer: Code2,
   Data: Database,
-  Knowledge: BookOpen,
 };
 
 /**

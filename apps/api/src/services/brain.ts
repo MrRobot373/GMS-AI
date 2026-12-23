@@ -3,7 +3,7 @@
  * the project's documents, chats and tasks and given to every chat and task in the project, so everyone on it works
  * from the same facts whoever did the earlier work.
  *
- * The shape is an Obsidian-style vault (pages, [[links]], plain Markdown, exportable as one), kept in Postgres under the
+ * The shape is linked notes (pages, [[links]], plain Markdown), kept in Postgres under the
  * project's own permissions. Three rules keep it trustworthy (from Linger's wiki and Dossier's grounding):
  *   1. Every entry learned from work carries the words of its source, and those words are checked to be in the source.
  *   2. The model proposes; the app decides. Duplicates are dropped, a contradiction of an active entry is held for a
@@ -344,7 +344,7 @@ export async function brainContext(
   ].join("\n");
 }
 
-/* ───────────── Markdown: BRAIN.md for tasks, and an Obsidian vault ───────────── */
+/* ───────────── Markdown: BRAIN.md for tasks ───────────── */
 
 const esc = (s: string) => s.replace(/\r?\n/g, " ");
 const fileName = (title: string) => title.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim() || "Page";
@@ -359,14 +359,13 @@ export function linkPages(text: string, titles: string[], self?: string): string
   return out;
 }
 
-/** One page as Markdown, as it is exported and as an agent reads it. */
-export function pageMarkdown(p: Page, entries: Entry[], titles: string[], o: { frontMatter?: { project: string } } = {}): string {
+/** One page as Markdown, as an agent reads it. */
+export function pageMarkdown(p: Page, entries: Entry[], titles: string[]): string {
   const mine = entries.filter((e) => e.pageId === p.id);
   const active = mine.filter((e) => e.status === "active");
   const pending = mine.filter((e) => e.status === "pending");
   const line = (e: Entry) => `- ${TAG[e.kind] ? `**${TAG[e.kind]}:** ` : ""}${linkPages(esc(e.text), titles, p.title)}${e.sourceLabel ? ` _(from ${esc(e.sourceLabel)}, ${e.createdAt.toISOString().slice(0, 10)})_` : ""}`;
   return [
-    ...(o.frontMatter ? ["---", `project: "${o.frontMatter.project.replace(/"/g, "'")}"`, `entries: ${active.length}`, `updated: ${p.updatedAt.toISOString().slice(0, 10)}`, "---", ""] : []),
     `# ${p.title}`,
     "",
     ...(p.summary.trim() ? [p.summary.trim(), ""] : []),
@@ -387,20 +386,6 @@ export function brainFile(projectName: string, b: Brain): string {
     "",
     ...(pages.length ? pages.map((p) => pageMarkdown(p, b.entries, titles).replace(/^# /, "## ").replace(/^## Waiting for review/m, "### Waiting for review")) : ["_The brain is empty so far._", ""]),
   ].join("\n");
-}
-
-/** The brain as an Obsidian vault: a home note that links every page, and one note per page. */
-export function vaultFiles(projectName: string, b: Brain): { path: string; content: string }[] {
-  const titles = b.pages.map((p) => p.title);
-  const folder = fileName(projectName);
-  const count = (p: Page) => b.entries.filter((e) => e.pageId === p.id && e.status === "active").length;
-  return [
-    {
-      path: `${folder}/Home.md`,
-      content: [`# ${projectName}`, "", "The project brain, exported from Aatmiq. Each page lists what the project holds true, with where each entry came from.", "", ...b.pages.map((p) => `- [[${fileName(p.title)}]] (${count(p)})`), ""].join("\n"),
-    },
-    ...b.pages.map((p) => ({ path: `${folder}/${fileName(p.title)}.md`, content: pageMarkdown(p, b.entries, titles, { frontMatter: { project: projectName } }) })),
-  ];
 }
 
 /* ───────────── Writing ───────────── */

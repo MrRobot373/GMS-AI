@@ -110,7 +110,6 @@ Retrieval is the same as for Documents: full-text search first, plus vectors whe
 | **Results back to the project** | In a project task, **Save to project** on a file (Files panel) adds it as a project source (supported types, up to 25 MB); on an answer, it saves the answer as a *saved answer* source. Both need edit access to the project. |
 | **Sharing** | Tasks are private to their author. **Share to project** (task menu) lets everyone with access to the project open the task, its timeline and files, read-only: they can't send messages, approve steps, stop it or add files. Leaving the project, or the task being unshared, ends that. |
 | **Connectors** | Project settings → **Connectors for Work AI tasks**: all the organization's connectors (default) or only the chosen ones. Each person still signs in to their own account. Aatmiq's connector proxy refuses the others too, not just the tool list. |
-| **Schedules** | A schedule can name a project: each run is a task in that project. |
 | **Access** | Starting a task in a project needs access to it (any role). Access is checked again whenever the runtime starts: someone removed from the project keeps their task, without the project's instructions, files or connector choice. Deleting a project leaves its tasks and schedules with their owners, outside any project. |
 
 Not yet: project memory doesn't search task timelines (only chats), and the copies in `project/`

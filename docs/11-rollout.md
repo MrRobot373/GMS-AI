@@ -47,8 +47,7 @@ you did, what happened, what you expected).
 - Invite the three (Admin → Users → **Invite several**). One workspace is fine.
 - Defaults are right for now: approvals *before risky actions*, 8 tasks at once, 2 per person.
 - Each day, try at least one of: a chat about a company document (check the sources), a project
-  with its files and instructions, a Work AI task that produces a file (Word, Excel, a chart), a
-  scheduled task, and for whoever codes, Aatmiq Code with the agent panel.
+  with its files and instructions, a Work AI task that produces a file (Word, Excel, a chart), and for whoever codes, Aatmiq Code with the agent panel.
 - Watch **Admin → Health** and **Usage** once a day; Health emails you when something breaks.
 
 **The demo (15 minutes)**, rehearsed twice on the real server:
@@ -115,7 +114,7 @@ What we have, and what's left before a customer pays for it.
 | Chat | Streaming answers, model choice or Auto (picks the model per message by difficulty), versions, temporary chats, export, documents with numbered sources |
 | Documents | PDF, Word, Excel, images (OCR), text; keyword + meaning search (EmbeddingGemma 2); Confirmed/Assumption/TBD labels |
 | Projects | Instructions, sources, memory over chats and Work AI tasks, sharing with roles |
-| Work AI | 29 tools (files, shell, web, browser, documents, skills, helpers, background jobs, connected apps), approvals, plans, schedules, 59 built-in skills, 45 app connectors |
+| Work AI | 29 tools (files, shell, web, browser, documents, skills, helpers, background jobs, connected apps), approvals, plans, 59 built-in skills, 20 app connectors |
 | Code | Code-OSS in the browser per person, agent panel with diffs, desktop app (Windows, macOS, Linux) |
 | Admin | Users, invitations in bulk, groups, budgets, token requests, usage, audit log, Health with email alerts |
 | Accounts | Passwords, two-step sign-in (with a grace period), single sign-on, email, signed-in devices |

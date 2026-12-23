@@ -3,7 +3,7 @@
 Work AI is the agent section of Aatmiq. A person gives it a goal ("clean up this CSV and chart sales
 by region"); the agent plans, runs commands and edits files in a private folder for that task, asks
 before anything risky, and leaves the results there to download. Tasks keep running when the browser
-is closed, can be continued with follow-ups, and can run on a schedule.
+is closed, and can be continued with follow-ups.
 
 The engine is the Work AI engine, an open-source agent runtime (MIT; see legal/THIRD-PARTY.md),, driven
 through our own adapter in `packages/harness` (D1). Nothing in the product depends on the Work AI engine internals
@@ -19,10 +19,9 @@ beyond that package.
 | Files panel | The task folder: preview text and images, download anything, add files for the agent. Work the agent only needed along the way (checking scripts, temporary data) goes in `scratch/`, listed last. Results stay here; the agent saves to your Documents only when you ask it to. |
 | Code tasks | Tasks started from the Aatmiq panel in Aatmiq Code are in the task list too, marked **Code**. Their Files panel lists the Code workspace's files (read only here: change them in the editor). |
 | Approvals | Risky steps stop and wait. Approve or reject inline, from the Work AI home ("Waiting for you"), or from the notification. The sidebar shows a badge while anything waits. |
-| **Scheduled** | A prompt on a schedule (weekdays at 9:00, every Monday, monthly, hourly or any cron) in your time zone. Each run is a new task. "Run now" for a test. |
 | **Skills** | Reusable instructions ("how we write the weekly report"). The agent reads each skill's description and follows it when it fits. Personal skills are yours; organization skills are shared by admins; the **Library** has 59 built-in skills for software, data, documents and business work ([08-skills.md](08-skills.md)). |
-| **Connections** | Your own accounts in apps your admin added (Gmail, Calendar, Canva, GitHub…). Connect once; your tasks then act with your access. |
-| **In a project** | **New task** on a project page (or a schedule with a project): the task follows the project's instructions, gets a copy of its current sources in `project/` (with a README listing their Confirmed/Assumption/TBD labels), and uses only the connectors the project allows. Save a file or an answer back as a project source; **Share to project** lets the project's people read the task ([03-projects.md](03-projects.md#phase-c-done-work-ai-in-projects)). |
+| **Connections** | Your own accounts in apps your admin added (Google Drive, Slack, Canva, GitHub…). Connect once; your tasks then act with your access. |
+| **In a project** | **New task** on a project page: the task follows the project's instructions, gets a copy of its current sources in `project/` (with a README listing their Confirmed/Assumption/TBD labels), and uses only the connectors the project allows. Save a file or an answer back as a project source; **Share to project** lets the project's people read the task ([03-projects.md](03-projects.md#phase-c-done-work-ai-in-projects)). |
 
 Stopping a task ends its runtime immediately. Sending another message continues the task: the
 conversation so far is handed to a fresh runtime and the files are still in the folder.
@@ -108,18 +107,18 @@ run at all stops after 3 tries and says why.
   follow-up restarts them from history).
 - **Tasks per person at once** (others queue) and **how long a finished task stays warm** for instant follow-ups.
 - **Connectors**: apps and MCP servers (streamable HTTP) the agent can use as tools. **Add
-  connector** opens a catalog of official remote servers (Gmail, Google Calendar/Drive/Docs/Sheets/
-  Slides, Canva, Figma, Notion, Slack, GitHub, Jira & Confluence, Linear, Asana, HubSpot, Stripe and
+  connector** opens a catalog of official remote servers (Google Drive/Docs/Sheets/
+  Slides, Canva, Figma, Slack, GitHub, Jira & Confluence, Linear, Asana, HubSpot, Supabase and
   ~30 more, in `packages/shared/src/connectors.ts`) or takes any custom server. Three ways to sign in:
   - **Each person signs in** (OAuth 2.1, the MCP authorization spec). People connect their own
     account in **Work AI → Connections**, and tasks act with that person's access only. Where the
-    service supports dynamic client registration (Canva, Notion, Linear, Atlassian, Figma, Stripe…)
-    there is nothing to set up. Google, Slack, GitHub, HubSpot, Box, Zoom and Asana need an OAuth app
+    service supports dynamic client registration (Canva, Linear, Atlassian, Figma, Supabase…)
+    there is nothing to set up. Google, Slack, GitHub, HubSpot, Zoom and Asana need an OAuth app
     from the admin: the dialog shows the redirect URI (`<app>/api/connectors/oauth/callback`) and
     the steps. Tokens are stored encrypted per person, refreshed when they expire, and revoked on
     disconnect when the service supports it.
   - **Shared token**: request headers the admin enters (stored encrypted, never shown again).
-  - **No sign-in**: open servers (DeepWiki, Microsoft Learn, AWS Knowledge, Hugging Face).
+  - **No sign-in**: open servers (none in the catalog; add one as a custom server).
 
   What to set up at each service, Google verification, and the check against the real services:
   [09-connectors.md](09-connectors.md).
@@ -155,7 +154,7 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
  Browser ──SSE──▶ API (Fastify) ── WorkRunner ──spawn──▶ engine --profile sdk (one per active task)
                     ▲    │                                 │  runs as the task's own Unix user,
                     │    └─ Postgres: tasks, timeline,      │  in /data/work/<task>/files,
-                    │       approvals, skills, schedules    │  commands confined by Landlock/bubblewrap
+                    │       approvals, skills               │  commands confined by Landlock/bubblewrap
                     │                                       │
                     └──── /api/internal/work (per-task token) ◀── models · approvals · web search
 ```
@@ -357,8 +356,6 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   session (D26).
 - **Queue.** Tasks beyond a person's concurrency limit wait as `queued` and start in order.
   Unfinished tasks are marked failed after a server restart ("send a message to continue").
-- **Schedules** are checked every 30 seconds. A due schedule is claimed by moving its next run
-  forward in one conditional update, so it runs once even with several API instances.
 
 ### Searching the record after condensing
 
@@ -614,7 +611,6 @@ People (cookie session):
 | GET | `/api/work/tasks/:id/files/content?path=&download=1` | Preview or download (HTML/SVG served as text) |
 | GET | `/api/work/approvals` · POST `/api/work/approvals/:id` | Pending approvals · `{decision: approve\|reject}` (audited) |
 | GET/POST/PATCH/DELETE | `/api/work/skills[/:id]` | Skills (org skills need `org.work.manage`) |
-| GET/POST/PATCH/DELETE | `/api/work/schedules[/:id]` · POST `/:id/run` · GET `/preview` | Schedules |
 
 Admins (`org.work.manage`): `GET/PUT /api/admin/work`, `POST /api/admin/work/test-search`,
 `GET/POST/PATCH/DELETE /api/admin/connectors[/:id]`, `POST /api/admin/connectors/:id/test`,
@@ -653,8 +649,8 @@ Runtime only (task token): `/api/internal/work/llm/v1/chat/completions`, `/appro
 - `apps/api/src/work.test.ts`: the whole flow through the API with the real runtime: metering,
   follow-ups, approvals, SSE, restart from history, web pages read for the agent, exit codes and
   "not run", `scratch/` listed last, Code tasks (listed, marked, their workspace's files read only),
-  skills, MCP connector with approval, schedules,
-  project tasks (instructions, files, sharing, saving results, connector choice, project schedules),
+  skills, MCP connector with approval,
+  project tasks (instructions, files, sharing, saving results, connector choice),
   isolation, cancel.
 - `tests/load/run-team.sh`: 25 people at once for 5 minutes (chat, agent tasks, pages, 5 open
   editors): latency, task waits, errors and memory ([10-team-server.md](10-team-server.md#capacity)).
@@ -664,6 +660,6 @@ Runtime only (task token): `/api/internal/work/llm/v1/chat/completions`, `/appro
   next task, and clean-up on stop and after an API restart.
 - `tests/e2e/run-work.sh`: 33 browser checks (task timeline, plan, files, the notification, approvals, exit codes, "not run" and line breaks in answers, search, the
   agent's browser on an internal site before and after the admin allows it, uploads, stop and
-  continue, isolation, skills, schedules, connectors, project tasks with a colleague reading a shared
+  continue, isolation, skills, connectors, project tasks with a colleague reading a shared
   one, light theme, phone layout).
   `API_IMAGE=<tag>` runs the same checks against the API's Docker image.

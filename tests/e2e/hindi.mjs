@@ -82,7 +82,6 @@ const pages = [
   ["documents", "/app/documents", "फ़ाइलें"],
   ["projects", "/app/projects", "नया प्रोजेक्ट"],
   ["work", "/app/work", "टास्क"],
-  ["schedules", "/app/work/schedules", "शेड्यूल किए गए टास्क"],
   ["skills", "/app/work/skills", "स्किल"],
   ["connections", "/app/work/connections", "कनेक्शन"],
   ["code", "/app/code", "नया वर्कस्पेस"],

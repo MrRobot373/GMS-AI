@@ -57,8 +57,8 @@ export const USER_FAQ: FaqSection[] = [
         a: msg("Finished files stay in the task's Files panel until you download them. Work it only needed along the way goes in a scratch folder. It asks before a risky step, such as deleting files, sending mail, or using the network, unless your admin has set approvals differently. Approving or rejecting is on the task page and under Waiting for you."),
       },
       {
-        q: msg("What are skills, schedules and connections?"),
-        a: msg("A skill is written instructions the agent follows when the task fits, such as how your team writes a report. A schedule runs a prompt on a clock and each run is a new task. A connection is your own account in an app your admin has added, such as mail or GitHub. The agent then acts only with your access."),
+        q: msg("What are skills and connections?"),
+        a: msg("A skill is written instructions the agent follows when the task fits, such as how your team writes a report. A connection is your own account in an app your admin has added, such as mail or GitHub. The agent then acts only with your access."),
       },
     ],
   },
@@ -92,7 +92,7 @@ export const USER_FAQ: FaqSection[] = [
       },
       {
         q: msg("How do I download everything kept about me?"),
-        a: msg("Your data, in Settings, builds a ZIP of your profile, chats, documents, projects, Work AI tasks and their files, skills, schedules, connections, usage and the activity log about you. Passwords and app tokens are never included. Erasing the account is done by an admin, and it cannot be undone."),
+        a: msg("Your data, in Settings, builds a ZIP of your profile, chats, documents, projects, Work AI tasks and their files, skills, connections, usage and the activity log about you. Passwords and app tokens are never included. Erasing the account is done by an admin, and it cannot be undone."),
       },
     ],
   },

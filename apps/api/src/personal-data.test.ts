@@ -88,7 +88,7 @@ const jar = (): Jar => ({ cookie: "" });
     }
 
     // Mira's things: a chat, documents (one private, one shared), a project shared with Xavi with
-    // a note, a personal skill and an organization one, a schedule, a task with a file, a request.
+    // a note, a personal skill and an organization one, a task with a file, a request.
     const c = await call(mira, "POST", "/api/chats", { workspaceId });
     ids.chat = c.json.id;
     await call(mira, "POST", `/api/chats/${c.json.id}/messages`, { content: "Plan the Diwali party for 40 people" });
@@ -100,7 +100,6 @@ const jar = (): Jar => ({ cookie: "" });
     await call(mira, "POST", `/api/projects/${p.json.id}/sources/note`, { title: "Movers", content: "Movers come on 12 March." });
     await call(mira, "POST", "/api/work/skills", { name: "Letters", description: "Our letter format", body: "Start with Dear…", scope: "personal" });
     await db.insert(skill).values({ scope: "org", ownerId: ids["Mira Shah"], slug: "minutes", name: "Meeting minutes", description: "How we write minutes", body: "Date, people, decisions." });
-    await call(mira, "POST", "/api/work/schedules", { workspaceId, name: "Monday summary", prompt: "Summarize last week", cron: "0 9 * * 1", timezone: "Asia/Kolkata" });
     const t = await call(mira, "POST", "/api/work/tasks", { workspaceId, prompt: "Make the party budget", start: false });
     ids.task = t.json.id;
     const files = join(cfg.workDir!, t.json.id, "files");
@@ -130,7 +129,6 @@ const jar = (): Jar => ({ cookie: "" });
         "documents/Movers.md",
         "projects.json",
         "skills.json",
-        "schedules.json",
         "connected-apps.json",
         "code-workspaces.json",
         "token-requests.json",

@@ -267,7 +267,7 @@ await step("Isolation", "A task runs as its own user, can't write outside its fo
   expect(/permission denied/i.test(out), `environ readable: ${out}`);
 });
 
-/* ═════════════ Skills, schedules, connectors ═════════════ */
+/* ═════════════ Skills, connectors ═════════════ */
 await step("Skills", "Create an org skill; the agent sees it", page, async () => {
   await page.goto(`${APP}/app/work/skills`);
   await page.getByTestId("new-skill").click();
@@ -300,27 +300,12 @@ await step("Skills", "Browse the built-in library, read a skill, switch one off"
   await page.getByTestId("library-search").fill("");
   await shot(page, "skill-library");
 });
-await step("Schedules", "Schedule a weekday task, preview runs, run it now", page, async () => {
-  await page.goto(`${APP}/app/work/schedules`);
-  await page.getByTestId("new-schedule").click();
-  await page.getByTestId("schedule-name").fill("Morning brief");
-  await page.getByTestId("schedule-prompt").fill("good morning, brief me");
-  await page.getByTestId("schedule-preview").getByText("Next runs:").waitFor();
-  await page.getByTestId("save-schedule").click();
-  const row = page.getByTestId("schedule-row").filter({ hasText: "Morning brief" });
-  await row.getByText(/Weekdays at 09:00/).waitFor();
-  await shot(page, "schedules");
-  await row.getByText("Run now").click();
-  await page.waitForURL(/\/app\/work\/[\w-]+$/);
-  await waitStatus(page, "completed");
-  await page.getByTestId("task-answer").filter({ hasText: "good morning" }).waitFor();
-});
 await step("Connectors", "Add an MCP connector and list its tools", page, async () => {
   await page.goto(`${APP}/admin/work`);
   await page.getByTestId("add-connector").click();
   await page.getByTestId("catalog-canva").waitFor();
-  await page.getByTestId("catalog-search").fill("mail");
-  await page.getByTestId("catalog-gmail").waitFor();
+  await page.getByTestId("catalog-search").fill("drive");
+  await page.getByTestId("catalog-google-drive").waitFor();
   await shot(page, "connector-catalog");
   await page.getByTestId("catalog-custom").click();
   await page.getByTestId("connector-display-name").fill("Notes");
@@ -346,14 +331,14 @@ await step("Connectors", "The agent uses the connector after approval", page, as
   await page.getByTestId("task-answer").filter({ hasText: "Saved note #1: Ship Work AI" }).waitFor();
 });
 
-await step("Connectors", "Gmail from the catalog asks the admin for an OAuth app", page, async () => {
+await step("Connectors", "Google Drive from the catalog asks the admin for an OAuth app", page, async () => {
   await page.goto(`${APP}/admin/work`);
   await page.getByTestId("add-connector").click();
-  await page.getByTestId("catalog-gmail").click();
+  await page.getByTestId("catalog-google-drive").click();
   await page.getByTestId("redirect-uri").waitFor();
   if (!(await page.getByTestId("redirect-uri").inputValue()).endsWith("/api/connectors/oauth/callback")) throw new Error("wrong redirect URI");
-  if (!(await page.getByTestId("save-connector").isDisabled())) throw new Error("Gmail saved without a client ID");
-  await shot(page, "connector-gmail-setup");
+  if (!(await page.getByTestId("save-connector").isDisabled())) throw new Error("Google Drive saved without a client ID");
+  await shot(page, "connector-google-drive-setup");
   await page.keyboard.press("Escape");
 });
 await step("Connectors", "GitLab needs no OAuth app, says what GitLab must allow, and takes a self-managed URL", page, async () => {

@@ -9,6 +9,13 @@ without one.
 
 ## Unreleased
 
+- **Scheduled tasks are gone**: the page, `/api/work/schedules` and the runner. The `work_schedule` table stays, unused, so
+  older backups still restore.
+- **Fewer connectors.** The catalog has 20 entries instead of 45: Gmail, Google Calendar, Calendly, Notion, Dropbox, Box,
+  Miro, Gamma, Fireflies.ai, ClickUp, Todoist, Intercom, Attio, Close, Stripe, PayPal, Square, Sentry, Neon, Airtable,
+  DeepWiki, Microsoft Learn, AWS Knowledge, Hugging Face and Zapier are gone. One already added keeps working, and any MCP
+  server can still be added as a custom server.
+- **The project brain has no Obsidian export** any more (`GET /api/projects/:id/brain/export` is removed).
 - **Storage that doesn't fill up by itself.** When a Work AI or Agent AI task has ended, the packages and caches it
   downloaded (`node_modules`, build and browser caches) and its unchanged copies of the project's files are cleared; its
   code and files stay, and a follow-up gets them again. Admin → Work AI → Limits has the switch and *Clear older tasks now*.

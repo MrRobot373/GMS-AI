@@ -27,7 +27,6 @@ import { brainRoutes } from "./routes/brain";
 import { requestRoutes } from "./routes/requests";
 import { workRoutes } from "./routes/work";
 import { workConfigRoutes } from "./routes/work-config";
-import { startScheduler } from "./services/schedules";
 import { CodeServers } from "./services/code";
 import { ChatSandbox, sweepChatFolders } from "./services/chat-sandbox";
 import { codeRoutes } from "./routes/code";
@@ -249,7 +248,6 @@ export async function buildApp(
   await calculatorRoutes(app, ctx);
   await knowledgeRoutes(app, ctx);
 
-  let stopScheduler: (() => void) | undefined;
   app.addHook("onReady", async () => {
     // Document storage is the server's alone; Work AI tasks run as other users (docs/06-work-ai.md).
     if (process.getuid?.() === 0 && cfg.storageDir && !cfg.s3) {
@@ -265,7 +263,6 @@ export async function buildApp(
     }
     void ctx.work.recover().catch((e) => app.log.warn(e, "recovering Work AI tasks failed"));
     void ctx.learning.recover().catch((e) => app.log.warn(e, "recovering course generation failed"));
-    stopScheduler = startScheduler(ctx, (msg, err) => app.log.warn(err, msg));
     // Admins hear about problems (Admin → Health) without having to look.
     if (cfg.healthIntervalMinutes) ctx.health.start();
     // LDAP / Active Directory sync, when an admin set it up.
@@ -292,7 +289,6 @@ export async function buildApp(
     }
   };
   app.addHook("onClose", async () => {
-    stopScheduler?.();
     ctx.health.stop();
     ldap.stop();
     await shutdownStep("background jobs", () => ctx.jobs.close());

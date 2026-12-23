@@ -12,15 +12,13 @@
  *   DELETE /api/projects/:id/brain/entries/:entryId
  *   PATCH  /api/projects/:id/brain/pages/:pageId                the few lines people write about a page
  *   POST   /api/projects/:id/brain/learn                        read the sources that haven't been read yet
- *   GET    /api/projects/:id/brain/export                       the brain as an Obsidian vault (a .zip of Markdown)
  */
 import { and, brainEntry, brainPage, document, eq, inArray, isNull, project, projectSource, sql, user } from "@aatmiq/db";
-import { zipSync, strToU8 } from "fflate";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, parse, requireUser, type AppContext } from "../context";
 import { badRequest, notFound } from "../errors";
-import { addEntry, decideEntry, deleteEntry, editEntry, ENTRY_KINDS, loadBrain, MAX_TEXT, recentLog, vaultFiles } from "../services/brain";
+import { addEntry, decideEntry, deleteEntry, editEntry, ENTRY_KINDS, loadBrain, MAX_TEXT, recentLog } from "../services/brain";
 import { inBackground, learnPending } from "../services/brain-learn";
 import { getProjectAccess, requireProjectEdit, requireProjectMember } from "../services/projects";
 
@@ -143,15 +141,5 @@ export async function brainRoutes(app: FastifyInstance, ctx: AppContext) {
     const queued = await unread(p.id);
     if (queued) inBackground("reading the project's sources", () => learnPending(ctx, p.id, u.id));
     return { queued };
-  });
-
-  app.get<{ Params: { id: string } }>("/api/projects/:id/brain/export", async (req, reply) => {
-    const u = await requireUser(ctx, req);
-    const { project: p } = await requireProjectMember(ctx, u, req.params.id);
-    const b = await loadBrain(db, p.id, ["active", "pending"]);
-    const files = Object.fromEntries(vaultFiles(p.name, b).map((f) => [f.path, strToU8(f.content)]));
-    const name = `${p.name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "project"}-brain.zip`;
-    await audit(ctx, { actor: u, action: "brain.exported", workspaceId: p.workspaceId, targetType: "project", targetId: p.id });
-    return reply.header("content-type", "application/zip").header("content-disposition", `attachment; filename="${name}"`).send(Buffer.from(zipSync(files)));
   });
 }

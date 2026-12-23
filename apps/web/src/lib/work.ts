@@ -39,7 +39,6 @@ export interface WorkTaskSummary {
   modelId: string | null;
   /** How Auto picked the task's model. */
   routing?: Routing | null;
-  scheduleId: string | null;
   projectId?: string | null;
   projectName?: string | null;
   sharedToProject?: boolean;
@@ -119,22 +118,6 @@ export interface Skill {
   enabled: boolean;
   editable: boolean;
   updatedAt: string;
-}
-
-export interface Schedule {
-  id: string;
-  name: string;
-  prompt: string;
-  cron: string;
-  timezone: string;
-  modelId: string | null;
-  enabled: boolean;
-  nextRunAt: string | null;
-  lastRunAt: string | null;
-  lastTaskId: string | null;
-  lastStatus: TaskStatus | null;
-  projectId: string | null;
-  projectName: string | null;
 }
 
 /**

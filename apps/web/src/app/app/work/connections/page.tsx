@@ -96,7 +96,7 @@ function Connections() {
               className="mt-6 rounded-xl border border-dashed border-border"
               icon={<Plug className="size-5" />}
               title={t("No apps yet")}
-              description={isAdmin ? t("Add Gmail, Canva, GitHub and more in Admin → Work AI → Connectors.") : t("Your admin hasn't added any apps yet.")}
+              description={isAdmin ? t("Add Google Drive, Canva, GitHub and more in Admin → Work AI → Connectors.") : t("Your admin hasn't added any apps yet.")}
             />
           ) : (
             <div className="mt-6 space-y-8">

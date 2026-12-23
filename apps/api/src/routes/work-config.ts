@@ -1,26 +1,22 @@
 /**
- * Work AI configuration: skills (org + personal), schedules and the org policy. Connectors: routes/connectors.ts.
+ * Work AI configuration: skills (org + personal) and the org policy. Connectors: routes/connectors.ts.
  */
-import { and, asc, eq, ne, or, organization, project, skill, sql, workSchedule, workTask } from "@aatmiq/db";
+import { and, asc, eq, ne, or, organization, skill, sql, workTask } from "@aatmiq/db";
 import { librarySkill, librarySkills } from "@aatmiq/skills";
-import { AUTO_MODEL_ID, DEFAULT_WORK_SETTINGS, orgCan, scheduleSchema, skillSchema, workSettingsSchema } from "@aatmiq/shared";
+import { DEFAULT_WORK_SETTINGS, orgCan, skillSchema, workSettingsSchema } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, notify, parse, requireOrgCap, requireUser, type AppContext, type SessionUser } from "../context";
 import { claudeAvailable, computerAvailable, computerSupport, agentEngineAvailable } from "@aatmiq/harness";
-import { badRequest, forbidden, notFound } from "../errors";
+import { forbidden, notFound } from "../errors";
 import { fill, msg } from "../i18n";
-import { resolveModel } from "../services/models";
-import { getProjectAccess } from "../services/projects";
-import { assertReasonable, nextRun, runSchedule } from "../services/schedules";
 import { formatSize } from "../services/storage-usage";
 import { getWorkSettings, slugify } from "../services/work";
-import { requireWorkSection } from "./work";
 
 const canManageWork = (u: SessionUser) => orgCan(u.orgRole, "org.work.manage");
 
 export async function workConfigRoutes(app: FastifyInstance, ctx: AppContext) {
-  const { db, box } = ctx;
+  const { db } = ctx;
 
   /* ───────────── Skills ───────────── */
 
@@ -135,113 +131,6 @@ export async function workConfigRoutes(app: FastifyInstance, ctx: AppContext) {
       .where(eq(organization.id, org.id));
     await audit(ctx, { actor: u, action: enabled ? "work.library_skill.enabled" : "work.library_skill.disabled", targetType: "skill", targetId: s.slug });
     return { slug: s.slug, enabled };
-  });
-
-  /* ───────────── Schedules ───────────── */
-
-  app.get<{ Querystring: { workspaceId?: string } }>("/api/work/schedules", async (req) => {
-    const u = await requireUser(ctx, req);
-    const wsId = req.query.workspaceId ?? "";
-    await requireWorkSection(ctx, u, wsId);
-    return db
-      .select({
-        id: workSchedule.id,
-        name: workSchedule.name,
-        prompt: workSchedule.prompt,
-        cron: workSchedule.cron,
-        timezone: workSchedule.timezone,
-        modelId: workSchedule.modelId,
-        enabled: workSchedule.enabled,
-        nextRunAt: workSchedule.nextRunAt,
-        lastRunAt: workSchedule.lastRunAt,
-        lastTaskId: workSchedule.lastTaskId,
-        lastStatus: workTask.status,
-        projectId: workSchedule.projectId,
-        projectName: project.name,
-        createdAt: workSchedule.createdAt,
-      })
-      .from(workSchedule)
-      .leftJoin(workTask, eq(workTask.id, workSchedule.lastTaskId))
-      .leftJoin(project, eq(project.id, workSchedule.projectId))
-      .where(and(eq(workSchedule.workspaceId, wsId), eq(workSchedule.userId, u.id)))
-      .orderBy(asc(workSchedule.name));
-  });
-
-  /** A schedule's project must be one the person can open, in the schedule's workspace. */
-  async function checkProject(u: SessionUser, workspaceId: string, projectId: string | null | undefined) {
-    if (!projectId) return;
-    const { project: p } = await getProjectAccess(ctx, u, projectId);
-    if (p.workspaceId !== workspaceId) throw badRequest("That project is in another workspace.");
-  }
-
-  async function loadOwnSchedule(u: SessionUser, id: string) {
-    const [s] = await db.select().from(workSchedule).where(eq(workSchedule.id, id));
-    if (!s || s.userId !== u.id) throw notFound("Schedule not found");
-    return s;
-  }
-
-  app.post("/api/work/schedules", async (req) => {
-    const u = await requireUser(ctx, req);
-    const b = parse(scheduleSchema, req.body);
-    // Schedules keep a model of their own, or follow the default (Auto, where that's the default).
-    if (b.modelId === AUTO_MODEL_ID) b.modelId = null;
-    await requireWorkSection(ctx, u, b.workspaceId);
-    if (b.modelId) await resolveModel(db, box, b.workspaceId, "work", b.modelId, u.id);
-    await checkProject(u, b.workspaceId, b.projectId);
-    assertReasonable(b.cron, b.timezone);
-    const [s] = await db
-      .insert(workSchedule)
-      .values({ ...b, modelId: b.modelId ?? null, projectId: b.projectId ?? null, userId: u.id, nextRunAt: b.enabled ? nextRun(b.cron, b.timezone) : null })
-      .returning();
-    return s;
-  });
-
-  app.patch<{ Params: { id: string } }>("/api/work/schedules/:id", async (req) => {
-    const u = await requireUser(ctx, req);
-    const s = await loadOwnSchedule(u, req.params.id);
-    const b = parse(scheduleSchema.omit({ workspaceId: true }).partial(), req.body);
-    if (b.modelId === AUTO_MODEL_ID) b.modelId = null;
-    if (b.modelId) await resolveModel(db, box, s.workspaceId, "work", b.modelId, u.id);
-    if (b.projectId !== s.projectId) await checkProject(u, s.workspaceId, b.projectId);
-    const next = { ...s, ...b };
-    assertReasonable(next.cron, next.timezone);
-    const [row] = await db
-      .update(workSchedule)
-      .set({ ...b, nextRunAt: next.enabled ? nextRun(next.cron, next.timezone) : null, updatedAt: new Date() })
-      .where(eq(workSchedule.id, s.id))
-      .returning();
-    return row;
-  });
-
-  app.delete<{ Params: { id: string } }>("/api/work/schedules/:id", async (req) => {
-    const u = await requireUser(ctx, req);
-    const s = await loadOwnSchedule(u, req.params.id);
-    await db.delete(workSchedule).where(eq(workSchedule.id, s.id));
-    return { ok: true };
-  });
-
-  app.post<{ Params: { id: string } }>("/api/work/schedules/:id/run", async (req) => {
-    const u = await requireUser(ctx, req);
-    const s = await loadOwnSchedule(u, req.params.id);
-    await requireWorkSection(ctx, u, s.workspaceId);
-    const t = await runSchedule(ctx, s);
-    if (!t) throw forbidden("Work AI isn't included in your organization's license.");
-    return { taskId: t.id };
-  });
-
-  /** Preview the next runs of a cron expression (for the schedule editor). */
-  app.get<{ Querystring: { cron?: string; timezone?: string } }>("/api/work/schedules/preview", async (req) => {
-    await requireUser(ctx, req);
-    const cron = req.query.cron ?? "";
-    const tz = req.query.timezone || "UTC";
-    if (cron.trim().split(/\s+/).length !== 5) throw badRequest("Use five fields: minute hour day month weekday");
-    const runs: string[] = [];
-    let from = new Date();
-    for (let i = 0; i < 3; i++) {
-      from = nextRun(cron, tz, from);
-      runs.push(from.toISOString());
-    }
-    return { runs };
   });
 
   /* ───────────── Org policy (admin) ───────────── */

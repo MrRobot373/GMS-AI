@@ -1167,7 +1167,7 @@ await step("Mobile", "Chat on mobile: sidebar opens as a drawer and closes", mob
 });
 await step("Mobile", "No horizontal scrolling on main pages", mob, async () => {
   const bad = [];
-  for (const p of ["/", "/login", "/app/chat", "/app/settings", "/app/work", "/app/work/schedules", "/app/work/skills", "/app/code", "/admin", "/admin/work", "/admin/users", "/admin/workspaces", "/admin/models", "/admin/requests", "/admin/usage", "/admin/audit", "/admin/health", "/admin/settings"]) {
+  for (const p of ["/", "/login", "/app/chat", "/app/settings", "/app/work", "/app/work/skills", "/app/code", "/admin", "/admin/work", "/admin/users", "/admin/workspaces", "/admin/models", "/admin/requests", "/admin/usage", "/admin/audit", "/admin/health", "/admin/settings"]) {
     await mob.goto(`${BASE}${p}`);
     await wait(900);
     const over = await mob.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

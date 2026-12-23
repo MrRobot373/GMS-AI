@@ -122,7 +122,7 @@ and backups; configuring the Software's settings (such as retention, prompt-logg
 connectors and model servers); and the third-party services you connect it to.
 
 5.4 **Third-party services you connect.** If you or your users connect the Software to other
-services (such as Gmail, Slack, GitHub or a hosted model API), data goes to those services under
+services (such as Google Drive, Slack, GitHub or a hosted model API), data goes to those services under
 their terms and at your direction. We aren't responsible for them.
 
 ## 6. AI Output and Models

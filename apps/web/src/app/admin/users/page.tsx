@@ -517,7 +517,7 @@ function EraseDialog({ person, others, onClose }: { person: UserRow; others: Use
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("Erase {name}?", { name: person.name })}
-      description={t("Their account and everything they made are deleted for good: chats, private documents, Work AI tasks and their files, code workspaces, schedules, personal skills and connected apps. This can't be undone. Download their data first if they asked for a copy.")}
+      description={t("Their account and everything they made are deleted for good: chats, private documents, Work AI tasks and their files, code workspaces, personal skills and connected apps. This can't be undone. Download their data first if they asked for a copy.")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>

@@ -137,7 +137,7 @@ export function Landing() {
             icon={<Workflow />}
             name="Work AI"
             tagline="Hand off a task. Get it done."
-            points={["Agents that plan and act on your behalf", "Connect Slack, Gmail, Drive, GitHub, GitLab", "Private web search and reusable skills", "Approvals before anything risky"]}
+            points={["Agents that plan and act on your behalf", "Connect Slack, Google Drive, GitHub, GitLab", "Private web search and reusable skills", "Approvals before anything risky"]}
           />
         </div>
       </Section>

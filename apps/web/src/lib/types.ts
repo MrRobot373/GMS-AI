@@ -175,7 +175,7 @@ export interface ProjectDetail {
   members: { userId: string; name: string; email: string; image: string | null; role: "chat" | "edit"; guest?: boolean; teams?: string[] }[];
   chats: { id: string; title: string; updatedAt: string; userId: string; userName: string; sharedToProject: boolean; pinned: boolean }[];
   /** Work AI tasks in the project: the reader's own and those shared to it. */
-  tasks: { id: string; title: string; status: import("./work").TaskStatus; updatedAt: string; userId: string; userName: string; sharedToProject: boolean; scheduleId: string | null }[];
+  tasks: { id: string; title: string; status: import("./work").TaskStatus; updatedAt: string; userId: string; userName: string; sharedToProject: boolean }[];
   /** Connectors its Work AI tasks may use; null: all. */
   connectorIds: string[] | null;
   /** Chats in the project recall the person's other chats there; off, each chat stands alone. */

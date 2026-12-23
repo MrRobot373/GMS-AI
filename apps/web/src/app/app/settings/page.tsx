@@ -371,7 +371,7 @@ function YourData() {
         <div className="text-[13.5px] text-fg">{t("Download your data")}</div>
         <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">
           {t(
-            "A ZIP with everything kept about you: your profile and sign-ins, every chat (all versions), the documents you uploaded, your projects, Work AI tasks and the files they made, skills, schedules, connected apps, usage and the activity log about you. Passwords and app tokens are never included.",
+            "A ZIP with everything kept about you: your profile and sign-ins, every chat (all versions), the documents you uploaded, your projects, Work AI tasks and the files they made, skills, connected apps, usage and the activity log about you. Passwords and app tokens are never included.",
           )}
         </p>
         <Button asChild variant="secondary" className="mt-4">

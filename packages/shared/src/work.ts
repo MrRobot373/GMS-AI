@@ -91,23 +91,6 @@ export const skillSchema = z.object({
 });
 
 /** Five fields: minute hour day-of-month month day-of-week. */
-export const cronSchema = z
-  .string()
-  .trim()
-  .refine((s) => s.split(/\s+/).length === 5, "Use five fields: minute hour day month weekday");
-
-export const scheduleSchema = z.object({
-  workspaceId: z.string(),
-  name: z.string().trim().min(1).max(80),
-  prompt: z.string().trim().min(1).max(20_000),
-  cron: cronSchema,
-  timezone: z.string().trim().min(1).max(64).default("UTC"),
-  modelId: z.string().nullable().optional(),
-  /** Runs become tasks in this project. */
-  projectId: z.string().nullable().optional(),
-  enabled: z.boolean().default(true),
-});
-
 export const connectorSchema = z.object({
   name: z
     .string()

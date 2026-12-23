@@ -36,7 +36,7 @@ API on :4000 and the built web app on :3300, then runs `work.mjs` (33 checks) ag
 runtime: a multi-step task with a plan and files, the notification that opens it, approvals (reject, approve from the inbox), web
 search, the agent's browser (an internal sign-up page refused, then allowed by the admin, with the
 form submission approved), uploads, stop and continue, isolation (own Unix user, no writes outside
-the folder), skills, schedules, connectors, light theme and phone layout. Outside the Docker image,
+the folder), skills, connectors, light theme and phone layout. Outside the Docker image,
 set `BROWSER_PATH` to a Chromium binary for the browser checks.
 
 ```bash

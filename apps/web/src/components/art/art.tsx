@@ -17,7 +17,7 @@ export type ArtName =
   | "landing-hero" | "landing-chat" | "landing-work" | "landing-code" | "landing-steps" | "landing-cta"
   | "auth-panel" | "auth-setup"
   | "empty-documents" | "empty-projects" | "empty-project-chats" | "empty-work" | "empty-skills" | "empty-connections"
-  | "empty-schedules" | "empty-code" | "empty-inbox" | "empty-models" | "empty-groups" | "health-ok" | "license-none"
+  | "empty-code" | "empty-inbox" | "empty-models" | "empty-groups" | "health-ok" | "license-none"
   | "not-found" | "error" | "offline";
 
 type Entry = { src: string; width: number; height: number; widths: number[]; variants: string[]; accent?: boolean };

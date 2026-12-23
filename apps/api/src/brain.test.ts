@@ -2,10 +2,9 @@
  * The project brain (services/brain.ts, brain-learn.ts, routes/brain.ts): the pure rules that decide what is kept, and the
  * whole thing against a real Postgres (TEST_DATABASE_URL) with a scripted model server: learning from a document and a
  * person's chat statement, a change that replaces, a contradiction that waits, review mode, who can see and change what,
- * the brain given to a chat in the project and to nobody else's, and the Obsidian export.
+ * the brain given to a chat in the project and to nobody else's.
  */
 import { brainEntry, eq, project } from "@aatmiq/db";
-import { unzipSync, strFromU8 } from "fflate";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -13,7 +12,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
 import { projectInstructions, writeProjectFiles } from "./services/project-work";
-import { brainDigest, brainFile, checkProposals, linkPages, quoteIn, similarity, slugOf, statesChange, vaultFiles, type Brain, type Entry, type Page } from "./services/brain";
+import { brainDigest, brainFile, checkProposals, linkPages, quoteIn, similarity, slugOf, statesChange, type Brain, type Entry, type Page } from "./services/brain";
 import { looksLikeStatement, windows } from "./services/brain-learn";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -149,19 +148,15 @@ describe("what the brain keeps, without a server", () => {
     expect(brainDigest({ pages, entries }, { activeOnly: true })).not.toContain("ripple");
   });
 
-  it("pages mention each other as [[links]], in a vault and in the file a task reads", () => {
+  it("pages mention each other as [[links]] in the file a task reads", () => {
     expect(linkPages("See Requirements and the Output filter design; Requirementsx is not a page.", ["Requirements", "Output filter", "Notes"])).toBe("See [[Requirements|Requirements]] and the [[Output filter|Output filter]] design; Requirementsx is not a page.");
     expect(linkPages("Requirements say so", ["Requirements"], "Requirements")).toBe("Requirements say so");
     const b: Brain = { pages: [page("a", "Requirements", "What the client asked for."), page("b", "Design")], entries: [entry("e1", "a", "Output is 12 V at 20 A. See Design.", { kind: "requirement" }), entry("e2", "b", "Boost-buck, LM5122.", { status: "pending" })] };
-    const files = vaultFiles("DC-DC 240 W", b);
-    expect(files.map((f) => f.path)).toEqual(["DC-DC 240 W/Home.md", "DC-DC 240 W/Requirements.md", "DC-DC 240 W/Design.md"]);
-    expect(files[0]!.content).toContain("- [[Requirements]] (1)");
-    expect(files[1]!.content).toMatch(/^---\nproject: "DC-DC 240 W"\nentries: 1\n/);
-    expect(files[1]!.content).toContain("**Requirement:** Output is 12 V at 20 A. See [[Design|Design]]. _(from Spec rev C.pdf (Confirmed), 2026-11-01)_");
-    expect(files[2]!.content).toContain("## Waiting for review");
     const forTask = brainFile("DC-DC 240 W", b);
     expect(forTask).toContain("# Project brain: DC-DC 240 W");
     expect(forTask).toContain("## Requirements");
+    expect(forTask).toContain("**Requirement:** Output is 12 V at 20 A. See [[Design|Design]]. _(from Spec rev C.pdf (Confirmed), 2026-11-01)_");
+    expect(forTask).toContain("### Waiting for review");
     expect(forTask).toContain("not confirmed");
   });
 
@@ -397,18 +392,7 @@ d("the project brain", () => {
     expect(await readFile(join(off, "BRAIN.md"), "utf8").catch(() => null)).toBeNull();
   }, 20_000);
 
-  it("exports the brain as an Obsidian vault, and an off brain neither learns nor is used", async () => {
-    const r = await h.app.inject({ method: "GET", url: `/api/projects/${projectId}/brain/export`, headers: { origin: "http://localhost:3000", cookie: h.bob.cookie } });
-    expect(r.statusCode).toBe(200);
-    expect(r.headers["content-type"]).toBe("application/zip");
-    expect(String(r.headers["content-disposition"])).toContain("DC-DC-240-W-converter-brain.zip");
-    const files = unzipSync(new Uint8Array(r.rawPayload));
-    expect(Object.keys(files).sort()).toEqual(expect.arrayContaining(["DC-DC 240 W converter/Home.md", "DC-DC 240 W converter/Requirements.md", "DC-DC 240 W converter/Design.md"]));
-    const req = strFromU8(files["DC-DC 240 W converter/Requirements.md"]!);
-    expect(req).toContain("# Requirements");
-    expect(req).toContain("Input voltage range is 18 V to 75 V.");
-    expect(req).toContain("_(from dcdc-spec.txt");
-    expect(strFromU8(files["DC-DC 240 W converter/Home.md"]!)).toContain("- [[Requirements]]");
+  it("an off brain neither learns nor is used", async () => {
     // Off: no model call for a new document, and chats are not given the brain.
     expect((await h.call(h.alice, "PUT", `/api/projects/${projectId}/brain/settings`, { mode: "off" })).json.mode).toBe("off");
     const calls = shown.length;

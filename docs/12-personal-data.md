@@ -26,7 +26,7 @@ A ZIP, made as it downloads (large exports don't fill the server's memory):
 | `documents/`, `documents.json` | The files they uploaded (originals), notes and saved answers, and their details |
 | `projects.json` | Projects they own (with instructions) and the ones they're a member of |
 | `work/` | Each Work AI task: its timeline (`task.json`) and the files it made, up to 500 MB in all (anything over is listed in `README.txt`) |
-| `skills.json`, `schedules.json`, `connected-apps.json`, `code-workspaces.json` | Their skills (organization ones they wrote too), schedules, the apps they connected (names only), code workspaces |
+| `skills.json`, `connected-apps.json`, `code-workspaces.json` | Their skills (organization ones they wrote too), the apps they connected (names only), code workspaces |
 | `token-requests.json`, `notifications.json` | Requests for more tokens and their answers; notifications |
 | `usage.csv` | Each model call: time, section, tokens, outcome |
 | `activity-log.json` | What the activity log recorded about them or by them |
@@ -44,7 +44,7 @@ and chooses who receives the shared things:
 | | With someone to receive them | Nobody |
 |---|---|---|
 | Account, sessions, sign-in methods, two-step sign-in | deleted | deleted |
-| Chats (all messages), notifications, schedules, personal skills, connected apps, token requests | deleted | deleted |
+| Chats (all messages), notifications, personal skills, connected apps, token requests | deleted | deleted |
 | Work AI tasks, their timelines and folders (running ones are stopped) | deleted | deleted |
 | Code workspaces, their folders and the editor's home | deleted | deleted |
 | Private documents and their files | deleted | deleted |

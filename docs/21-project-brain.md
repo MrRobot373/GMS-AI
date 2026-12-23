@@ -1,8 +1,7 @@
 # Project brain
 
 One shared memory per project, so everyone on it works from the same facts. Built from the project's own documents,
-chats and tasks; given to every chat and Work AI task in the project; readable and correctable by people; exportable as
-an Obsidian vault. This is the project-sized version of the proposal in [18-organization-brain.md](18-organization-brain.md)
+chats and tasks; given to every chat and Work AI task in the project; readable and correctable by people. This is the project-sized version of the proposal in [18-organization-brain.md](18-organization-brain.md)
 (its phases 1 to 4 for one project; organization-wide memory and outside connectors are not built).
 
 ## The problem it solves
@@ -91,12 +90,6 @@ repeated to everyone.
   "waiting for review". A source removed from the project moves what was learned from it to the history (log: "Source
   removed"); a source removed while it is being read adds nothing.
 - Deleting a project deletes its brain. Deleting a person keeps entries (the author shows as unknown).
-
-## Obsidian
-
-**Export for Obsidian** downloads a `.zip`: a `Home.md` linking every page and one note per page with front-matter and
-`[[links]]`, each entry with its source and date. Drop it in a vault. It is a one-way export: edits made in Obsidian are
-not read back. (Two-way sync would need conflict handling against the checked entries; not built.)
 
 ## API
 

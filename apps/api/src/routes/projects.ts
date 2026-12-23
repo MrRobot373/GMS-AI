@@ -216,7 +216,6 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext) {
           userId: workTask.userId,
           userName: user.name,
           sharedToProject: workTask.sharedToProject,
-          scheduleId: workTask.scheduleId,
         })
         .from(workTask)
         .innerJoin(user, eq(user.id, workTask.userId))

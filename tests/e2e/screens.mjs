@@ -105,7 +105,6 @@ const pages = [
   P("Work AI", "One task", `/app/work/${taskId}`),
   P("Work AI", "Skills and Library", "/app/work/skills"),
   P("Work AI", "Connections", "/app/work/connections"),
-  P("Work AI", "Schedules", "/app/work/schedules"),
   P("Code", "Code workspaces", "/app/code"),
   ...(code?.id ? [P("Code", "One code workspace", `/app/code/${code.id}`)] : []),
   P("Admin", "Overview", "/admin"),
@@ -128,7 +127,6 @@ const pages = [
   P("Empty", "Work AI (no tasks)", "/app/work", { as: "empty" }),
   P("Empty", "Skills (none of your own)", "/app/work/skills", { as: "empty" }),
   P("Empty", "Connections (none)", "/app/work/connections", { as: "empty" }),
-  P("Empty", "Schedules (none)", "/app/work/schedules", { as: "empty" }),
   P("Empty", "Code (no workspaces)", "/app/code", { as: "empty" }),
 ];
 

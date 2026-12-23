@@ -3,7 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BookmarkCheck,
-  CalendarClock,
   Check,
   FileUp,
   History,
@@ -264,7 +263,6 @@ function ProjectHome({ project: p, composer, notices }: { project: ProjectDetail
                     <Link key={task.id} href={`/app/work/${task.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50">
                       <StatusIcon status={task.status} />
                       <span className="min-w-0 flex-1 truncate text-[13.5px] text-fg">{task.title}</span>
-                      {task.scheduleId && <CalendarClock className="size-3.5 shrink-0 text-fg-subtle" aria-label={t("Scheduled")} />}
                       {task.userId !== me.user.id ? (
                         <span className="shrink-0 text-[12px] text-fg-subtle">{t("Shared by {userName}", { userName: task.userName })}</span>
                       ) : task.sharedToProject ? (

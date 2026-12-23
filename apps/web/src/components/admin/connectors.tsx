@@ -79,7 +79,7 @@ export function ConnectorsSection() {
     >
       {connectors.data?.length === 0 ? (
         <Card className="p-6 text-center text-[13px] text-fg-subtle">
-          {t("No connectors yet. Add Gmail, Canva, GitHub and more from the catalog, or any server that speaks the Model Context Protocol.")}
+          {t("No connectors yet. Add Google Drive, Canva, GitHub and more from the catalog, or any server that speaks the Model Context Protocol.")}
         </Card>
       ) : (
         <Card className="divide-y divide-border">
@@ -189,7 +189,7 @@ function AddConnectorDialog({ existing, onClose, onSaved }: { existing: AdminCon
       <div className="space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-fg-subtle" />
-          <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search Gmail, Canva, GitHub…")} className="pl-8" data-testid="catalog-search" />
+          <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search Google Drive, Canva, GitHub…")} className="pl-8" data-testid="catalog-search" />
         </div>
         <div className="flex flex-wrap gap-1.5">
           {["All", ...CATALOG_CATEGORIES].map((c) => (

@@ -141,7 +141,6 @@ clicks), **Both** = I run it, you look at the result in the browser.
 | E6 | Both | Share the project with General as "chat" role to Ravi | Ravi can chat but not edit; his chats stay private unless shared |
 | E7 | Both | Move an existing chat into the project; archive the project | Works; archived project hidden but restorable |
 | E8 | Both | Project memory and brain: tell the project "switching frequency is 300 kHz", then ask in a new chat | The fact comes back with where it came from; Meera can correct or delete it |
-| E9 | Both | Brain export (Obsidian) | A ZIP of linked Markdown notes |
 | E10 | Me | Karan asks for the project, its sources and its brain by id | Refused |
 | E11 | Both | Knowledge: a question the documents answer | Answer only from the documents, citing document, version, page, passage |
 | E12 | Both | Knowledge: a question the documents don't answer | "Not in the documents", no invented answer |

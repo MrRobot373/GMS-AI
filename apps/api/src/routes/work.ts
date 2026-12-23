@@ -190,7 +190,6 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
         error: workTask.error,
         pinned: workTask.pinned,
         modelId: workTask.modelId,
-        scheduleId: workTask.scheduleId,
         projectId: workTask.projectId,
         projectName: project.name,
         sharedToProject: workTask.sharedToProject,
