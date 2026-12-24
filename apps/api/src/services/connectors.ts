@@ -122,6 +122,9 @@ export interface ConnectorsOptions {
   fetch?: Fetch;
 }
 
+/** An authorization server's words for "I don't know this app". */
+const UNKNOWN_CLIENT = /\binvalid_client\b|\b(unrecognized|unknown|unregistered|invalid) client(_id| id)?\b(?! redirect)|\bclient(_id| id)? (was |is |could )?not (be )?(found|registered|recognized)\b/i;
+
 type Tokens = { accessToken: string; refreshToken: string | null; expiresAt: Date | null; scope: string | null; label: string | null };
 
 export function createConnectors(opts: ConnectorsOptions) {
@@ -186,11 +189,7 @@ export function createConnectors(opts: ConnectorsOptions) {
     return (c.oauthScopes ?? catalogEntry(c.catalogId)?.scopes ?? "").trim();
   }
 
-  /** Where to send a person to connect their account, plus what to remember until they come back. */
-  async function startSignIn(c: Connector) {
-    const { meta, clientId } = await ensureClient(c);
-    const verifier = b64url(randomBytes(32));
-    const state = b64url(randomBytes(16));
+  function authorizeUrl(c: Connector, meta: ConnectorOAuthMeta, clientId: string, state: string, verifier: string) {
     const quirks = issuerQuirks(meta.issuer);
     const url = new URL(meta.authorizationEndpoint);
     url.searchParams.set("response_type", "code");
@@ -206,7 +205,44 @@ export function createConnectors(opts: ConnectorsOptions) {
       url.searchParams.set("access_type", "offline");
       url.searchParams.set("prompt", "consent");
     }
-    return { url: url.toString(), state, verifier };
+    return url.toString();
+  }
+
+  /**
+   * Whether the service has dropped the app Aatmiq registered (some clear registrations nobody finished signing in with).
+   * Only a clear "unknown client" counts: a new registration ends the sign-ins made with the old one.
+   */
+  async function forgotten(c: Connector, meta: ConnectorOAuthMeta, clientId: string): Promise<boolean> {
+    try {
+      const probe = authorizeUrl(c, meta, clientId, b64url(randomBytes(16)), b64url(randomBytes(32)));
+      const r = await fetchImpl(probe, { redirect: "manual", headers: { accept: "application/json, text/html" }, signal: AbortSignal.timeout(8_000) });
+      if (r.status < 400 || r.status >= 500 || r.status === 429) {
+        await r.body?.cancel().catch(() => undefined);
+        return false;
+      }
+      return UNKNOWN_CLIENT.test((await r.text()).slice(0, 20_000));
+    } catch {
+      return false;
+    }
+  }
+
+  /** Where to send a person to connect their account, plus what to remember until they come back. */
+  async function startSignIn(c: Connector) {
+    const registered = c.oauthMeta?.client === "dynamic" && c.oauthMeta.redirectUri === redirectUri ? c.oauthClientId : null;
+    let { meta, clientId } = await ensureClient(c);
+    if (registered && clientId === registered && (await forgotten(c, meta, clientId))) {
+      // Unless someone else signing in has just registered again.
+      await db
+        .update(connector)
+        .set({ oauthMeta: null, oauthClientId: null, oauthClientSecretEnc: null, updatedAt: new Date() })
+        .where(and(eq(connector.id, c.id), eq(connector.oauthClientId, registered)));
+      const [now] = await db.select().from(connector).where(eq(connector.id, c.id));
+      if (!now) throw new ConnectorError("That connector was removed.");
+      ({ meta, clientId } = await ensureClient(now));
+    }
+    const verifier = b64url(randomBytes(32));
+    const state = b64url(randomBytes(16));
+    return { url: authorizeUrl(c, meta, clientId, state, verifier), state, verifier };
   }
 
   async function tokenRequest(c: Connector, params: Record<string, string>): Promise<Tokens> {

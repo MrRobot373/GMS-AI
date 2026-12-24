@@ -13,6 +13,16 @@ without one.
   `work-trackers` (71 remain).
 - **Connectors cope with a poor network.** A call that never got a connection is tried again (up to three times), and a
   sign-in that can't be renewed because the service or network is down is no longer marked expired.
+- **Several connected apps at once.** Chat can offer the model 48 connector tools per message. With more than that, it now
+  picks those of the app the message names, then the best matches; before, the first app took nearly all the places.
+- **Connecting works after a service forgets Aatmiq.** Some services (Supabase) drop an app registration nobody finished
+  signing in with; *Connect* then led to their error page for good. Aatmiq now notices and registers again.
+- **Apps with hundreds of tools no longer break tasks.** Work AI and Agent AI got every tool of every connected app; Vercel's
+  328 alone filled the model's window, so every task failed. Tasks now get those that suit the request, as Chat does (at
+  most 48, and at most 15% of the window); a follow-up that names another app gets that app's.
+- **Approvals follow each app's own read-only marking** under "Ask before changes". A tool the app doesn't call read-only asks
+  even if its name starts with `get` or `read` (Vercel's `get_or_create_drive`); in a catalog app, one it calls read-only runs
+  (Cloudflare's `workers_list`, Netlify's `…-reader`). A custom server's marking can only make a tool ask.
 - **Connectors ask less for reading.** "Ask before changes" now knows reading tools written `search-designs` or
   `searchDesigns` as well as `search_designs`, in Chat, Work AI and Agent AI. Before, Canva asked before every search.
 - **Scheduled tasks are gone**: the page, `/api/work/schedules` and the runner. The `work_schedule` table stays, unused, so

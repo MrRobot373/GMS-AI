@@ -248,8 +248,8 @@ describe("risk policy", () => {
     expect(classifyRisk({ name: "mcp__gmail__create_draft", args: {} }, changes)).toContain("gmail");
     expect(classifyRisk({ name: "mcp__gmail__send", args: {} }, changes)).toContain("gmail");
     // However the server writes its names.
-    for (const read of ["search-designs", "searchJiraIssues"]) expect(classifyRisk({ name: `mcp__gmail__${read}`, args: {} }, changes), read).toBeNull();
-    for (const change of ["create-design", "editJiraIssue"]) expect(classifyRisk({ name: `mcp__gmail__${change}`, args: {} }, changes), change).toContain("gmail");
+    for (const read of ["search-designs", "searchJiraIssues", "issue_read"]) expect(classifyRisk({ name: `mcp__gmail__${read}`, args: {} }, changes), read).toBeNull();
+    for (const change of ["create-design", "editJiraIssue", "mark_all_notifications_read"]) expect(classifyRisk({ name: `mcp__gmail__${change}`, args: {} }, changes), change).toContain("gmail");
     expect(classifyRisk({ name: "write", args: {} }, { ...p, approvals: "always" })).toBeTruthy();
     expect(classifyRisk({ name: "bash", args: { command: "rm x" } }, { ...p, approvals: "never" })).toBeNull();
   });

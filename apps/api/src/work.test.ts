@@ -2,7 +2,7 @@
  * Work AI end to end through the API: a real Work AI engine runtime, a scripted OpenAI-compatible
  * model and a fake SearXNG, against the test database (TEST_DATABASE_URL).
  */
-import { connectorAccount, createDb, eq, model, organization, sql, user, workTask, type DB } from "@aatmiq/db";
+import { connector, connectorAccount, createDb, eq, model, organization, sql, user, workTask, type DB } from "@aatmiq/db";
 import { APPROVAL_PRESETS } from "@aatmiq/shared";
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
@@ -271,6 +271,7 @@ d("Work AI", () => {
       }
       if (req.url?.startsWith("/oauth/authorize")) {
         const q = Object.fromEntries(new URL(req.url, fakeUrl).searchParams);
+        if (q.client_id !== "dyn-client") return json(422, { message: "Unrecognized client_id" });
         oauth.authorize.push(q);
         oauth.challenge = q.code_challenge ?? "";
         res.writeHead(302, { location: `${q.redirect_uri}?code=code-1&state=${q.state}` });
@@ -1113,6 +1114,17 @@ d("Work AI", () => {
     // Disconnecting removes it from tasks again.
     expect((await call("DELETE", `/api/connectors/${c.json.id}/connection`)).status).toBe(200);
     expect(await mine()).toMatchObject({ connected: false, account: null });
+
+    // A registration the service still knows is used again; one it has dropped is replaced.
+    const signIn = async () => {
+      const r = await app.inject({ method: "POST", url: `/api/connectors/${c.json.id}/connect`, headers: { origin: APP_URL, cookie: owner.cookie, "content-type": "application/json" }, payload: "{}" });
+      return new URL(r.json().url).searchParams.get("client_id");
+    };
+    expect(await signIn()).toBe("dyn-client");
+    expect(oauth.registered).toHaveLength(1);
+    await db.update(connector).set({ oauthClientId: "dropped-client" }).where(eq(connector.id, c.json.id));
+    expect(await signIn()).toBe("dyn-client");
+    expect(oauth.registered).toHaveLength(2);
     await call("PATCH", `/api/admin/connectors/${c.json.id}`, { enabled: false });
   }, 90_000);
 

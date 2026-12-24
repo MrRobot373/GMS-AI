@@ -106,7 +106,12 @@ function globToRegExp(glob) {
 }
 
 /** A tool's name as it is, and as snake_case: servers write search_designs, search-designs or searchDesigns, and a pattern covers all three. */
-const spellings = (tool) => [tool, tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[-.\s]+/g, "_").toLowerCase()];
+const spellings = (tool) => [
+  tool,
+  tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[-.\s]+/g, "_").toLowerCase(),
+  // GitHub puts these two the other way round. (Not every …_read only reads: mark_all_notifications_read doesn't.)
+  ...(/^(issue|pull_request)_read$/.test(tool) ? [`read_${tool.slice(0, -5)}`] : []),
+];
 const matches = (glob, tool) => spellings(tool).some((t) => globToRegExp(glob).test(t));
 
 /** What a reviewer is told when a command that would need approval is refused. */

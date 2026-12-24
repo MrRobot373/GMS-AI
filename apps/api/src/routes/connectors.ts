@@ -26,6 +26,32 @@ const STATE_TTL_MS = 10 * 60 * 1000;
 const FORWARD_REQUEST = ["accept", "content-type", "mcp-session-id", "mcp-protocol-version", "last-event-id"];
 const FORWARD_RESPONSE = ["content-type", "mcp-session-id", "mcp-protocol-version", "cache-control"];
 
+/** Pass on a server's tools/list answer (JSON or an event stream) without the tools this task isn't offered. */
+async function writeToolList(res: { write(s: string): unknown }, stream: AsyncIterable<Uint8Array>, type: string, offered: (tool: string) => boolean) {
+  const trim = (json: string) => {
+    try {
+      const m = JSON.parse(json) as { result?: { tools?: { name: string }[] } };
+      if (!Array.isArray(m.result?.tools)) return json;
+      m.result.tools = m.result.tools.filter((x) => offered(x.name));
+      return JSON.stringify(m);
+    } catch {
+      return json;
+    }
+  };
+  const dec = new TextDecoder();
+  const events = type.includes("text/event-stream");
+  let buf = "";
+  for await (const chunk of stream) {
+    buf += dec.decode(chunk, { stream: true });
+    if (!events) continue;
+    const lines = buf.split("\n");
+    buf = lines.pop()!;
+    for (const line of lines) res.write(`${line.startsWith("data:") ? `data: ${trim(line.slice(5).trim())}` : line}\n`);
+  }
+  buf += dec.decode();
+  if (buf) res.write(events && buf.startsWith("data:") ? `data: ${trim(buf.slice(5).trim())}` : events ? buf : trim(buf));
+}
+
 function readCookie(req: FastifyRequest, name: string) {
   const m = new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? "");
   return m ? decodeURIComponent(m[1]!) : null;
@@ -310,6 +336,10 @@ export async function connectorRoutes(app: FastifyInstance, ctx: AppContext) {
     res.writeHead(upstream.status, out);
     if (!upstream.body) return res.end();
     try {
+      if (body && typeof body === "object" && (body as { method?: unknown }).method === "tools/list") {
+        await writeToolList(res, upstream.body as unknown as AsyncIterable<Uint8Array>, out["content-type"] ?? "", (tool) => work.toolOffered(t.taskId, c.name, tool));
+        return res.end();
+      }
       for await (const chunk of upstream.body as unknown as AsyncIterable<Uint8Array>) res.write(chunk);
     } catch {
       /* the client or the server went away */

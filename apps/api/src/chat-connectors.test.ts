@@ -8,7 +8,8 @@ import { auditLog, eq, message } from "@aatmiq/db";
 import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
-import { asksFirst } from "./services/chat-connectors";
+import { APPROVAL_PRESETS } from "@aatmiq/shared";
+import { asksFirst, MAX_CONNECTOR_CHARS, MAX_CONNECTOR_TOOLS, needsApproval, pickTools, taskApproveTools, type ConnectorTool } from "./services/chat-connectors";
 
 const url = process.env.TEST_DATABASE_URL;
 const d = url ? describe : describe.skip;
@@ -25,6 +26,48 @@ describe("ask first, without a server", () => {
     for (const read of ["search-designs", "searchDesigns", "list.items", "getURL"]) expect(asksFirst(changes, read), read).toBe(false);
     for (const change of ["create-design", "createDesign", "getaway-booking", "research_add"]) expect(asksFirst(changes, change), change).toBe(true);
     expect(asksFirst("create_*", "create-design")).toBe(true);
+    expect(asksFirst(`${changes},!read_*`, "issue_read")).toBe(false);
+    expect(asksFirst(`${changes},!read_*`, "mark_all_notifications_read")).toBe(true);
+  });
+
+  it("goes by the server's own read-only marking under \"ask before changes\"", () => {
+    const app = { approveTools: APPROVAL_PRESETS.changes, catalogId: "vercel" };
+    const tool = (name: string, readOnlyHint?: boolean, destructiveHint?: boolean) => ({ name, annotations: { readOnlyHint, destructiveHint } });
+    expect(needsApproval(app, tool("get_or_create_drive", false))).toBe(true);
+    expect(needsApproval(app, tool("read_session_file", true, true))).toBe(true);
+    expect(needsApproval(app, tool("workers_list", true))).toBe(false);
+    expect(needsApproval(app, tool("get_project"))).toBe(false);
+    expect(needsApproval(app, tool("create_project"))).toBe(true);
+    // A server added by address isn't trusted to wave its tools through.
+    expect(needsApproval({ ...app, catalogId: null }, tool("wipe_everything", true))).toBe(true);
+    expect(needsApproval({ ...app, catalogId: null }, tool("get_or_create_drive", false))).toBe(true);
+    // An admin's own list stays as written.
+    expect(needsApproval({ ...app, approveTools: "" }, tool("create_project", false))).toBe(false);
+    expect(needsApproval({ ...app, approveTools: "*" }, tool("workers_list", true))).toBe(true);
+    // Tasks get the same answers by name; a tool nobody listed asks.
+    const list = taskApproveTools(app, [tool("get_or_create_drive", false), tool("workers_list", true)]).join(",");
+    expect(["get_or_create_drive", "workers_list", "get_something_new"].map((n) => asksFirst(list, n))).toEqual([true, false, true]);
+  });
+
+  it("keeps big tool descriptions within a size", () => {
+    const big = Array.from({ length: 20 }, (_, i): [string, ConnectorTool] => [`v__t${i}`, { connector: { id: "v", name: "v", displayName: "V" }, tool: { name: `t${i}`, description: "x".repeat(9_000) }, approve: false } as unknown as ConnectorTool]);
+    expect(pickTools(big, "x")).toHaveLength(Math.floor(MAX_CONNECTOR_CHARS / 9_010));
+  });
+
+  it("offers the tools that fit the message when the apps have more than fit", () => {
+    const app = (name: string, tools: string[]) =>
+      tools.map((t): [string, ConnectorTool] => [`${name}__${t}`, { connector: { id: name, name, displayName: name }, tool: { name: t, description: "" }, approve: false } as unknown as ConnectorTool]);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `tool_${i}`);
+    const all = [...app("canva", many(41)), ...app("github", [...many(46), "get_me"])];
+    const of = (text: string) => pickTools(all, text).map(([n]) => n);
+    // Naming an app brings all of its tools.
+    expect(of("Using GitHub, who am I?").filter((n) => n.startsWith("github"))).toHaveLength(47);
+    expect(of("Find it in Canva").filter((n) => n.startsWith("canva"))).toHaveLength(41);
+    // Naming none leaves room for each, and a tool that fits the words is there.
+    const none = of("hello there");
+    expect(none).toHaveLength(MAX_CONNECTOR_TOOLS);
+    for (const a of ["canva", "github"]) expect(none.filter((n) => n.startsWith(a)).length).toBeGreaterThan(15);
+    expect(pickTools(all.slice(0, 10), "x")).toHaveLength(10);
   });
 });
 

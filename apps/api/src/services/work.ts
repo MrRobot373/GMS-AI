@@ -42,6 +42,7 @@ import {
 import { SUPER_AI_MIN_WINDOW, containerLauncher, createClaudeEngine, createComputerEngine, createWorkEngine, createAgentEngine, egressToken, removeStaleContainers, type Confine, type ConnectorSpec, type HarnessEngine, type HarnessEvent, type TaskRuntime } from "@aatmiq/harness";
 import { DEFAULT_WORK_SETTINGS, estimateTokens, isOrgAdmin, PRODUCT_NAME, type WorkSettingsValue } from "@aatmiq/shared";
 import { librarySkills, shipsFile, type LibraryCategory } from "@aatmiq/skills";
+import { connectorTools, MAX_CONNECTOR_CHARS, MAX_CONNECTOR_TOOLS, namesApp, pickTools, taskApproveTools, toolName, type ConnectorTool } from "./chat-connectors";
 import { getGemSettings, workWebSearchDeps } from "./gem";
 import { runChecks, type CheckResult } from "./work-checks";
 import { takeSnapshot } from "./work-snapshot";
@@ -213,6 +214,10 @@ interface Live {
   inContainer?: boolean;
   /** The connectors its project allows (null: all). */
   connectorIds?: string[] | null;
+  /** The tools offered of each connector that has more than fit, by its name (the MCP proxy leaves out the rest). */
+  offered?: Map<string, Set<string>>;
+  /** Connectors with tools left out that the request didn't name: a follow-up naming one starts a fresh runtime with them. */
+  leftOut?: { name: string; displayName: string }[];
   /** Waiting for a person's approval: not working, so not counted against `maxRunning`. */
   waiting?: boolean;
   /** A follow-up that arrived while the organization was at `maxRunning`; sent when a slot frees. */
@@ -230,6 +235,8 @@ const SEED_SHARE = 0.5;
 const SEED_MAX_CHARS = 48_000;
 /** …and a request longer than this share of the window is saved in the folder rather than sent whole. */
 const LONG_REQUEST_SHARE = 0.15;
+/** Connected apps' tools take at most this share of the model's window. */
+const CONNECTOR_SHARE = 0.15;
 /** Where those requests go, in the working folder (hidden from the Files tab). */
 export const REQUEST_FOLDER = ".task";
 /** How many times one message may be sent back to keep going before the turn ends as it is. */
@@ -852,7 +859,10 @@ export class WorkRunner {
     const l = this.live.get(taskId);
     // A new message from the person comes before a review of the old work.
     if (l?.reviewing) await this.stopReview(l);
-    if (l?.runtime?.alive && !l.cancelled) {
+    // An app whose tools were left out is asked for now: a fresh runtime gets them (and the conversation so far).
+    const moreTools = !!l && !l.busy && l.pending === undefined && !!l.leftOut?.some((c) => namesApp(c, text));
+    if (moreTools) await this.release(taskId);
+    if (l?.runtime?.alive && !l.cancelled && !moreTools) {
       clearTimeout(l.idleTimer);
       const prompt = await this.briefed(l, text, this.seqs.get(taskId) ?? 0);
       // Mid-turn: the agent reads it as it works. Already waiting for a slot: it goes with the rest.
@@ -1109,7 +1119,7 @@ export class WorkRunner {
           browser: (l.browser = settings.browser && !!this.ctx.browser?.available),
           calculators: await this.calculatorsOn(task.userId, task.workspaceId),
           skillsDir,
-          connectors: await this.connectorSpecs(task.userId, token, l.connectorIds ?? null),
+          connectors: await this.connectorSpecs(l, token, request),
           productName: org?.productName ?? PRODUCT_NAME,
           sandbox: inContainer ? "off" : (this.ctx.cfg.workSandbox ?? "on"),
           // In a container only its own folder is there; everywhere else the engines check where each call goes.
@@ -1938,6 +1948,11 @@ export class WorkRunner {
     return !only || only.includes(connectorId);
   }
 
+  /** Whether a running task is offered this connector's tool (all of them, unless the apps have more than fit). */
+  toolOffered(taskId: string, connectorName: string, tool: string): boolean {
+    return this.live.get(taskId)?.offered?.get(connectorName)?.has(tool) ?? true;
+  }
+
   /** Where a running task's browser lives: its folder, a private profile, and its Unix user. */
   browserTarget(taskId: string): { workdir: string; profileDir: string; uid?: number } {
     const l = this.live.get(taskId);
@@ -2110,9 +2125,12 @@ export class WorkRunner {
 
   /**
    * The connectors this person's task can use: open and shared-token ones, plus OAuth ones they've
-   * connected. All go through Aatmiq's MCP proxy with the task token, which adds the credentials.
+   * connected. All go through Aatmiq's MCP proxy with the task token, which adds the credentials. With more tools than
+   * fit the model's window, the task gets those that suit its request. One that can't be reached is left out.
    */
-  private async connectorSpecs(userId: string, token: string, only: string[] | null): Promise<ConnectorSpec[]> {
+  private async connectorSpecs(l: Live, token: string, request: string): Promise<ConnectorSpec[]> {
+    const userId = l.userId;
+    const only = l.connectorIds ?? null;
     const rows = (await this.ctx.db.select().from(connector).where(eq(connector.enabled, true))).filter((c) => !only || only.includes(c.id));
     const accounts = new Map(
       (
@@ -2122,18 +2140,39 @@ export class WorkRunner {
           .where(and(eq(connectorAccount.userId, userId), eq(connectorAccount.status, "ok")))
       ).map((a) => [a.connectorId, a]),
     );
-    return rows
-      .filter((c) => c.auth !== "oauth" || accounts.has(c.id))
-      .map((c) => ({
+    const usable = (
+      await Promise.all(
+        rows
+          .filter((c) => c.auth !== "oauth" || accounts.has(c.id))
+          .map(async (c) => {
+            try {
+              return { c, tools: await connectorTools(this.ctx.connectors, c, userId, this.ctx.fetch) };
+            } catch (e) {
+              this.opts.log?.(`work: the ${c.name} connector is left out of a task`, e);
+              return null;
+            }
+          }),
+      )
+    ).filter((x) => x !== null);
+    const all = usable.flatMap(({ c, tools }) => tools.map((tool): [string, ConnectorTool] => [toolName(c.name, tool.name), { connector: c, tool, approve: false }]));
+    const chars = Math.min(MAX_CONNECTOR_CHARS, Math.floor((l.contextWindow ?? DEFAULT_WINDOW) * CONNECTOR_SHARE * 4));
+    const picked = pickTools(all, request, MAX_CONNECTOR_TOOLS, chars).map(([, e]) => e);
+    const offered = new Map<string, Set<string>>();
+    for (const { c, tools } of usable) {
+      const mine = picked.filter((e) => e.connector.id === c.id).map((e) => e.tool.name);
+      if (mine.length < tools.length) offered.set(c.name, new Set(mine));
+    }
+    l.offered = offered;
+    l.leftOut = usable.filter(({ c }) => offered.has(c.name) && !namesApp(c, request)).map(({ c }) => ({ name: c.name, displayName: c.displayName }));
+    return usable
+      .map(({ c, tools }) => ({
         name: c.name,
         displayName: c.displayName,
         account: accounts.get(c.id)?.label ?? null,
         url: `${this.opts.controlUrl()}/mcp/${encodeURIComponent(c.name)}`,
         headers: { authorization: `Bearer ${token}` },
-        approveTools: c.approveTools
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        approveTools: taskApproveTools(c, tools),
+        ...(offered.has(c.name) ? { partial: true } : {}),
       }));
   }
 

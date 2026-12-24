@@ -69,7 +69,9 @@ export const DISABLED_ROWS = [
 export function connectedApps(spec: TaskSpec): string {
   if (spec.connectors.length === 0) return "";
   const apps = spec.connectors.map((c) => `${c.displayName ?? c.name}${c.account ? ` (${c.account})` : ""}: tools named mcp__${c.name}__…`);
-  return `Connected apps you can use through their tools: ${apps.join("; ")}. Use them when the person refers to that service.`;
+  const partial = spec.connectors.filter((c) => c.partial).map((c) => c.displayName ?? c.name);
+  const more = partial.length ? ` You have only the tools of ${partial.join(", ")} that seemed to suit the request; if the work needs another, say what's missing and ask the person to send a message naming the app and the action.` : "";
+  return `Connected apps you can use through their tools: ${apps.join("; ")}. Use them when the person refers to that service.${more}`;
 }
 
 /** What the agent is told about its own memory, so a long job is built in a way that survives it. */

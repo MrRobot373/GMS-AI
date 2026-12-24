@@ -664,7 +664,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
       : { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
     // The person's connected apps (Gmail, Drive…), as the project allows; a connector that fails is left out.
     const conn = gem.chatConnectors && !strict && !isSmallTalk(content)
-      ? await chatConnectorTools(db, ctx.connectors, { userId: u.id, only: proj?.connectorIds ?? null, fetch: ctx.fetch }).catch(() => null)
+      ? await chatConnectorTools(db, ctx.connectors, { userId: u.id, only: proj?.connectorIds ?? null, text: [content, ...history.filter((x) => x.role === "user").slice(0, 2).map((x) => x.content)].join("\n"), fetch: ctx.fetch }).catch(() => null)
       : null;
     const connNames = [...new Set([...(conn?.byName.values() ?? [])].map((e) => e.connector.displayName))];
     // Python sees the person's files in inputs/: say which are there.

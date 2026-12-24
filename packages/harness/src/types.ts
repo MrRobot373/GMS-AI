@@ -15,6 +15,8 @@ export interface ConnectorSpec {
   headers?: Record<string, string>;
   /** Tool-name globs (without the mcp__name__ prefix) that need a person's approval. "*" = all. */
   approveTools: string[];
+  /** Only the tools that suit the request are offered; the service has more. */
+  partial?: boolean;
 }
 
 export interface TaskSpec {

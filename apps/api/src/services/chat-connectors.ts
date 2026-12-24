@@ -6,6 +6,7 @@
  */
 import { and, connector, connectorAccount, eq, type DB } from "@aatmiq/db";
 import type { FunctionTool } from "@aatmiq/model-gateway";
+import { APPROVAL_PRESETS } from "@aatmiq/shared";
 import { randomUUID } from "node:crypto";
 import type { Connectors } from "./connectors";
 import { McpAuthError, McpSession, type McpToolFull } from "./mcp";
@@ -14,6 +15,8 @@ type Connector = typeof connector.$inferSelect;
 
 /** At most this many connector tools are offered in one message (they all go into the prompt). */
 export const MAX_CONNECTOR_TOOLS = 48;
+/** …and at most this much of their descriptions and parameters (characters, about 4 a token): one app's can fill a model's window. */
+export const MAX_CONNECTOR_CHARS = 80_000;
 const LIST_TTL_MS = 10 * 60_000;
 const RESULT_CHARS = 14_000;
 /** How long an approval waits for the person. */
@@ -45,12 +48,91 @@ const glob = (g: string) => new RegExp(`^${g.trim().replace(/[.+^${}()|[\]\\]/g,
 export function asksFirst(approveTools: string, tool: string): boolean {
   const globs = approveTools.split(",").map((s) => s.trim()).filter(Boolean);
   const names = [tool, tool.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[-.\s]+/g, "_").toLowerCase()];
+  // GitHub puts these two the other way round. (Not every …_read only reads: mark_all_notifications_read doesn't.)
+  if (/^(issue|pull_request)_read$/.test(tool)) names.push(`read_${tool.slice(0, -5)}`);
   const matches = (g: string) => names.some((n) => glob(g).test(n));
   return globs.some((g) => !g.startsWith("!") && matches(g)) && !globs.some((g) => g.startsWith("!") && matches(g.slice(1)));
 }
 
+/**
+ * Whether a call waits for the person. Under "ask before changes" the server's own marking counts too: a tool it doesn't
+ * call read-only asks whatever its name says (get_or_create_drive), and in a catalog app one it calls read-only runs
+ * (workers_list). A server an admin added by address can make its tools ask, never make them run. Other lists are the admin's own.
+ */
+export function needsApproval(c: Pick<Connector, "approveTools" | "catalogId">, t: Pick<McpToolFull, "name" | "annotations">): boolean {
+  if (c.approveTools === APPROVAL_PRESETS.changes) {
+    if (t.annotations?.readOnlyHint === false || t.annotations?.destructiveHint === true) return true;
+    if (t.annotations?.readOnlyHint === true && c.catalogId) return false;
+  }
+  return asksFirst(c.approveTools, t.name);
+}
+
+/** The same decision for a task's engine, which only knows names: ask before everything except the tools that needn't. */
+export function taskApproveTools(c: Pick<Connector, "approveTools" | "catalogId">, tools: McpToolFull[]): string[] {
+  if (c.approveTools === APPROVAL_PRESETS.changes) return ["*", ...tools.filter((t) => !needsApproval(c, t)).map((t) => `!${t.name}`)];
+  return c.approveTools.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
 /** The model-facing name: <connector>__<tool>, in the characters and length providers accept. */
 export const toolName = (connectorName: string, tool: string) => `${connectorName}__${tool}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
+
+const words = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).map((w) => w.replace(/s$/, "")));
+
+/** Whether a message names this app. */
+export function namesApp(c: Pick<Connector, "name" | "displayName">, text: string): boolean {
+  const said = words(text);
+  return [...words(`${c.name.replace(/[_-]+/g, " ")} ${c.displayName}`)].some((w) => said.has(w));
+}
+
+const toolChars = (t: McpToolFull) => t.name.length + (t.description?.length ?? 0) + JSON.stringify(t.inputSchema ?? {}).length;
+
+/**
+ * Which tools a message gets when the connected apps have more than fit (one app alone can have 300): those of an app the
+ * message names, then those whose name or description shares words with it, and otherwise the first few of every app in
+ * turn, so no app pushes the others out.
+ */
+export function pickTools(all: [string, ConnectorTool][], text: string, max = MAX_CONNECTOR_TOOLS, chars = MAX_CONNECTOR_CHARS): [string, ConnectorTool][] {
+  if (all.length <= max && all.reduce((n, [, e]) => n + toolChars(e.tool), 0) <= chars) return all;
+  let left = chars;
+  let taken = 0;
+  const said = words(text);
+  const place = new Map<string, number>();
+  const shared = (s: string) => [...words(s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " "))].filter((w) => said.has(w)).length;
+  return all
+    .map((entry, i) => {
+      const { connector: c, tool } = entry[1];
+      const nth = place.get(c.id) ?? 0;
+      place.set(c.id, nth + 1);
+      const named = namesApp(c, text);
+      const score = (named ? 1000 : 0) + 10 * shared(tool.name) + Math.min(9, shared(tool.description ?? "")) - nth / 100;
+      return { entry, i, score };
+    })
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .filter(({ entry }) => {
+      const size = toolChars(entry[1].tool);
+      if (taken >= max || size > left) return false;
+      taken++;
+      left -= size;
+      return true;
+    })
+    .sort((a, b) => a.i - b.i)
+    .map((x) => x.entry);
+}
+
+/** A connector's tools as this person sees them, kept for a while. */
+export async function connectorTools(connectors: Connectors, c: Connector, userId: string, fetchImpl?: typeof fetch): Promise<McpToolFull[]> {
+  const key = `${c.id}:${c.auth === "oauth" ? userId : "*"}`;
+  const listed = lists.get(key);
+  if (listed && Date.now() - listed.at <= LIST_TTL_MS) return listed.tools;
+  const s = await McpSession.open(c.url, await connectors.upstreamHeaders(c, userId), { fetch: fetchImpl, timeoutMs: LIST_TIMEOUT_MS });
+  try {
+    const tools = await s.listTools();
+    lists.set(key, { at: Date.now(), tools });
+    return tools;
+  } finally {
+    await s.close();
+  }
+}
 
 /**
  * The tools of the connectors this person can use here: open and shared-token ones, and OAuth ones they connected.
@@ -59,7 +141,7 @@ export const toolName = (connectorName: string, tool: string) => `${connectorNam
 export async function chatConnectorTools(
   db: DB,
   connectors: Connectors,
-  o: { userId: string; only: string[] | null; fetch?: typeof fetch },
+  o: { userId: string; only: string[] | null; text?: string; fetch?: typeof fetch },
 ): Promise<{ tools: FunctionTool[]; byName: Map<string, ConnectorTool>; problems: string[] }> {
   const rows = (await db.select().from(connector).where(eq(connector.enabled, true))).filter((c) => !o.only || o.only.includes(c.id));
   const connected = new Set(
@@ -78,19 +160,9 @@ export async function chatConnectorTools(
         return;
       }
       try {
-        let listed = lists.get(key);
-        if (!listed || Date.now() - listed.at > LIST_TTL_MS) {
-          const s = await McpSession.open(c.url, await connectors.upstreamHeaders(c, o.userId), { fetch: o.fetch, timeoutMs: LIST_TIMEOUT_MS });
-          try {
-            listed = { at: Date.now(), tools: await s.listTools() };
-          } finally {
-            await s.close();
-          }
-          lists.set(key, listed);
-        }
-        for (const t of listed.tools) {
+        for (const t of await connectorTools(connectors, c, o.userId, o.fetch)) {
           const name = toolName(c.name, t.name);
-          byName.set(name, { connector: c, tool: t, approve: asksFirst(c.approveTools, t.name) || t.annotations?.destructiveHint === true });
+          byName.set(name, { connector: c, tool: t, approve: needsApproval(c, t) || t.annotations?.destructiveHint === true });
         }
         failed.delete(key);
       } catch (e) {
@@ -100,7 +172,7 @@ export async function chatConnectorTools(
       }
     }),
   );
-  for (const [name, e] of [...byName.entries()].slice(0, MAX_CONNECTOR_TOOLS)) {
+  for (const [name, e] of pickTools([...byName.entries()], o.text ?? "")) {
     tools.push({
       type: "function",
       function: {
