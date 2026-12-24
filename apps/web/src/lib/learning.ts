@@ -1,6 +1,6 @@
 /** GEM AI Learning: types and queries (apps/api/src/routes/learning.ts). */
 import { useQuery } from "@tanstack/react-query";
-import type { CourseLevel, VideoRating, VideoReason } from "@aatmiq/shared";
+import type { CourseLevel, PictureLayout, VideoRating, VideoReason } from "@aatmiq/shared";
 import type { ShownImage } from "@/components/picture";
 import { get } from "./api";
 import { msg } from "@/i18n";
@@ -160,6 +160,9 @@ export interface LessonImage extends ShownImage {
   /** The heading it's under (null: the part's opening). */
   part: "theory" | "explanation";
   heading: string | null;
+  /** Absent in lessons whose pictures were all shown large. */
+  layout?: PictureLayout;
+  group?: string;
 }
 
 /** Why a lesson has no pictures. */

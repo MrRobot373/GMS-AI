@@ -65,7 +65,7 @@ import {
 } from "./learning-check";
 import { applyPlan, lessonSections, picturePlanMessages, picturePlanSchema } from "./lesson-images";
 import { pictureDeps, pictureMode } from "./pictures";
-import { findPicture } from "./web-images";
+import { findGallery, findPicture } from "./web-images";
 import { applyPicks, blockedAmong, inSearchOrder, offerable, pickMessages } from "./lesson-videos";
 import { briefBlock, misconceptionsBlock, FACT_SOURCES_TOKENS_MAX, factFallbackQueries, factSources, factsBlock, factsMessages, factsReplySchema, keepFacts } from "./learning-facts";
 import { keepPoints, LATEST_SOURCES_TOKENS_MAX, latestFallbackQueries, latestMessages, latestReplySchema, latestSearchError, latestSources, NO_POINTS, NOTHING_RECENT } from "./learning-latest";
@@ -906,11 +906,23 @@ export class LearningRunner {
       let failed = 0;
       for (const p of plan) {
         try {
-          const found = await findPicture(deps, { query: p.query, shows: p.shows, context: p.text, exclude });
-          if (!found) continue;
-          const { imageUrl, ...image } = found;
-          exclude.add(imageUrl);
-          await this.changeImages(lessonId, (now) => ({ ...now, items: [...now.items, { ...image, part: p.part, heading: p.heading }] }));
+          const want = (query: string, shows: string) => ({ query, shows, context: p.text, exclude });
+          const items: LessonImages["items"] = [];
+          const keep = (found: Awaited<ReturnType<typeof findGallery>>) => {
+            for (const { imageUrl, ...image } of found) {
+              exclude.add(imageUrl);
+              items.push({ ...image, part: p.part, heading: p.heading, layout: p.layout, group });
+            }
+          };
+          const group = String(plan.indexOf(p));
+          if (p.layout === "gallery") keep(await findGallery(deps, want(p.queries[0]!, p.shows)));
+          else
+            for (const q of p.queries) {
+              const found = await findPicture(deps, want(q, p.queries.length > 1 ? `${p.shows} This one: ${q}` : p.shows));
+              if (found) keep([found]);
+            }
+          // A place's pictures appear together, so a comparison isn't seen half done.
+          if (items.length) await this.changeImages(lessonId, (now) => ({ ...now, items: [...now.items, ...items] }));
         } catch (e) {
           if (e instanceof HttpError) throw e;
           failed++;

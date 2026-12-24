@@ -46,7 +46,7 @@ import { TopBar, TopBarButton } from "@/components/app/frame";
 import { useCanUseModule, useProductName } from "@/components/app/session";
 import { domainOf, webHref } from "@/components/chat/citations";
 import { Equation, MathMarkdown } from "@/components/learning/math-markdown";
-import { Picture } from "@/components/picture";
+import { BESIDE_PICTURES, PictureGroupView } from "@/components/picture";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, Meter } from "@/components/ui/misc";
 import { Skeleton } from "@/components/ui/spinner";
@@ -632,7 +632,7 @@ function NoteBox({ initial, onSave }: { initial: string; onSave: (s: string) => 
   );
 }
 
-/** A lesson part with its pictures: each under the heading it explains, after the first paragraph. */
+/** A lesson part with its pictures under the headings they explain: after the first paragraph, or beside it. */
 function Illustrated({ part, content, images, onRemove }: { part: LessonImage["part"]; content: string; images: LessonImage[]; onRemove?: (id: string) => void }) {
   const blocks = useMemo(() => {
     const left = images.filter((i) => i.part === part);
@@ -646,25 +646,25 @@ function Illustrated({ part, content, images, onRemove }: { part: LessonImage["p
       }
       // A heading used twice has its picture under the first.
       for (const i of here) left.splice(left.indexOf(i), 1);
-      const [before, after] = splitForPicture(s.text);
+      // Beside the text: straight after the heading, so the words run next to it.
+      const at = here[0]!.layout === "side" ? (s.heading === null ? 0 : s.text.indexOf("\n") + 1 || s.text.length) : null;
+      const [before, after] = at === null ? splitForPicture(s.text) : [s.text.slice(0, at), s.text.slice(at)];
       out.push({ text: before, pictures: here });
       if (after.trim()) out.push({ text: after, pictures: [] });
     }
     // The heading was reworded by a check: the picture still belongs to this part.
-    if (left.length) out.push({ text: "", pictures: left });
+    for (const g of new Set(left.map((i) => i.group ?? i.id))) out.push({ text: "", pictures: left.filter((i) => (i.group ?? i.id) === g) });
     return out;
   }, [part, content, images]);
   return (
-    <>
+    <div className={BESIDE_PICTURES}>
       {blocks.map((b, i) => (
         <Fragment key={i}>
           {b.text.trim() && <MathMarkdown content={b.text} />}
-          {b.pictures.map((p) => (
-            <Picture key={p.id} image={p} onRemove={onRemove && (() => onRemove(p.id))} />
-          ))}
+          {b.pictures.length > 0 && <PictureGroupView group={{ layout: b.pictures[0]!.layout ?? "one", items: b.pictures }} onRemove={onRemove} />}
         </Fragment>
       ))}
-    </>
+    </div>
   );
 }
 

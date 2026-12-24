@@ -459,7 +459,8 @@ them (`services/web-images.ts`, migration `0045_web_images.sql`):
 Each picture shows its caption, author, licence and a link to its page. Those links come from the search, never from a
 model. The check is a model's judgement: it can still be wrong, so a lesson that matters deserves a person's look.
 
-**In lessons** a picture stands under the heading it explains, after the first paragraph. The lesson is ready to read
+**In lessons** pictures stand under the heading they explain, after its first paragraph, in the layouts chat has (below):
+one large, one beside the text, a gallery, or a comparison. The plan chooses. The lesson is ready to read
 before its pictures, which appear as they're found (one lesson of a course at a time). The owner can remove one, which
 isn't offered to that lesson again, and *Find pictures* looks again, also for lessons written before this. *Check this
 lesson* keeps them; a new version finds its own.

@@ -51,7 +51,7 @@ import { cn } from "@/lib/cn";
 import { chatTitle, greeting, routingReason, timeAgo, TIER_NAMES } from "@/lib/format";
 import type { ChatCalculation } from "./calculation-card";
 import { splitPictures, withoutPictures, type Routing } from "@aatmiq/shared";
-import { PictureGroupView, PicturePlaceholder, type PictureGroup } from "@/components/picture";
+import { BESIDE_PICTURES, PictureGroupView, PicturePlaceholder, type PictureGroup } from "@/components/picture";
 import type { AvailableModel, ChatDetail, Citation, DocumentRow, MessageWeb, QuotaStatus } from "@/lib/types";
 import { ApprovalCard, ChatFiles, SourcesRow, ThinkingBlock, ToolSteps, UncheckedNote, useSourceDialog, WebSearchLine, webCheck, type PendingApproval, type ToolStep } from "./citations";
 import { CalculationCard } from "./calculation-card";
@@ -97,8 +97,7 @@ function AnswerText({ content, pictures, streaming, ...rest }: { content: string
   const parts = splitPictures(streaming ? content.replace(/\[(?:\[[^[\]\n]*\]?)?$/, "") : content);
   if (parts.length === 1 && typeof parts[0] === "string") return <Markdown content={parts[0]} {...rest} />;
   return (
-    // Headings, tables and code start below a picture that stands beside the text; lists keep their bullets clear of it.
-    <div className="flow-root [&_h1]:clear-both [&_h2]:clear-both [&_h3]:clear-both [&_ol]:flow-root [&_pre]:clear-both [&_table]:clear-both [&_ul]:flow-root">
+    <div className={BESIDE_PICTURES}>
       {parts.map((p, i) => {
         if (typeof p === "string") return p.trim() ? <Markdown key={i} content={p} {...rest} /> : null;
         const group = pictures?.[p.mark];

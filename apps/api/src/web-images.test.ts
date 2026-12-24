@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
-import { applyPlan, lessonSections } from "./services/lesson-images";
+import { applyPlan, lessonSections, picturePlanSchema } from "./services/lesson-images";
 import { pictureWait } from "./services/chat-pictures";
 import { clearWebSearchCache } from "./services/web-search";
 import { byTitle, clearPictureSearches, findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
@@ -47,7 +47,11 @@ describe("cutting a lesson at its headings", () => {
   it("keeps only real sections, one picture each, in reading order, at most four", () => {
     const sections = lessonSections({ theory: text, explanation: "## Inheritance\n\nA dog is an animal." });
     const p = (section: number) => ({ section, query: "q", shows: "s" });
-    expect(applyPlan(sections, { pictures: [p(4), p(2), p(2), p(9), p(0)] }).map((x) => [x.part, x.heading])).toEqual([["theory", "Classes"], ["explanation", "Inheritance"]]);
+    const plan = (pictures: object[]) => applyPlan(sections, picturePlanSchema.parse({ pictures }));
+    expect(plan([p(4), p(2), p(2), p(9), p(0)]).map((x) => [x.part, x.heading])).toEqual([["theory", "Classes"], ["explanation", "Inheritance"]]);
+    // Layouts: an unknown one is one picture, and a comparison needs something to compare with.
+    const how = (x: object) => plan([{ ...p(2), ...x }]).map((r) => [r.layout, ...r.queries])[0];
+    expect([how({}), how({ layout: "poster" }), how({ layout: "gallery", others: ["b"] }), how({ layout: "compare", others: ["b", "q"] }), how({ layout: "compare" })]).toEqual([["one", "q"], ["one", "q"], ["gallery", "q"], ["compare", "q", "b"], ["one", "q"]]);
   });
 });
 
@@ -379,6 +383,23 @@ d("pictures in lessons and chat", () => {
     expect((await h.call(h.alice, "DELETE", path)).status).toBe(200);
     expect((await read(1)).images.items).toHaveLength(1);
     expect((await again(1)).images.items.map((i: any) => i.site)).toEqual(["commons.wikimedia.org"]);
+  });
+
+  it("a gallery and a comparison are kept together, and one picture of them can be removed", async () => {
+    plan = [{ section: 1, layout: "gallery", query: "OOP illustration", shows: "classes" }];
+    let l = await again(2 - 1);
+    // The picture its owner removed earlier isn't in the gallery either.
+    expect(l.images.items.map((i: any) => [i.layout, i.group, i.caption])).toEqual([["gallery", "0", "The tree"]]);
+    await h.db.update(courseLesson).set({ images: null }).where(eq(courseLesson.id, l.id));
+    l = await again(1);
+    expect(l.images.items.map((i: any) => [i.layout, i.group])).toEqual([["gallery", "0"], ["gallery", "0"]]);
+    plan = [{ section: 2, layout: "compare", query: "class", others: ["object"], shows: "both" }];
+    picks = [1];
+    l = await again(1);
+    expect(l.images.items.map((i: any) => [i.layout, i.heading])).toEqual([["compare", "Inheritance"], ["compare", "Inheritance"]]);
+    expect(seen.filter((s) => s.kind === "PICTURE_CHECK").map((s) => /This one: (\w+)/.exec(s.user)?.[1])).toEqual(["class", "object"]);
+    expect((await h.call(h.alice, "DELETE", `/api/learning/courses/${courseId}/lessons/1/images/${l.images.items[0].id}`)).status).toBe(200);
+    expect((await read(1)).images.items).toHaveLength(1);
   });
 
   it("finding pictures doesn't count as a lesson written today, and a check keeps them", async () => {

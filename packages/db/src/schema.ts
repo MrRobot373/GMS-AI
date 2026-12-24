@@ -1674,6 +1674,9 @@ export interface LessonImage extends ShownImage {
   /** Under which heading of which part (null: the part has no headings). */
   part: "theory" | "explanation";
   heading: string | null;
+  /** How it's shown (absent: one large picture). Pictures with the same group are shown together. */
+  layout?: PictureGroup["layout"];
+  group?: string;
 }
 
 export interface LessonImages {

@@ -67,7 +67,7 @@ function Credit({ image: i }: { image: ShownImage }) {
 }
 
 /** Pictures at full size, one at a time (arrow keys go through them). */
-function Enlarged({ images, at, onAt }: { images: ShownImage[]; at: number | null; onAt: (n: number | null) => void }) {
+function Enlarged({ images, at, onAt, onRemove }: { images: ShownImage[]; at: number | null; onAt: (n: number | null) => void; onRemove?: (id: string) => void }) {
   const t = useT();
   const i = at === null ? null : images[at];
   const go = (by: number) => at !== null && onAt((at + by + images.length) % images.length);
@@ -93,6 +93,19 @@ function Enlarged({ images, at, onAt }: { images: ShownImage[]; at: number | nul
           <div className="min-w-0">
             <p className="text-[13.5px] leading-relaxed text-fg">{i.caption}</p>
             <Credit image={i} />
+            {onRemove && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-1 -ml-2 text-fg-subtle"
+                onClick={() => {
+                  onAt(null);
+                  onRemove(i.id);
+                }}
+              >
+                <X className="size-3.5" /> {t("Remove this picture")}
+              </Button>
+            )}
           </div>
           {images.length > 1 && (
             <div className="flex shrink-0 gap-1">
@@ -156,13 +169,13 @@ export function Picture({ image: i, onRemove, small, className }: { image: Shown
 }
 
 /** Up to four of one subject: the first large, the others beside it. Captions are in the enlarged view, sources below. */
-function Gallery({ images }: { images: ShownImage[] }) {
+function Gallery({ images, onRemove }: { images: ShownImage[]; onRemove?: (id: string) => void }) {
   const t = useT();
   const [at, setAt] = useState<number | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
   const shown = images.filter((i) => !broken.includes(i.id)).slice(0, 4);
   if (!shown.length) return null;
-  if (shown.length === 1) return <Picture image={shown[0]!} />;
+  if (shown.length === 1) return <Picture image={shown[0]!} onRemove={onRemove && (() => onRemove(shown[0]!.id))} />;
   const n = shown.length;
   const sites = shown.filter((i, k) => shown.findIndex((x) => x.site === i.site) === k);
   return (
@@ -195,7 +208,7 @@ function Gallery({ images }: { images: ShownImage[] }) {
           </span>
         ))}
       </figcaption>
-      <Enlarged images={shown} at={at} onAt={setAt} />
+      <Enlarged images={shown} at={at} onAt={setAt} onRemove={onRemove} />
     </figure>
   );
 }
@@ -203,18 +216,22 @@ function Gallery({ images }: { images: ShownImage[] }) {
 /** Where a picture beside the text stands: under it on a phone, floating from there up. */
 const SIDE = "my-4 sm:float-left sm:clear-both sm:mt-1 sm:mr-5 sm:mb-3 sm:w-64";
 
-export function PictureGroupView({ group: { layout, items } }: { group: PictureGroup }) {
+/** Around text with pictures beside it: headings, tables and code start below them; lists keep their bullets clear. */
+export const BESIDE_PICTURES = "flow-root [&_h1]:clear-both [&_h2]:clear-both [&_h3]:clear-both [&_ol]:flow-root [&_pre]:clear-both [&_table]:clear-both [&_ul]:flow-root";
+
+export function PictureGroupView({ group: { layout, items }, onRemove }: { group: Pick<PictureGroup, "layout" | "items">; onRemove?: (id: string) => void }) {
+  const removing = (i: ShownImage) => onRemove && (() => onRemove(i.id));
   if (!items.length) return null;
-  if (layout === "gallery") return <Gallery images={items} />;
+  if (layout === "gallery") return <Gallery images={items} onRemove={onRemove} />;
   if (layout === "compare" && items.length > 1)
     return (
       <div className={cn("my-5 grid gap-3", items.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")} data-testid="picture-compare">
         {items.map((i) => (
-          <Picture key={i.id} image={i} small className="flex flex-col [&>div]:flex [&>div]:flex-1 [&>div]:items-center [&>div]:bg-surface-2" />
+          <Picture key={i.id} image={i} onRemove={removing(i)} small className="flex flex-col [&>div]:flex [&>div]:flex-1 [&>div]:items-center [&>div]:bg-surface-2" />
         ))}
       </div>
     );
-  return <Picture image={items[0]!} small={layout === "side"} className={layout === "side" ? SIDE : undefined} />;
+  return <Picture image={items[0]!} onRemove={removing(items[0]!)} small={layout === "side"} className={layout === "side" ? SIDE : undefined} />;
 }
 
 /** While pictures are looked for: a quiet box about the size they'll have. */
