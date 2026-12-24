@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Brain, Calculator, ChevronDown, ChevronRight, Download, FileText, FolderSearch, Globe, Image as ImageIcon, MessageSquare, Plug, ShieldAlert, Terminal, TriangleAlert, Workflow, Wrench } from "lucide-react";
+import { ArrowUpRight, Brain, Calculator, ChevronDown, ChevronRight, Download, FileText, FolderSearch, Globe, MessageSquare, Plug, ShieldAlert, Terminal, TriangleAlert, Workflow, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { FileIcon } from "@/components/documents/use-documents";
@@ -234,11 +234,6 @@ export function ToolSteps({ steps }: { steps: ToolStep[] }) {
         };
       case "read_page":
         return { icon: FileText, label: x.running ? t("Reading") : x.outcome === "limit" ? t("Page limit reached, not read") : x.outcome === "declined" ? t("Not read: you chose to answer without the web") : x.outcome === "unanswered" ? t("Not read: the request wasn't answered in time") : failed ? t("Couldn't read") : t("Read") };
-      case "show_picture":
-        return {
-          icon: ImageIcon,
-          label: x.running ? t("Looking for a picture") : x.outcome === "limit" ? t("Picture limit reached, not looked for") : failed ? t("The picture search didn't work") : n === 0 ? t("No picture good enough was found") : t("Found a picture"),
-        };
       case "search_documents":
         return {
           icon: FolderSearch,

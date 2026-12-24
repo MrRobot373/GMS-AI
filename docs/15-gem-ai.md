@@ -93,7 +93,6 @@ Chat AI calls tools on its own when a question needs them (`services/chat-tools.
 |---|---|---|
 | `web_search` | Searches with the organization's provider; returns up to 6 numbered results with extracts | Web search in chat is allowed and a provider is set up |
 | `read_page` | Reads a page or online PDF (first ~12,000 characters) as a numbered source; private addresses are refused | Same |
-| `show_picture` | Finds a picture on the web that helps explain something, checked first ([Pictures](#pictures)) | Pictures are on, and web search in chat is allowed |
 | `search_documents` | Searches what the person may open: their documents and workspace ones; in a project's chat that project's sources, outside a project the sources of all their projects | Always |
 | `calculators_search`, `calculators_run` | The tested calculators | Calculators are on for the person |
 
@@ -445,7 +444,9 @@ them (`services/web-images.ts`, migration `0045_web_images.sql`):
    own provider: SearXNG, Brave, Tavily or Serper, with safe search where it has one. Ollama has no picture search, so
    Commons alone is used. Stock-photo shops, social networks and shops are left out;
    results whose titles match the search come first, and photos and colourful illustrations are preferred to bare
-   diagrams.
+   diagrams. Picture searches go to the provider one at a time and are remembered for an hour: engines behind a SearXNG
+   stop answering when several arrive at once. SearXNG needs no key or payment; in its settings, the more picture engines
+   are on (Bing, Google, Brave…), the better the choice.
 3. **Fetched** like web pages: public addresses only, every redirect checked, 8 MB and 10 seconds at most. It must
    really be a PNG, JPEG, WebP or GIF, at least 400 × 220, not a banner and not blank. It's decoded and saved again
    as WebP (at most 1,280 px a side) in file storage, so nothing of the original file is served.
@@ -463,7 +464,21 @@ before its pictures, which appear as they're found (one lesson of a course at a 
 isn't offered to that lesson again, and *Find pictures* looks again, also for lessons written before this. *Check this
 lesson* keeps them; a new version finds its own.
 
-**In chat** the model calls `show_picture` (at most 3 an answer) and places the picture with a mark, `[picture 1]`.
+**In chat** (`services/chat-pictures.ts`) the model writes its answer at once and puts a mark where pictures belong; the
+app starts looking as soon as a mark is written, so the words never wait. The page shows a placeholder, then the pictures.
+The model decides when they help (products, places, anatomy, how a machine works; not writing, code or maths) and how:
+
+| Mark | Shows |
+|---|---|
+| `[[pictures: one \| words]]` | One large picture |
+| `[[pictures: side \| words]]` | A smaller one beside the paragraph that follows (above it on a phone) |
+| `[[pictures: gallery \| words]]` | Up to four different pictures of one subject, chosen in one look at the candidates |
+| `[[pictures: compare \| words \| words]]` | Two or three things side by side |
+
+At most 4 marks an answer, two looked for at once, and up to 45 seconds after the last word. A mark nothing good was found
+for leaves the answer, and a picture already shown in the chat isn't shown again. Any picture opens at full size, with
+arrow keys through a gallery. No tool calls are needed, so it works with models that can't call tools.
+
 **In Work AI and Agent AI** `web_image` saves a JPEG in the task's `images/` folder and gives the agent the credit to put
 under it ([06-work-ai.md](06-work-ai.md#the-agents-tools)).
 

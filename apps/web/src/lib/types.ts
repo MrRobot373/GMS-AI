@@ -1,4 +1,4 @@
-import type { ShownImage } from "@/components/picture";
+import type { PictureGroup } from "@/components/picture";
 import type { MemberSection, ModelTier, OrgRole, QuotaResult, Routing, WorkspaceRole } from "@aatmiq/shared";
 
 export interface Me {
@@ -220,8 +220,8 @@ export interface ChatMessageRow {
   /** The model's thinking before this answer. */
   reasoning?: string | null;
   files?: { path: string; size: number }[] | null;
-  /** Pictures from the web, numbered as the text places them. */
-  images?: ShownImage[] | null;
+  /** Pictures from the web, under the marks in the text. */
+  images?: PictureGroup[] | null;
   createdAt: string;
 }
 

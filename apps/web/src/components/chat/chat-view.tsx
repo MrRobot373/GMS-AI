@@ -50,8 +50,8 @@ import { ApiError, get, patch, post, readSse, uploadDocument } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { chatTitle, greeting, routingReason, timeAgo, TIER_NAMES } from "@/lib/format";
 import type { ChatCalculation } from "./calculation-card";
-import { PICTURE_MARK, type Routing } from "@aatmiq/shared";
-import { Picture, type ShownImage } from "@/components/picture";
+import { splitPictures, withoutPictures, type Routing } from "@aatmiq/shared";
+import { PictureGroupView, PicturePlaceholder, type PictureGroup } from "@/components/picture";
 import type { AvailableModel, ChatDetail, Citation, DocumentRow, MessageWeb, QuotaStatus } from "@/lib/types";
 import { ApprovalCard, ChatFiles, SourcesRow, ThinkingBlock, ToolSteps, UncheckedNote, useSourceDialog, WebSearchLine, webCheck, type PendingApproval, type ToolStep } from "./citations";
 import { CalculationCard } from "./calculation-card";
@@ -85,36 +85,32 @@ interface UiMessage {
   reasoning?: string;
   /** Files Python made in the chat's folder for this answer. */
   files?: { path: string; size: number }[];
-  /** Pictures from the web, numbered as the text places them ("[picture 1]"). */
-  images?: ShownImage[];
+  /** Pictures from the web, by the mark in the text. */
+  pictures?: Pictures;
   /** A connected app's action waiting for the person's OK (docs/09-connectors.md, "In chat"). */
   approval?: PendingApproval | null;
 }
 
-/** An answer with its pictures where the text places them; ones it didn't place come after it. */
-function AnswerText({ content, images, streaming, ...rest }: { content: string; images?: ShownImage[]; streaming?: boolean } & Pick<ComponentProps<typeof Markdown>, "citations" | "onCite" | "plainLinks">) {
-  const parts = content.split(new RegExp(PICTURE_MARK.source, "i"));
-  // Odd parts are the marks' numbers (split keeps what the pattern captures).
-  const seen = new Set<number>();
-  const nodes = parts.map((p, i) => {
-    if (i % 2 === 0) {
-      // A mark still being written ("[pictu") waits.
-      const text = streaming && i === parts.length - 1 ? p.replace(/\[(?:p(?:i(?:c(?:t(?:u(?:r(?:e(?: \d*)?)?)?)?)?)?)?)?$/i, "") : p;
-      return text.trim() ? <Markdown key={i} content={text} {...rest} /> : null;
-    }
-    const n = Number(p);
-    const image = images?.[n - 1];
-    if (!image || seen.has(n)) return null;
-    seen.add(n);
-    return <Picture key={i} image={image} />;
-  });
+/** An answer with its pictures where the text places them; a placeholder while they're looked for. */
+function AnswerText({ content, pictures, streaming, ...rest }: { content: string; pictures?: Pictures; streaming?: boolean } & Pick<ComponentProps<typeof Markdown>, "citations" | "onCite" | "plainLinks">) {
+  // A mark still being written ("[[pictures: gal") waits.
+  const parts = splitPictures(streaming ? content.replace(/\[(?:\[[^[\]\n]*\]?)?$/, "") : content);
+  if (parts.length === 1 && typeof parts[0] === "string") return <Markdown content={parts[0]} {...rest} />;
   return (
-    <>
-      {nodes}
-      {!streaming && images?.map((image, i) => (seen.has(i + 1) ? null : <Picture key={image.id} image={image} />))}
-    </>
+    // Headings, tables and code start below a picture that stands beside the text; lists keep their bullets clear of it.
+    <div className="flow-root [&_h1]:clear-both [&_h2]:clear-both [&_h3]:clear-both [&_ol]:flow-root [&_pre]:clear-both [&_table]:clear-both [&_ul]:flow-root">
+      {parts.map((p, i) => {
+        if (typeof p === "string") return p.trim() ? <Markdown key={i} content={p} {...rest} /> : null;
+        const group = pictures?.[p.mark];
+        if (group) return <PictureGroupView key={i} group={group} />;
+        return streaming && group === undefined ? <PicturePlaceholder key={i} layout={p.layout} /> : null;
+      })}
+    </div>
   );
 }
+
+/** An answer's pictures by the mark that asked for them; null: looked for, none found. */
+type Pictures = Record<string, PictureGroup | null>;
 
 /** Attached pictures shown as pictures (the model reads them too). */
 const PICTURE = /\.(png|jpe?g|webp|bmp)$/i;
@@ -256,7 +252,7 @@ export function ChatView({
           steps: m.steps ?? undefined,
           reasoning: m.reasoning ?? undefined,
           files: m.files ?? undefined,
-          images: m.images ?? undefined,
+          pictures: m.images ? Object.fromEntries(m.images.map((g) => [g.mark, g])) : undefined,
         })),
     );
     if (!webFromChat.current) {
@@ -481,7 +477,7 @@ export function ChatView({
           } else if (ev.event === "files") {
             patchAsst((m) => ({ ...m, files: ev.data.files ?? m.files }));
           } else if (ev.event === "pictures") {
-            patchAsst((m) => ({ ...m, images: ev.data.images ?? m.images }));
+            patchAsst((m) => ({ ...m, pictures: { ...m.pictures, [ev.data.mark]: ev.data.group } }));
           } else if (ev.event === "retract") {
             // Words the model wrote before calling a tool ("Let me look that up") aren't part of the answer.
             patchAsst((m) => ({ ...m, content: m.content.slice(0, Math.max(0, m.content.length - Number(ev.data.chars ?? 0))) }));
@@ -1079,7 +1075,7 @@ function MessageBlock({
         {m.approval && m.streaming && chatId && <ApprovalCard chatId={chatId} approval={m.approval} />}
         {!!m.files?.length && chatId && <ChatFiles chatId={chatId} files={m.files} />}
         {m.calculation && <CalculationCard c={m.calculation} />}
-        {m.content ? <AnswerText content={m.content} images={m.images} streaming={m.streaming} citations={m.citations} onCite={onCite} plainLinks={!!m.web || !!m.steps?.some((x) => x.tool === "web_search" || x.tool === "read_page")} /> : null}
+        {m.content ? <AnswerText content={m.content} pictures={m.pictures} streaming={m.streaming} citations={m.citations} onCite={onCite} plainLinks={!!m.web || !!m.steps?.some((x) => x.tool === "web_search" || x.tool === "read_page")} /> : null}
         {m.streaming && m.content && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-[2px] animate-caret bg-fg" />}
         {!m.streaming && m.citations && m.citations.length > 0 && <SourcesRow citations={m.citations} onOpen={onCite} />}
         {!m.streaming && !!m.content && (() => {
@@ -1101,7 +1097,7 @@ function MessageBlock({
                 size="icon-sm"
                 aria-label={t("Copy")}
                 onClick={() => {
-                  navigator.clipboard.writeText(m.content.replace(PICTURE_MARK, "").replace(/\n{3,}/g, "\n\n"));
+                  navigator.clipboard.writeText(withoutPictures(m.content));
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
@@ -1111,7 +1107,7 @@ function MessageBlock({
             </Tooltip>
             {onSave && m.content && !m.error && (
               <Tooltip content={t("Save to project sources")}>
-                <Button variant="ghost" size="icon-sm" aria-label={t("Save to project")} onClick={() => onSave(m.content)}>
+                <Button variant="ghost" size="icon-sm" aria-label={t("Save to project")} onClick={() => onSave(withoutPictures(m.content))}>
                   <BookmarkPlus className="size-3.5" />
                 </Button>
               </Tooltip>

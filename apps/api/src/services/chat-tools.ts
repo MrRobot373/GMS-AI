@@ -6,7 +6,7 @@
  * Only what the person may reach: documents through the same access rules as the library, the web through the
  * organization's search provider and page reader (which refuses private addresses).
  */
-import type { Citation, DB, ShownImage } from "@aatmiq/db";
+import type { Citation, DB } from "@aatmiq/db";
 import type { FunctionTool } from "@aatmiq/model-gateway";
 import type { SecretBox } from "../crypto";
 import { CALCULATOR_TOOLS, dispatchCalculatorTool } from "./calc-tool";
@@ -25,8 +25,6 @@ export const MAX_CALLS_PER_ROUND = 4;
  */
 export const MAX_WEB_SEARCHES = 6;
 export const MAX_PAGE_READS = 8;
-/** Pictures looked for in one answer: each takes a search and two looks by a vision model. */
-export const MAX_PICTURES = 3;
 
 const PAGE_CHARS = 12_000;
 const RESULT_CHARS = 1_500;
@@ -74,25 +72,6 @@ const PYTHON_TOOLS: FunctionTool[] = [
   },
 ];
 
-const PICTURE_TOOLS: FunctionTool[] = [
-  {
-    type: "function",
-    function: {
-      name: "show_picture",
-      description:
-        "Find a real picture on the web (a diagram, a photo, a chart from a published source) that helps explain something, checked before the person sees it. Use it when seeing helps more than reading: how something is built or looks, how parts relate, a process, a place, an animal, a device. It returns a mark such as [picture 1] to put in your answer.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "3 to 7 English words naming the thing and the kind of picture, e.g. \"OOP inheritance illustration animals\", \"induction motor cutaway photo\". Prefer photos and colourful illustrations. Only the general subject: never names, figures or details from the person's own work." },
-          shows: { type: "string", description: "What must be visible in it, in a sentence." },
-        },
-        required: ["query", "shows"],
-      },
-    },
-  },
-];
-
 const DOC_TOOLS: FunctionTool[] = [
   {
     type: "function",
@@ -110,20 +89,18 @@ export interface ChatToolSet {
   documents: boolean;
   calculators: boolean;
   python?: boolean;
-  /** Pictures from the web are on for chat (pictureMode). */
-  pictures?: boolean;
   /** The person left "Search the web" off: the model may still search, but the person is asked first. */
   webAskFirst?: boolean;
 }
 
 /** The tools offered for this message. */
 export function chatTools(set: ChatToolSet): FunctionTool[] {
-  return [...(set.web ? WEB_TOOLS : []), ...(set.documents ? DOC_TOOLS : []), ...(set.python ? PYTHON_TOOLS : []), ...(set.pictures ? PICTURE_TOOLS : []), ...(set.calculators ? CALCULATOR_TOOLS : [])];
+  return [...(set.web ? WEB_TOOLS : []), ...(set.documents ? DOC_TOOLS : []), ...(set.python ? PYTHON_TOOLS : []), ...(set.calculators ? CALCULATOR_TOOLS : [])];
 }
 
 /** What the model is told about its tools, after the rest of the system prompt. */
 export function chatToolsPrompt(set: ChatToolSet, today = new Date()): string {
-  if (!set.web && !set.documents && !set.calculators && !set.python && !set.pictures) return "";
+  if (!set.web && !set.documents && !set.calculators && !set.python) return "";
   const date = today.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return [
     "",
@@ -139,11 +116,6 @@ export function chatToolsPrompt(set: ChatToolSet, today = new Date()): string {
     ...(set.python
       ? [
           "- run_python: calculations, data and file analysis, charts, and files to download (Excel, Word, PowerPoint, PDF, images). When the person asks for a file, make it with run_python and save it in the current folder; then say in one line what it holds. Don't use it to draft, count or check your own writing. Never paste a file's contents or invent a link: the person sees the files you saved under your answer.",
-        ]
-      : []),
-    ...(set.pictures
-      ? [
-          `- show_picture: a real picture from the web, for an explanation that is easier to see than to read (how something works, is built or looks). When someone asks what something is or how it works and it can be pictured, or asks to see it, find one or two (at most ${MAX_PICTURES}) before you write; not for code, writing, maths, small talk or a quick fact. Put the mark it returns, such as [picture 1], on a line of its own right after the words it illustrates, and refer to what it shows. Never write image links or marks for pictures you didn't get. Don't describe a picture you didn't get either.`,
         ]
       : []),
     ...(set.calculators ? ["- calculators_search and calculators_run: tested engineering formulas, instead of doing the arithmetic yourself."] : []),
@@ -202,8 +174,6 @@ export interface ToolRun {
   /** The chat's folder, where run_python runs (absent: Python isn't offered). */
   python?: { run: (code: string) => Promise<RunResult> };
   onEmbedTokens?: (tokens: number, modelId: string | null) => Promise<void>;
-  /** Finds and keeps a picture for this answer; returns its number (absent: pictures aren't offered). */
-  picture?: (query: string, shows: string) => Promise<{ n: number; image: ShownImage } | null>;
 }
 
 export interface ToolOutcome {
@@ -240,15 +210,6 @@ export async function runChatTool(name: string, args: Record<string, unknown>, r
       const n = r.nextCitation();
       r.addCitations([{ n, kind: "web", documentId: null, url, name: domainOf(url) || url, page: null, snippet: text.slice(0, 700) }]);
       return { text: `[${n}] ${url}\n${asData(text)}`, step: { tool: name, detail: domainOf(url) } };
-    }
-    if (name === "show_picture") {
-      const query = str(args.query, 120);
-      const shows = str(args.shows, 400) || query;
-      if (!query) return { text: "Give a query.", step: { tool: name, detail: "" } };
-      if (!r.picture) return { text: "Pictures aren't available here. Explain it in words.", step: { tool: name, detail: query, outcome: "off" } };
-      const got = await r.picture(query, shows);
-      if (!got) return { text: `No picture good enough was found for "${query}". Explain it in words, without mentioning a picture; or try once more with other words if it matters.`, step: { tool: name, detail: query, outcome: "0" } };
-      return { text: `[picture ${got.n}] is ready, from ${got.image.site}. It shows: ${asData(got.image.caption)}\nPut [picture ${got.n}] on a line of its own where it belongs in your answer.`, step: { tool: name, detail: query, outcome: "1" } };
     }
     if (name === "search_documents") {
       const query = str(args.query, 300);

@@ -2,6 +2,7 @@
  * Personal data (DPDP Act, GDPR): everything Aatmiq holds about one person, as a ZIP they or an
  * admin can download, and erasing a person with their data. See docs/12-personal-data.md.
  */
+import { picturesAsText } from "./web-images";
 import { readableCitations } from "./citation-access";
 import { citationReadable } from "./knowledge";
 import {
@@ -190,11 +191,11 @@ export async function exportPerson(ctx: AppContext, userId: string): Promise<{ s
         title: c.title,
         createdAt: c.createdAt,
         temporary: c.temporary,
-        messages: msgs.map((m) => ({ id: m.id, parentId: m.parentId, role: m.role, author: writer(m), content: m.content, error: m.error, citations: m.citations, web: m.web, attachments: m.attachments, createdAt: m.createdAt })),
+        messages: msgs.map((m) => ({ id: m.id, parentId: m.parentId, role: m.role, author: writer(m), content: m.content, images: m.images, error: m.error, citations: m.citations, web: m.web, attachments: m.attachments, createdAt: m.createdAt })),
       });
       const shown: ExportMessage[] = msgs
         .filter((m) => m.role !== "system")
-        .map((m) => ({ role: m.role as "user" | "assistant", author: writer(m), content: m.content, citations: m.citations }));
+        .map((m) => ({ role: m.role as "user" | "assistant", author: writer(m), content: picturesAsText(m.content, m.images), citations: m.citations }));
       await zip.add(`${base}.md`, chatToMarkdown({ title: c.title, subtitle: `${c.createdAt.toISOString().slice(0, 10)} · all messages, every version`, messages: shown }));
     }
 

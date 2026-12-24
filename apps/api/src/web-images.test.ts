@@ -7,7 +7,7 @@
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { course, courseLesson, eq, message, sql, usageEvent, webImage } from "@aatmiq/db";
-import { markdownSections, splitForPicture } from "@aatmiq/shared";
+import { markdownSections, splitForPicture, splitPictures, withoutPictures } from "@aatmiq/shared";
 import { mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -15,8 +15,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
 import { applyPlan, lessonSections } from "./services/lesson-images";
+import { pictureWait } from "./services/chat-pictures";
 import { clearWebSearchCache } from "./services/web-search";
-import { byTitle, findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
+import { byTitle, clearPictureSearches, findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
 import type { YtDlpRunner } from "./services/youtube";
 
 const d = process.env.TEST_DATABASE_URL ? describe : describe.skip;
@@ -47,6 +48,16 @@ describe("cutting a lesson at its headings", () => {
     const sections = lessonSections({ theory: text, explanation: "## Inheritance\n\nA dog is an animal." });
     const p = (section: number) => ({ section, query: "q", shows: "s" });
     expect(applyPlan(sections, { pictures: [p(4), p(2), p(2), p(9), p(0)] }).map((x) => [x.part, x.heading])).toEqual([["theory", "Classes"], ["explanation", "Inheritance"]]);
+  });
+});
+
+describe("reading an answer's picture marks", () => {
+  it("each layout, forgiving a missing or unknown one", () => {
+    const read = (t: string) => splitPictures(t).map((p) => (typeof p === "string" ? p : [p.layout, ...p.queries]));
+    expect(read("a [[pictures: gallery | x y]] b [[Picture: z]]")).toEqual(["a ", ["gallery", "x y"], " b ", ["one", "z"]]);
+    expect(read("[[pictures: compare | a | b | c | d]]")).toEqual([["compare", "a", "b", "c"]]);
+    expect(read("[[pictures: compare | a]]")).toEqual([["one", "a"]]);
+    expect(read("[1] and [[x]]\n```\n[[pictures: one | a]]\n```")).toEqual(["[1] and [[x]]\n```\n[[pictures: one | a]]\n```"]);
   });
 });
 
@@ -82,8 +93,29 @@ describe("what each provider returns", () => {
     const look = (async () => ({})) as any;
     const half = (async (u: RequestInfo | URL) => (String(u).includes("wikimedia") ? new Response("busy", { status: 429 }) : Response.json({ images: [{ imageUrl: "https://a.org/i.png", link: "https://a.org/p", title: "T" }, { imageUrl: "https://image.shutterstock.com/i.jpg", link: "https://www.shutterstock.com/x", title: "stock" }] }))) as typeof fetch;
     expect(await findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: half }, mode: "web", look }, "x")).toEqual([img]);
+    clearPictureSearches();
     const none = (async () => new Response("busy", { status: 400 })) as unknown as typeof fetch;
     await expect(findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: none, retryDelayMs: 1 }, mode: "web", look }, "x")).rejects.toThrow();
+  });
+});
+
+describe("asking the search provider", () => {
+  it("one picture search at a time, and the same one once", async () => {
+    clearPictureSearches();
+    let now = 0;
+    let most = 0;
+    let asked = 0;
+    const fetchFn = (async (u: RequestInfo | URL) => {
+      if (String(u).includes("wikimedia")) return Response.json({});
+      asked++;
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 10));
+      now--;
+      return Response.json({ images: [{ imageUrl: "https://a.org/i.png", link: "https://a.org/p", title: "T" }] });
+    }) as typeof fetch;
+    const o = { search: { provider: "serper" as const, url: null, key: "k", fetch: fetchFn }, mode: "web" as const, look: (async () => ({})) as any };
+    const all = await Promise.all(["one", "two", "three", "One"].map((q) => findCandidates(o, q)));
+    expect([most, asked, all.map((x) => x.length)]).toEqual([1, 3, [1, 1, 1, 1]]);
   });
 });
 
@@ -129,6 +161,8 @@ d("pictures in lessons and chat", () => {
   let picks: number[] = [2];
   let use = true;
   let hold: Promise<void> | null = null;
+  let answer = "";
+  let chatSystem = "";
   const ids: Record<string, string> = {};
   let courseId = "";
 
@@ -216,11 +250,14 @@ d("pictures in lessons and chat", () => {
         }
         if (kind === "PICTURE_PICK") out = { text: JSON.stringify({ picks }) };
         if (kind === "PICTURE_CHECK") out = { text: JSON.stringify({ use, problem: "", caption: "Notice the arrows from https://evil.example/x each object to its class.", alt: "One class, two objects" }) };
+        if (kind === "PICTURE_GALLERY") {
+          await hold;
+          out = { text: JSON.stringify({ pictures: [{ n: 2, caption: "The class", alt: "a" }, { n: 1, caption: "The tree", alt: "b" }, { n: 9, caption: "x", alt: "x" }] }) };
+        }
         if (kind === "PICTURE_READ") out = { text: JSON.stringify({ picks: [1], caption: "A class and two objects made from it.", alt: "A class and two objects" }) };
         if (kind === "chat") {
-          const results = body.messages.filter((m: any) => m.role === "tool").map(text);
-          if (tools.includes("show_picture") && !results.length && text(last).includes("SHOW")) out = { call: { name: "show_picture", arguments: JSON.stringify({ query: "class objects diagram", shows: "a class and its objects" }) } };
-          else out = { text: results.length ? "A class is a plan:\n\n[picture 1]\n\nObjects follow it. [picture 7]" : "Words only. [picture 1]" };
+          chatSystem = system;
+          out = { text: answer };
         }
         res.writeHead(200, { "content-type": "text/event-stream" });
         res.write(`data: ${JSON.stringify({ choices: [{ delta: out.call ? { tool_calls: [{ index: 0, id: "c1", type: "function", function: out.call }] } : { content: out.text } }] })}\n\n`);
@@ -241,6 +278,7 @@ d("pictures in lessons and chat", () => {
   });
   beforeEach(() => {
     clearWebSearchCache();
+    clearPictureSearches();
     searches = [];
     fetched = [];
     seen = [];
@@ -385,34 +423,74 @@ d("pictures in lessons and chat", () => {
     return { chatId, events, saved: saved! };
   };
 
-  it("chat finds a picture on its own and places it; marks without a picture go", async () => {
-    const { chatId, events, saved } = await chat("SHOW me what a class is");
-    expect(events.filter((e) => e.event === "step").map((e) => [e.data.tool, e.data.running, e.data.outcome])).toEqual([["show_picture", true, undefined], ["show_picture", false, "1"]]);
-    expect(events.find((e) => e.event === "pictures")!.data.images).toHaveLength(1);
-    expect(saved.content).toBe("A class is a plan:\n\n[picture 1]\n\nObjects follow it. ");
-    expect(saved.images).toEqual([expect.objectContaining({ site: "commons.wikimedia.org", checked: "seen" })]);
-    // No addresses of others' pictures kept with the answer.
-    expect(JSON.stringify(saved.images)).not.toContain("pics.example.org");
-    // Metered as chat; an export says what the picture shows and where it is.
+  const ONE = "[[pictures: one | class objects illustration]]";
+  const GALLERY = "[[pictures: gallery | OOP classes illustration]]";
+
+  it("chat places pictures where the answer asks; words never wait; a mark in code is only text", async () => {
+    answer = `A class is a plan.\n\n${ONE}\n\nObjects follow it.\n\n\`\`\`\n[[pictures: one | in code]]\n\`\`\``;
+    const { chatId, events, saved } = await chat("What is a class?");
+    expect(chatSystem).toContain("[[pictures: gallery |");
+    const order = events.map((e) => e.event).filter((e) => ["delta", "pictures", "done"].includes(e));
+    expect(order.at(0)).toBe("delta");
+    expect(order.slice(-2)).toEqual(["pictures", "done"]);
+    expect(events.find((e) => e.event === "pictures")!.data).toMatchObject({ mark: ONE, group: { layout: "one", items: [{ checked: "seen" }] } });
+    expect(saved.content).toBe(answer);
+    expect(saved.images).toEqual([{ mark: ONE, layout: "one", items: [expect.objectContaining({ site: "commons.wikimedia.org" })] }]);
+    // The checker sees the question and the words before the mark.
+    expect(seen.find((s) => s.kind === "PICTURE_PICK")!.user).toMatch(/What is a class\?[\s\S]*A class is a plan\./);
     expect((await h.db.select().from(usageEvent).where(eq(usageEvent.modelId, ids.seeing!))).some((x) => x.section === "chat")).toBe(true);
     expect((await h.call(h.alice, "GET", `/api/chats/${chatId}/export?format=md`)).body).toContain("Picture: Notice the arrows");
-    expect((await chat("Hello there, tell me about classes")).saved.content).toBe("Words only. ");
+    // The next answer in the chat brings another picture, and isn't shown the old mark.
+    const r = await h.call(h.alice, "POST", `/api/chats/${chatId}/messages`, { content: "And objects?", parentId: saved.id, modelId: ids.blind });
+    expect(r.status).toBe(200);
+    expect(seen.findLast((s) => s.kind === "PICTURE_PICK")).toBeTruthy();
+    const all = (await h.db.select().from(message).where(eq(message.chatId, chatId))).flatMap((m) => m.images ?? []).flatMap((g) => g.items.map((i) => i.id));
+    expect(new Set(all).size).toBe(all.length);
   });
 
-  it("chat isn't offered pictures where web search in chat, or pictures, are off", async () => {
-    await settings({ chatWebSearch: false });
-    expect((await chat("SHOW me what a class is")).saved.images).toBeNull();
-    await settings({ chatWebSearch: true, webImages: "off" });
-    await chat("SHOW me what a class is");
-    expect(seen.some((s) => s.tools.includes("show_picture"))).toBe(false);
+  it("a gallery in one look, only real candidates, and two places never show the same picture", async () => {
+    answer = `Overview.\n\n${GALLERY}\n\n## Detail\n\n[[pictures: side | class blueprint]]\nMore.`;
+    const { saved } = await chat("Show me OOP");
+    expect(saved.images![0]).toMatchObject({ mark: GALLERY, layout: "gallery" });
+    const shown = saved.images!.flatMap((g) => g.items.map((i) => i.id));
+    expect(shown.length).toBe(2);
+    expect(new Set(shown).size).toBe(2);
+    expect(seen.filter((s) => s.kind === "PICTURE_GALLERY")).toHaveLength(1);
+  });
+
+  it("nothing good enough, or too slow: the mark goes and the words stay", async () => {
+    use = false;
+    answer = `Before.\n\n${ONE}\n\nAfter.`;
+    expect((await chat("What is a class?")).saved).toMatchObject({ content: "Before.\n\nAfter.", images: null });
+    use = true;
+    let release = () => {};
+    hold = new Promise((r) => (release = r));
+    const wait = pictureWait.ms;
+    pictureWait.ms = 300;
+    answer = `Before.\n\n${GALLERY}\n\nAfter.`;
+    expect((await chat("What is a class?")).saved).toMatchObject({ content: "Before.\n\nAfter.", images: null });
+    pictureWait.ms = wait;
+    release();
+  });
+
+  it("where web search in chat or pictures are off, the model isn't told and marks aren't searched", async () => {
+    answer = `Words. ${ONE}`;
+    for (const off of [{ chatWebSearch: false }, { chatWebSearch: true, webImages: "off" }]) {
+      await settings(off);
+      expect((await chat("What is a class?")).saved).toMatchObject({ content: "Words. ", images: null });
+      expect(chatSystem).not.toContain("[[pictures:");
+    }
     expect(searches).toEqual([]);
     await settings({ webImages: "web" });
+    // Kept for housekeeping below.
+    answer = `Words.\n\n${ONE}`;
+    await chat("What is a class?");
   });
 
   it("housekeeping removes only what nothing shows, a day after it was last used", async () => {
     await h.db.execute(sql`update web_image set used_at = now() - interval '2 days'`);
     const before = await h.db.select().from(webImage);
-    const used = new Set([...(await h.db.select().from(courseLesson)).flatMap((l) => l.images?.items ?? []), ...(await h.db.select().from(message)).flatMap((m) => m.images ?? [])].map((i) => i.id));
+    const used = new Set([...(await h.db.select().from(courseLesson)).flatMap((l) => l.images?.items ?? []), ...(await h.db.select().from(message)).flatMap((m) => m.images ?? []).flatMap((g) => g.items)].map((i) => i.id));
     expect(used.size).toBeGreaterThan(0);
     expect(await purgeWebImages(h.db, h.storage)).toBe(before.length - used.size);
     await h.db.delete(course).where(eq(course.id, courseId));
@@ -425,6 +503,8 @@ d("pictures in lessons and chat", () => {
   });
 
   it("an answer as plain text says what its pictures show", () => {
-    expect(picturesAsText("A\n\n[picture 1]\n\n[Picture 2]", [{ caption: "Two *objects*", pageUrl: "https://a.org/p" } as any])).toBe("A\n\n*Picture: Two objects* (https://a.org/p)\n\n");
+    const group = { mark: ONE, layout: "one" as const, items: [{ caption: "Two *objects*", pageUrl: "https://a.org/p" } as any] };
+    expect(picturesAsText(`A\n\n${ONE}\n\n${GALLERY}`, [group])).toBe("A\n\n*Picture: Two objects* (https://a.org/p)\n\n");
+    expect(withoutPictures(`A\n\n${ONE}\n\nB`)).toBe("A\n\nB");
   });
 });

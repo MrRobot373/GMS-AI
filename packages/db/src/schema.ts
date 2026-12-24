@@ -491,8 +491,8 @@ export const message = pgTable(
     reasoning: text("reasoning"),
     /** Files this answer made in the chat's folder (Python in chat), to download. */
     files: jsonb("files").$type<MessageFile[]>(),
-    /** Pictures from the web this answer shows, numbered as its text places them ("[picture 1]"). */
-    images: jsonb("images").$type<ShownImage[]>(),
+    /** Pictures from the web this answer shows, each group where its text has the mark (splitPictures in @aatmiq/shared). */
+    images: jsonb("images").$type<PictureGroup[]>(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1661,6 +1661,13 @@ export interface ShownImage {
   licenceUrl?: string | null;
   /** "seen": a vision model looked at it; "described": chosen by its published description (no vision model available). */
   checked: "seen" | "described";
+}
+
+/** The pictures found for one mark in an answer. */
+export interface PictureGroup {
+  mark: string;
+  layout: "one" | "side" | "gallery" | "compare";
+  items: ShownImage[];
 }
 
 export interface LessonImage extends ShownImage {

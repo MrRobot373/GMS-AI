@@ -1,5 +1,5 @@
 /**
- * Pictures from the web, for lessons (lesson-images.ts) and chat answers (the show_picture tool): found, checked and
+ * Pictures from the web, for lessons (lesson-images.ts) and chat answers (chat-pictures.ts): found, checked and
  * kept so that what people see is a real picture that helps. See docs/15-gem-ai.md#pictures.
  *
  * 1. Found: Wikimedia Commons (freely licensed, with who made each one), and the organization's own search provider's
@@ -10,9 +10,9 @@
  *    says whether it shows what's needed, agrees with the text and is readable. No yes, no picture.
  *    Without a vision model only Commons pictures are used, chosen by their published descriptions.
  */
-import { and, eq, inArray, lt, sql, webImage, type DB, type ShownImage } from "@aatmiq/db";
+import { and, eq, inArray, lt, sql, webImage, type DB, type PictureGroup, type ShownImage } from "@aatmiq/db";
 import type { ChatMessage } from "@aatmiq/model-gateway";
-import { PICTURE_MARK, type WebImagesMode } from "@aatmiq/shared";
+import { withoutPictures, type WebImagesMode } from "@aatmiq/shared";
 import { randomBytes } from "node:crypto";
 import { chown, lstat, mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -153,8 +153,36 @@ export async function searchCommons(deps: WebSearchDeps, query: string, max = 8)
     });
 }
 
+/**
+ * One picture search at a time, and the same one not again within the hour: a SearXNG passes each on to several engines,
+ * and ones that get a handful at once stop answering, which leaves only the poorest results.
+ */
+const recent = new Map<string, { at: number; found: FoundImage[] }>();
+const RECENT_MS = 60 * 60_000;
+const RECENT_MAX = 300;
+let inTurn: Promise<unknown> = Promise.resolve();
+
+export function clearPictureSearches() {
+  recent.clear();
+}
+
+function searchInTurn(deps: WebSearchDeps, query: string): Promise<FoundImage[]> {
+  const key = `${deps.provider}|${deps.url ?? ""}|${query.toLowerCase()}`;
+  const run = async () => {
+    const hit = recent.get(key);
+    if (hit && Date.now() - hit.at < RECENT_MS) return hit.found;
+    const found = await searchProviderImages(deps, query);
+    if (found.length) recent.set(key, { at: Date.now(), found });
+    if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
+    return found;
+  };
+  const mine = inTurn.then(run, run);
+  inTurn = mine.catch(() => undefined);
+  return mine;
+}
+
 /** The provider's picture search. Ollama has none. */
-export async function searchProviderImages(deps: WebSearchDeps, query: string, max = 40): Promise<FoundImage[]> {
+export async function searchProviderImages(deps: WebSearchDeps, query: string, max = 150): Promise<FoundImage[]> {
   if (!webSearchReady(deps)) return [];
   type Row = { image: unknown; page: unknown; title: unknown; description?: unknown };
   let rows: Row[] = [];
@@ -207,7 +235,7 @@ export function byTitle(found: FoundImage[], query: string): FoundImage[] {
  */
 export async function findCandidates(o: Pick<PictureDeps, "search" | "mode" | "look">, query: string, exclude = new Set<string>()): Promise<FoundImage[]> {
   // Without a vision model nothing from an unknown site is shown: its title says little about what's in the picture.
-  const web = o.mode === "web" && o.look ? searchProviderImages(o.search, query) : Promise.resolve([]);
+  const web = o.mode === "web" && o.look ? searchInTurn(o.search, query) : Promise.resolve([]);
   const settled = await Promise.allSettled([searchCommons(o.search, query), web]);
   const [commons, others] = settled.map((r) => (r.status === "fulfilled" ? r.value : [])) as [FoundImage[], FoundImage[]];
   // Both searches failing is a failure, not "nothing found".
@@ -430,8 +458,51 @@ export function pickByDescriptionMessages(w: PictureWanted, found: FoundImage[])
   ];
 }
 
+export function galleryMessages(w: PictureWanted, count: number, max: number, sheet: string): ChatMessage[] {
+  return [
+    {
+      role: "system",
+      content: [
+        "You choose pictures for a small gallery that gives someone an overview. <<GEM:PICTURE_GALLERY>>",
+        `You are shown ${count} candidate pictures in one image, numbered in the black bar above each.`,
+        `Reply with one JSON object only: {"pictures": [{"n": number, "caption": string, "alt": string}]}: at most ${max}, best first; [] when none would do.`,
+        "Rules:",
+        ...RULES,
+        "- Each must show something the others don't: another view, part or example. Never two of the same picture.",
+        "- Prefer sharp colour photos of the real thing, or colourful, well-drawn illustrations.",
+        "caption: a few words to one sentence on what is really in that picture, in the language of the text. alt: the same for someone who can't see it. No links.",
+      ].join("\n"),
+    },
+    { role: "user", content: [`Wanted: ${w.shows}`, "", "The text it goes with:", w.context.slice(0, 1500)].join("\n"), images: [sheet] },
+  ];
+}
+
+const gallerySchema = z.object({ pictures: z.array(z.object({ n: z.coerce.number(), caption: line(200).catch(""), alt: line(200).catch("") })).max(20).catch([]) });
+
 /** Real numbers of the list, each once. */
 const real = (picks: number[], n: number) => [...new Set(picks)].filter((x) => Number.isInteger(x) && x >= 1 && x <= n);
+
+/** The candidates that load and are usable: a few at a time, in order, until the sheet is full. */
+async function fetchSheet(d: PictureDeps, found: FoundImage[]): Promise<Picture[]> {
+  const pictures: Picture[] = [];
+  for (let i = 0; i < Math.min(found.length, FETCH_MAX) && pictures.length < SHEET_MAX; i += SHEET_MAX)
+    for (const p of await Promise.all(found.slice(i, Math.min(i + SHEET_MAX, FETCH_MAX)).map((f) => fetchPicture(d.search, f)))) if (p && pictures.length < SHEET_MAX) pictures.push(p);
+  return pictures;
+}
+
+/**
+ * Up to `max` different pictures of one subject, chosen in one look at the candidates side by side. Without a vision
+ * model, the one picture a description supports.
+ */
+export async function findGallery(d: PictureDeps, w: PictureWanted, max = 4): Promise<(ShownImage & { imageUrl: string })[]> {
+  if (!d.look) return [await findPicture(d, w)].filter((p) => p !== null);
+  const pictures = await fetchSheet(d, await findCandidates(d, w.query, w.exclude));
+  if (!pictures.length) return [];
+  const chosen = await d.look(galleryMessages(w, pictures.length, max, await contactSheet(pictures)), gallerySchema);
+  const out: (ShownImage & { imageUrl: string })[] = [];
+  for (const n of real(chosen.pictures.map((p) => p.n), pictures.length).slice(0, max)) out.push(await savePicture(d, pictures[n - 1]!, chosen.pictures.find((p) => p.n === n)!, "seen"));
+  return out;
+}
 
 /** One picture for `w`, checked and saved; null when nothing good enough was found. Throws when a search or a model failed. */
 export async function findPicture(d: PictureDeps, w: PictureWanted): Promise<(ShownImage & { imageUrl: string }) | null> {
@@ -444,10 +515,7 @@ export async function findPicture(d: PictureDeps, w: PictureWanted): Promise<(Sh
     const p = n ? await fetchPicture(d.search, listed[n - 1]!) : null;
     return p ? savePicture(d, p, { caption: r.caption, alt: r.alt }, "described") : null;
   }
-  const pictures: Picture[] = [];
-  // A few at a time, in order, until the sheet is full.
-  for (let i = 0; i < Math.min(found.length, FETCH_MAX) && pictures.length < SHEET_MAX; i += SHEET_MAX)
-    for (const p of await Promise.all(found.slice(i, Math.min(i + SHEET_MAX, FETCH_MAX)).map((f) => fetchPicture(d.search, f)))) if (p && pictures.length < SHEET_MAX) pictures.push(p);
+  const pictures = await fetchSheet(d, found);
   if (!pictures.length) return null;
   const { picks } = await d.look(pickPictureMessages(w, pictures.length, await contactSheet(pictures)), picksSchema);
   for (const n of real(picks, pictures.length).slice(0, 2)) {
@@ -535,7 +603,10 @@ export async function purgeWebImages(db: DB, storage: Storage): Promise<number> 
     where w.used_at < ${old.toISOString()}::timestamptz and w.id not in (
       select i->>'id' from course_lesson l cross join lateral jsonb_array_elements(l.images->'items') i where jsonb_typeof(l.images->'items') = 'array'
       union
-      select i->>'id' from message m cross join lateral jsonb_array_elements(m.images) i where jsonb_typeof(m.images) = 'array'
+      select i->>'id' from message m
+        cross join lateral jsonb_array_elements(m.images) g
+        cross join lateral jsonb_array_elements(coalesce(g->'items', '[]'::jsonb)) i
+        where jsonb_typeof(m.images) = 'array'
     ) limit 500`)) as unknown as { id: string; key: string }[];
   if (!rows.length) return 0;
   // Only ones still unused: a picture found again since the list was made has a new usedAt.
@@ -545,8 +616,7 @@ export async function purgeWebImages(db: DB, storage: Storage): Promise<number> 
 }
 
 /** An answer for a file or a page without pictures: each one as a line saying what it shows and where it is. */
-export const picturesAsText = (text: string, images: ShownImage[] | null | undefined): string =>
-  text.replace(PICTURE_MARK, (_, n: string) => {
-    const i = images?.[Number(n) - 1];
-    return i ? `*Picture: ${i.caption.replace(/[*_[\]]/g, "")}* (${i.pageUrl})` : "";
-  });
+export const picturesAsText = (text: string, groups: PictureGroup[] | null | undefined): string =>
+  withoutPictures(text, (m) =>
+    (groups?.find((g) => g.mark === m.mark)?.items ?? []).map((i) => `*Picture: ${i.caption.replace(/[*_[\]]/g, "")}* (${i.pageUrl})`).join("\n\n"),
+  );
