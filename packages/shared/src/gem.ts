@@ -47,7 +47,15 @@ export interface GemSettings {
   chatSandbox: boolean;
   /** Chat AI may use the person's connected apps (Admin → Work AI → Connectors), asking before anything that changes. */
   chatConnectors: boolean;
+  /**
+   * Pictures from the web in lessons and answers: from any site, only freely licensed ones, or none. Null until an admin
+   * chooses: they then follow web search (ask pictureMode() in the API, not this field).
+   */
+  webImages: WebImagesMode | null;
 }
+
+export const WEB_IMAGES_MODES = ["web", "free", "off"] as const;
+export type WebImagesMode = (typeof WEB_IMAGES_MODES)[number];
 
 export const DEFAULT_GEM_SETTINGS: GemSettings = {
   modules: { learning: true, calculators: true, knowledge: true },
@@ -63,6 +71,7 @@ export const DEFAULT_GEM_SETTINGS: GemSettings = {
   lessonCheckAuto: true,
   chatSandbox: true,
   chatConnectors: true,
+  webImages: null,
 };
 
 const webUrl = z.url({ protocol: /^https?$/, error: "Use an http:// or https:// address" });
@@ -85,6 +94,7 @@ export const gemSettingsSchema = z.object({
   lessonCheckAuto: z.boolean().optional(),
   chatSandbox: z.boolean().optional(),
   chatConnectors: z.boolean().optional(),
+  webImages: z.enum(WEB_IMAGES_MODES).optional(),
 });
 
 /** Admin → Settings → Web search → Test: what's given is tried, the rest comes from what's saved. */

@@ -22,7 +22,7 @@ same job.
 | Program | The Agent AI engine's server (`serve --pure`) per task, on 127.0.0.1 with a random password, as the task's own Unix user |
 | Model | the task's model through Aatmiq's gateway (`/llm/v1`), with the model's context size: admins' models, quotas and usage apply |
 | Its own tools | bash, read, write, edit, glob, grep, list, todo list, sub-agents (task), skills |
-| Aatmiq's tools | web_search, web_fetch, browser_*, documents_*, calculators_*, task_recall, from `packages/harness/agent-plugin/mcp.mjs` (an MCP server over stdio) |
+| Aatmiq's tools | web_search, web_fetch, web_image, browser_*, documents_*, calculators_*, task_recall, from `packages/harness/agent-plugin/mcp.mjs` (an MCP server over stdio) |
 | Connectors | The task's connectors as the Agent AI engine's remote MCP servers |
 | Approvals | every action asks; Work AI's rules answer at once for safe ones and send risky ones to the person (deleting, installing, network, connector tools marked for approval, anything outside the task's folder) |
 | Off | The Agent AI engine's own web search and fetch (they would bypass the organization's search), plugins from npm (`--pure`), update checks, sharing, language servers |

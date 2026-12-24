@@ -97,6 +97,9 @@ If your admin has switched them on, three more items sit in the sidebar
   one. If your admin checks lessons, a badge by the title says *Checked* (and how many corrections
   a second model made) or *Not checked*; *How this lesson was checked*, at the end, lists the
   corrections, the arithmetic and the web sources. *Check this lesson* checks one written earlier.
+  Pictures from the web appear under the headings they explain, a little after the lesson itself, each with its
+  source; remove one that doesn't help, or use *Find pictures* on an older lesson. Chat shows pictures too, when seeing
+  explains better than words.
   Each lesson has up to seven videos; rate them *Helpful*, *Okay* or *Not helpful* to help pick
   better ones for everyone in your organization (a video you mark Not helpful folds away, with
   *Undo*).

@@ -536,4 +536,8 @@ export const HI: Record<string, string> = {
   "Knowledge answers from a project's documents: use it in a chat inside a project.": "जानकारी किसी प्रोजेक्ट के दस्तावेज़ों से जवाब देता है: इसे प्रोजेक्ट के अंदर की चैट में इस्तेमाल करें।",
   "Computer AI is no longer offered. Use Work AI or Agent AI.": "Computer AI अब उपलब्ध नहीं है। Work AI या Agent AI इस्तेमाल करें।",
   "{displayName} couldn't be reached to sign you in. Try again in a moment.": "आपको साइन इन करने के लिए {displayName} तक नहीं पहुँचा जा सका। थोड़ी देर में फिर कोशिश करें।",
+  "Pictures are turned off for your organization.": "आपके संगठन के लिए चित्र बंद हैं।",
+  "That picture isn't in this lesson.": "वह चित्र इस पाठ में नहीं है।",
+  "That picture isn't here any more.": "वह चित्र अब यहाँ नहीं है।",
+  "That connector was removed.": "वह कनेक्टर हटा दिया गया है।",
 };

@@ -62,6 +62,7 @@ import {
   type ReviewReport,
 } from "./work-review";
 import { ACCEPTANCE_FILE, acceptanceBrief, checklistText, CHECKLIST_RULES, isBuildRequest, loadAcceptance, planAcceptance, saveAcceptance, type Acceptance } from "./work-spec";
+import { pictureMode } from "./pictures";
 import { webSearchReady } from "./web-search";
 
 /** The server's own folder (the workspace root, where its .env and code are): the nearest folder above with pnpm-workspace.yaml. */
@@ -1116,6 +1117,7 @@ export class WorkRunner {
           askForNetwork: !settings.allowNetwork,
           ...(task.parentId ? { review: true } : {}),
           webSearch: webSearchReady(await workWebSearchDeps(this.ctx)),
+          webImages: (await pictureMode(this.ctx, "work")) !== "off" && (!inContainer || !!l.internet),
           browser: (l.browser = settings.browser && !!this.ctx.browser?.available),
           calculators: await this.calculatorsOn(task.userId, task.workspaceId),
           skillsDir,

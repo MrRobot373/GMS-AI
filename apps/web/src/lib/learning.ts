@@ -1,6 +1,7 @@
 /** GEM AI Learning: types and queries (apps/api/src/routes/learning.ts). */
 import { useQuery } from "@tanstack/react-query";
 import type { CourseLevel, VideoRating, VideoReason } from "@aatmiq/shared";
+import type { ShownImage } from "@/components/picture";
 import { get } from "./api";
 import { msg } from "@/i18n";
 
@@ -155,6 +156,20 @@ export interface LessonVideo {
   counts: VideoCounts;
 }
 
+export interface LessonImage extends ShownImage {
+  /** The heading it's under (null: the part's opening). */
+  part: "theory" | "explanation";
+  heading: string | null;
+}
+
+/** Why a lesson has no pictures. */
+export const PICTURE_NOTES = {
+  none_found: msg("No picture good enough was found for this lesson."),
+  not_needed: msg("Nothing in this lesson seemed clearer as a picture."),
+  failed: msg("The picture search didn't work this time."),
+  quota: msg("Your token allowance ran out before pictures were found."),
+} as const;
+
 /** What's happening while a lesson is written (or checked). */
 export type LessonStage = "researching" | "writing" | "checking" | "videos";
 
@@ -201,6 +216,10 @@ export interface LessonDetail {
   content: LessonContent | null;
   videos: LessonVideo[] | null;
   videosNote: "not_configured" | "quota" | "unavailable" | "blocked" | null;
+  /** Pictures from the web, found after the lesson is written; null: never looked for. */
+  images: { status: "finding" | "ready"; note: keyof typeof PICTURE_NOTES | null; items: LessonImage[] } | null;
+  /** Pictures are on and this is the person's course: "Find pictures" is offered. */
+  canPicture: boolean;
   verification: LessonVerification | null;
   /** `error`: why a version that wasn't made failed (a check that didn't finish, say). */
   versions: { version: number; status: LessonStatus; current: boolean; stage: LessonStage | null; error: string | null; createdAt: string }[];
@@ -250,7 +269,7 @@ export function useLesson(courseId: string, ordinal: number | null, version?: nu
     queryKey: ["lesson", courseId, ordinal, version ?? null],
     queryFn: () => get<LessonDetail>(`/api/learning/courses/${courseId}/lessons/${ordinal}${version ? `?version=${version}` : ""}`),
     enabled: ordinal !== null,
-    refetchInterval: (q) => (q.state.data?.status === "generating" || q.state.data?.versions.some((v) => v.status === "generating") ? 2000 : false),
+    refetchInterval: (q) => (q.state.data?.status === "generating" || q.state.data?.images?.status === "finding" || q.state.data?.versions.some((v) => v.status === "generating") ? 2000 : false),
   });
 }
 

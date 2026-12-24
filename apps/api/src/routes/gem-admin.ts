@@ -7,6 +7,7 @@ import { badRequest } from "../errors";
 import { localeOf, msg, tr } from "../i18n";
 import { gemStored, getGemSettings, storedWebKeys, videoDeps, webSearchSetup } from "../services/gem";
 import { videoFeedbackReport, videoInfo } from "../services/lesson-videos";
+import { pictureMode } from "../services/pictures";
 import { webSearch, WebSearchError, webSearchReady, type WebSearchDeps } from "../services/web-search";
 import { isVideoId, ytDlpStatus } from "../services/youtube";
 
@@ -22,11 +23,13 @@ export async function gemAdminRoutes(app: FastifyInstance, ctx: AppContext) {
     const u = await requireUser(ctx, req);
     requireOrgCap(u, "org.branding.manage");
     const stored = await gemStored(db);
-    const [settings, deps, yt, web] = await Promise.all([getGemSettings(db), videoDeps(ctx), ytDlpStatus(ctx.ytDlp), webSearchSetup(ctx)]);
+    const [settings, deps, yt, web, lessonPictures] = await Promise.all([getGemSettings(db), videoDeps(ctx), ytDlpStatus(ctx.ytDlp), webSearchSetup(ctx), pictureMode(ctx, "learning")]);
     return {
       ...settings,
       // Why Python in chat can't run on this server (null: it can).
       chatSandboxProblem: ctx.chatSandbox.unavailable(),
+      // The choice in use: until one is made here, pictures follow web search.
+      webImages: settings.webImages ?? lessonPictures,
       // The choice in use, which WEB_SEARCH_PROVIDER fills in until one is made here.
       webProvider: web.provider ?? "off",
       youtube: stored.youtubeKeyEnc ? "settings" : ctx.cfg.youtubeApiKey ? "environment" : "none",
@@ -81,6 +84,8 @@ export async function gemAdminRoutes(app: FastifyInstance, ctx: AppContext) {
       lessonCheckAuto: body.lessonCheckAuto ?? cur.lessonCheckAuto,
       chatSandbox: body.chatSandbox ?? cur.chatSandbox,
       chatConnectors: body.chatConnectors ?? cur.chatConnectors,
+      // Left unset until chosen here, so pictures follow web search.
+      ...(body.webImages ? { webImages: body.webImages } : {}),
     };
     await db.update(organization).set({ gemSettings: next }).where(eq(organization.id, org.id));
     await audit(ctx, {
@@ -101,6 +106,7 @@ export async function gemAdminRoutes(app: FastifyInstance, ctx: AppContext) {
         lessonCheckAuto: next.lessonCheckAuto,
         chatSandbox: next.chatSandbox,
         chatConnectors: next.chatConnectors,
+        webImages: next.webImages ?? null,
       },
     });
     return { ok: true };

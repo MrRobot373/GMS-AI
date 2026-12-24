@@ -4,7 +4,7 @@
  * everyone in the workspace once a reviewer has approved it (read-only, each with their own
  * progress). Anyone else gets "not found".
  */
-import { and, asc, course, courseLesson, courseLessonReport, courseLessonState, desc, eq, inArray, isNotNull, isNull, ne, sql, user, videoFeedback, type CourseLatest, type CourseReview, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
+import { and, asc, course, courseLesson, courseLessonReport, courseLessonState, desc, eq, inArray, isNotNull, isNull, ne, sql, user, videoFeedback, webImage, type CourseLatest, type CourseReview, type DB, type LessonVerification, type LessonVideo } from "@aatmiq/db";
 import { courseCreateSchema, courseReviewSchema, courseUpdateSchema, lessonReportSchema, lessonStateSchema, videoFeedbackSchema, workspaceCan, type WorkspaceRole } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import { LATEST_FRESH_MS } from "../services/learning-latest";
 import { webSearchReady } from "../services/web-search";
 import { checkLearningLimits, flatLessons, modelFor } from "../services/learning";
 import { blockedAmong, NO_COUNTS, videoCounts } from "../services/lesson-videos";
+import { pictureMode } from "../services/pictures";
 import { isVideoId } from "../services/youtube";
 
 const VIDEO_RECHECK_MS = 7 * 86_400_000;
@@ -370,6 +371,9 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
       error: l.error && tr(locale, l.error),
       verification: verificationIn(locale, l.verification),
       videos: await videosShown(db, u.id, l.videos),
+      images: l.images && { status: l.images.status, note: l.images.note ?? null, items: l.images.items },
+      // "Find pictures" is offered to the owner, where pictures are on.
+      canPicture: role === "owner" && (await pictureMode(ctx, "learning")) !== "off",
       // Why a version that wasn't made failed ("Check this lesson" that didn't finish, say).
       versions: versions.map((v) => ({ ...v, error: v.error && tr(locale, v.error) })),
       state: state ?? null,
@@ -407,6 +411,40 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
         .onConflictDoUpdate({ target: [videoFeedback.userId, videoFeedback.videoId], set: { rating: body.rating, reason, lessonId: holder.id, updatedAt: new Date() } });
     const counts = (await videoCounts(db, [videoId])).get(videoId) ?? NO_COUNTS;
     return { myRating: body.rating, myReason: reason, counts };
+  });
+
+  /** Look for the current lesson's pictures (again): one written before lessons had pictures, or that got none. */
+  app.post<{ Params: { id: string; ordinal: string } }>("/api/learning/courses/:id/lessons/:ordinal/images", async (req) => {
+    const u = await requireUser(ctx, req);
+    const c = await ownCourse(ctx, u, req.params.id);
+    if ((await pictureMode(ctx, "learning")) === "off") throw badRequest("Pictures are turned off for your organization.");
+    const ordinal = ordinalParam(req.params.ordinal);
+    await budgetFirst(c.workspaceId, u.id, c.topic);
+    // Claimed in one statement, so two requests at once start one search.
+    const [l] = await db
+      .update(courseLesson)
+      .set({ images: sql`jsonb_build_object('status', 'finding', 'items', '[]'::jsonb, 'removed', coalesce(${courseLesson.images}->'removed', '[]'::jsonb))`, updatedAt: sql`${courseLesson.updatedAt}` })
+      .where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinal), eq(courseLesson.current, true), eq(courseLesson.status, "ready"), sql`coalesce(${courseLesson.images}->>'status', '') <> 'finding'`))
+      .returning({ id: courseLesson.id });
+    if (l) void ctx.learning.images(c.id, l.id);
+    return { ok: true };
+  });
+
+  /** Take a picture out of a lesson; it isn't offered to that lesson again. */
+  app.delete<{ Params: { id: string; ordinal: string; imageId: string } }>("/api/learning/courses/:id/lessons/:ordinal/images/:imageId", async (req) => {
+    const u = await requireUser(ctx, req);
+    const c = await ownCourse(ctx, u, req.params.id);
+    const { imageId } = req.params;
+    const rows = await db
+      .select({ id: courseLesson.id, images: courseLesson.images })
+      .from(courseLesson)
+      .where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinalParam(req.params.ordinal))));
+    const having = rows.filter((l) => l.images?.items.some((i) => i.id === imageId));
+    if (!having.length) throw notFound("That picture isn't in this lesson.");
+    const [img] = await db.select({ url: webImage.url }).from(webImage).where(eq(webImage.id, imageId));
+    for (const l of having)
+      await ctx.learning.changeImages(l.id, (now) => ({ ...now, items: now.items.filter((i) => i.id !== imageId), removed: [...new Set([...(now.removed ?? []), ...(img ? [img.url] : [])])] }));
+    return { ok: true };
   });
 
   /** Write a lesson that's waiting (or failed). */

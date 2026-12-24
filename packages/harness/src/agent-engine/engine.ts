@@ -127,7 +127,7 @@ function cacheDir(spec: TaskSpec) {
 
 /** Aatmiq's tool names as the Agent AI engine lists them (aatmiq_web_search), in text written for the other engines. */
 export const agentToolNames = (text: string): string =>
-  text.replace(/(?<![\w-])(web_search|web_fetch|browser_[a-z_]+|documents_[a-z_]+|calculators_[a-z_]+|task_recall)\b/g, "aatmiq_$1");
+  text.replace(/(?<![\w-])(web_search|web_fetch|web_image|browser_[a-z_]+|documents_[a-z_]+|calculators_[a-z_]+|task_recall)\b/g, "aatmiq_$1");
 
 const call_args = (a: Record<string, unknown> | undefined) => (a && typeof a === "object" ? a : undefined);
 
@@ -150,7 +150,7 @@ export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
       // Its plugin package, from the shared install (see ./deps): otherwise the first step waits minutes for npm.
       const version = agentEngineVersion();
       if (version) await linkSharedDeps(dirname(skills), version);
-      const tools = [spec.webSearch && "web", spec.browser && "browser", spec.calculators && "calculators", !spec.review && "documents"].filter(Boolean).join(",");
+      const tools = [spec.webSearch && "web", spec.webImages && !spec.review && "images", spec.browser && "browser", spec.calculators && "calculators", !spec.review && "documents"].filter(Boolean).join(",");
       const mcpEnv = { AATMIQ_CONTROL_URL: spec.controlUrl, AATMIQ_TOKEN: spec.token, AATMIQ_TOOLS: tools };
       const configPath = join(home, "opencode.json");
       await writeFile(configPath, `${JSON.stringify(agentEngineConfig(spec, mcpEnv), null, 2)}\n`, { mode: 0o600 });

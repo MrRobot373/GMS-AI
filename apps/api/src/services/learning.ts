@@ -25,6 +25,7 @@ import {
   type CourseOutline,
   type DB,
   type LessonContent,
+  type LessonImages,
   type LessonStage,
   type LessonVerification,
 } from "@aatmiq/db";
@@ -62,6 +63,9 @@ import {
   WRITER_SOURCE_RULES,
   type Research,
 } from "./learning-check";
+import { applyPlan, lessonSections, picturePlanMessages, picturePlanSchema } from "./lesson-images";
+import { pictureDeps, pictureMode } from "./pictures";
+import { findPicture } from "./web-images";
 import { applyPicks, blockedAmong, inSearchOrder, offerable, pickMessages } from "./lesson-videos";
 import { briefBlock, misconceptionsBlock, FACT_SOURCES_TOKENS_MAX, factFallbackQueries, factSources, factsBlock, factsMessages, factsReplySchema, keepFacts } from "./learning-facts";
 import { keepPoints, LATEST_SOURCES_TOKENS_MAX, latestFallbackQueries, latestMessages, latestReplySchema, latestSearchError, latestSources, NO_POINTS, NOTHING_RECENT } from "./learning-latest";
@@ -223,6 +227,8 @@ export const officialDocsQuery = (topic: string, title: string) =>
 
 /** The video pick is a small call with a fallback (search order): it never holds a written lesson up for long. */
 const PICK_TIMEOUT_MS = 45_000;
+/** Planning a lesson's pictures happens after the lesson is shown, so a slow model may take its time. */
+const IMAGES_TIMEOUT_MS = 3 * 60_000;
 /**
  * Each check call: a long reply on the Advanced tier, but never an endless wait. Room for 48,000 tokens at
  * about 50 a second (inkling on the GPU PC reasons before it answers, whatever it's asked).
@@ -237,6 +243,10 @@ interface GenerateOpts<T extends z.ZodType> {
   /** What the person asked, for Auto's choice. */
   text: string;
   maxTokens: number;
+  /** What the use is counted under (default "learning"). */
+  section?: "learning" | "chat" | "work";
+  /** A chat's project, when its own allowance pays. */
+  projectId?: string | null;
   /** Ask the router for this difficulty instead of judging `text` (the check asks for "hard"). */
   difficulty?: Difficulty;
   /** Tokens of prompt besides `text` (default 1,500). */
@@ -265,8 +275,8 @@ const choose = (ctx: AppContext, o: ModelAsk) =>
   });
 
 /** Who pays for a call to `m`: 402 when the person's allowance for it is used up. */
-async function budgetFor(ctx: AppContext, workspaceId: string, userId: string, m: Chosen["model"]) {
-  const { status: quota, groupId } = await quotaFor(ctx.db, workspaceId, userId, m);
+async function budgetFor(ctx: AppContext, workspaceId: string, userId: string, m: Chosen["model"], projectId?: string | null) {
+  const { status: quota, groupId } = await quotaFor(ctx.db, workspaceId, userId, m, projectId ?? undefined);
   if (!quota.result.allowed) throw new HttpError(402, "You've used your token allowance for this period.", "quota_exceeded", quota);
   return groupId;
 }
@@ -288,7 +298,7 @@ export async function modelFor(ctx: AppContext, o: ModelAsk): Promise<Chosen> {
 export async function generateJson<T extends z.ZodType>(ctx: AppContext, o: GenerateOpts<T>) {
   const { db } = ctx;
   const { model: m, provider, thinking } = o.model ?? (await choose(ctx, o));
-  const groupId = await budgetFor(ctx, o.workspaceId, o.userId, m);
+  const groupId = await budgetFor(ctx, o.workspaceId, o.userId, m, o.projectId);
   const messages = [...o.messages];
   let tokens = { input: 0, output: 0 };
   let lastError = "";
@@ -324,7 +334,8 @@ export async function generateJson<T extends z.ZodType>(ctx: AppContext, o: Gene
       userId: o.userId,
       modelId: m.id,
       groupId,
-      section: "learning",
+      projectId: o.projectId ?? null,
+      section: o.section ?? "learning",
       inputTokens: r.usage.inputTokens,
       outputTokens: r.usage.outputTokens,
       estimated: r.usage.estimated,
@@ -380,7 +391,7 @@ type CourseRow = { id?: string; workspaceId: string; userId: string; topic: stri
 export class LearningRunner {
   private running = new Map<string, Promise<void>>();
   /** How long the video pick and each check call may take (tests shorten them). */
-  timeouts = { pick: PICK_TIMEOUT_MS, check: CHECK_TIMEOUT_MS };
+  timeouts = { pick: PICK_TIMEOUT_MS, check: CHECK_TIMEOUT_MS, images: IMAGES_TIMEOUT_MS };
   constructor(
     private ctx: AppContext,
     private log: (msg: string, err?: unknown) => void,
@@ -746,6 +757,7 @@ export class LearningRunner {
         verification = buildVerification({ research, model: null, issues: [], calc: [], failed: msg("Lessons are checked when someone asks: use Check this lesson.") });
       }
       await this.setStage(rowId, "videos");
+      const pictures = (await pictureMode(this.ctx, "learning")) !== "off";
       const yt = await this.findVideos(cr, content.videoQueries.length ? content.videoQueries : [`${c.topic} ${cur.title}`], content);
       await db.transaction(async (tx) => {
         // The version it replaces keeps its updatedAt: it wasn't written today (checkLearningLimits counts those).
@@ -763,12 +775,15 @@ export class LearningRunner {
             videos: yt.videos,
             videosNote: yt.note,
             videosCheckedAt: new Date(),
+            // Found next, while the lesson is already there to read.
+            images: pictures ? { status: "finding", items: [], removed: cur.images?.removed ?? [] } : null,
             verification,
             stage: null,
             error: null,
           })
           .where(eq(courseLesson.id, rowId));
       });
+      if (pictures) void this.images(c.id, rowId);
     } catch (e) {
       this.log(`lesson ${ordinal + 1} of course ${courseId} failed`, e);
       // A new version that failed is shown above the lesson, so it says what it was.
@@ -811,8 +826,12 @@ export class LearningRunner {
       }
       // The new version keeps the lesson's videos (and when they were last checked); the one it
       // replaces keeps its updatedAt, as in writeLesson.
-      await db.transaction(async (tx) => {
+      const finding = await db.transaction(async (tx) => {
         await tx.update(courseLesson).set({ current: false, updatedAt: cur.updatedAt }).where(eq(courseLesson.id, cur.id));
+        // Its pictures as they are now: some may have been found or removed since the check began. Still being
+        // looked for: the new version looks for its own.
+        const [now] = await tx.select({ images: courseLesson.images }).from(courseLesson).where(eq(courseLesson.id, cur.id));
+        const images: LessonImages | null = now?.images?.status === "finding" ? { ...now.images, items: [] } : (now?.images ?? null);
         await tx
           .update(courseLesson)
           .set({
@@ -826,14 +845,82 @@ export class LearningRunner {
             videos: cur.videos,
             videosNote: cur.videosNote,
             videosCheckedAt: cur.videosCheckedAt,
+            images,
             verification: checked.verification,
             stage: null,
             error: null,
           })
           .where(eq(courseLesson.id, versionId));
+        return images?.status === "finding";
       });
+      if (finding) void this.images(c.id, versionId);
     } catch (e) {
       await db.update(courseLesson).set({ status: "failed", error: errorText(e), stage: null }).where(eq(courseLesson.id, versionId));
+    }
+  }
+
+  /** Pictures for a ready lesson (its images already "finding"): one lesson of a course at a time, beside the writing. */
+  images(courseId: string, lessonId: string) {
+    return this.run(`images:${courseId}`, () => this.findImages(lessonId));
+  }
+
+  /** Change a lesson's pictures as they are now, so a picture found and one removed at the same moment both count. */
+  async changeImages(lessonId: string, change: (now: LessonImages) => LessonImages) {
+    await this.ctx.db.transaction(async (tx) => {
+      const [l] = await tx.select({ images: courseLesson.images, updatedAt: courseLesson.updatedAt }).from(courseLesson).where(eq(courseLesson.id, lessonId)).for("update");
+      // updatedAt stays: pictures aren't a lesson written today (checkLearningLimits counts those).
+      if (l) await tx.update(courseLesson).set({ images: change(l.images ?? { status: "ready", items: [] }), updatedAt: l.updatedAt }).where(eq(courseLesson.id, lessonId));
+    });
+  }
+
+  /**
+   * What would help is planned from the lesson's text, then each picture is found, checked and shown as soon as it's
+   * ready (web-images.ts). Never fails the lesson: without pictures it reads as before, and says why.
+   */
+  private async findImages(lessonId: string) {
+    const { db } = this.ctx;
+    const [l] = await db.select().from(courseLesson).where(eq(courseLesson.id, lessonId));
+    if (!l?.content || l.images?.status !== "finding") return;
+    const done = (note: LessonImages["note"]) => this.changeImages(lessonId, (now) => ({ ...now, status: "ready", note: now.items.length ? null : note }));
+    try {
+      const [c] = await db.select().from(course).where(eq(course.id, l.courseId));
+      const deps = c && (await pictureDeps(this.ctx, { workspaceId: c.workspaceId, userId: c.userId }, "learning"));
+      if (!c || !deps) return await done("none_found");
+      const sections = lessonSections(l.content);
+      const messages = picturePlanMessages({ title: l.title, topic: c.topic, level: LEVEL_TEXT[c.level], sections });
+      const { value } = await generateJson(this.ctx, {
+        workspaceId: c.workspaceId,
+        userId: c.userId,
+        messages,
+        schema: picturePlanSchema,
+        text: `Choose pictures for a lesson: ${l.title}`,
+        maxTokens: 4000,
+        difficulty: "medium",
+        contextTokens: messages.reduce((n, m) => n + estimateTokens(m.content), 0),
+        timeoutMs: this.timeouts.images,
+      });
+      const plan = applyPlan(sections, value);
+      if (!plan.length) return await done("not_needed");
+      // Never the same picture twice in a lesson, nor one its owner removed.
+      const exclude = new Set(l.images.removed ?? []);
+      let failed = 0;
+      for (const p of plan) {
+        try {
+          const found = await findPicture(deps, { query: p.query, shows: p.shows, context: p.text, exclude });
+          if (!found) continue;
+          const { imageUrl, ...image } = found;
+          exclude.add(imageUrl);
+          await this.changeImages(lessonId, (now) => ({ ...now, items: [...now.items, { ...image, part: p.part, heading: p.heading }] }));
+        } catch (e) {
+          if (e instanceof HttpError) throw e;
+          failed++;
+          this.log(`a picture for lesson ${lessonId} wasn't found`, e);
+        }
+      }
+      await done(failed === plan.length ? "failed" : "none_found");
+    } catch (e) {
+      this.log(`pictures for lesson ${lessonId} failed`, e);
+      await done(e instanceof HttpError && e.statusCode === 402 ? "quota" : "failed");
     }
   }
 
@@ -964,6 +1051,12 @@ export class LearningRunner {
       .update(courseLesson)
       .set({ status: "failed", stage: null, error: msg("The server restarted while this was being written. Try again.") })
       .where(and(eq(courseLesson.status, "generating"), eq(courseLesson.current, false)));
+    // Pictures being looked for: looked for again (any found already are kept off the list, to be found afresh).
+    const picturing = await db.select({ id: courseLesson.id, courseId: courseLesson.courseId }).from(courseLesson).where(and(eq(courseLesson.status, "ready"), sql`${courseLesson.images}->>'status' = 'finding'`));
+    for (const l of picturing) {
+      await this.changeImages(l.id, (now) => ({ ...now, items: [] }));
+      void this.images(l.courseId, l.id);
+    }
     const stuck = await db.select({ id: course.id }).from(course).where(eq(course.status, "generating"));
     for (const s of stuck) void this.outline(s.id);
     // Latest developments being written: the earlier points (if any) stay, with why there are no new ones.

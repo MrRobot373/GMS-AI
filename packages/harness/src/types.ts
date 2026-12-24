@@ -35,6 +35,8 @@ export interface TaskSpec {
   /** Ask before commands that use the network (when the sandbox can't block it). */
   askForNetwork: boolean;
   webSearch: boolean;
+  /** web_image: a checked picture from the web, saved in the task's folder. */
+  webImages?: boolean;
   /** The browser_* tools (a headless browser run by Aatmiq). */
   browser?: boolean;
   /** calculators_search and calculators_run (tested formulas). */

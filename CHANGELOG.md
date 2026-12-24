@@ -9,6 +9,11 @@ without one.
 
 ## Unreleased
 
+- **Pictures in lessons, chat and Work AI.** Diagrams and photos from the web, where seeing helps more than reading: under
+  the headings of a lesson, in chat answers, and in the files Work AI and Agent AI make. Each is checked before anyone sees
+  it (by a model that reads images, when there is one), and shows its source. *Find pictures* adds them to older lessons.
+  On where web search is set up; Admin → Settings → *Pictures in lessons and answers* limits them to freely licensed ones
+  or turns them off ([docs/15-gem-ai.md](docs/15-gem-ai.md#pictures)).
 - **Two built-in skills removed**, since the apps they were for left the connector catalog: `email-calendar-assistant` and
   `work-trackers` (71 remain).
 - **Connectors cope with a poor network.** A call that never got a connection is tried again (up to three times), and a

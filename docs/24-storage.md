@@ -19,6 +19,9 @@ A file counts once, where it lives: a file uploaded into a project counts agains
 uploaded it. A library file linked to a project still counts against its owner. Every version of a file counts until
 it is deleted. A project's own shared server folder (Working in a folder) is the organization's disk and isn't counted.
 
+Pictures from the web in lessons and answers ([15-gem-ai.md](15-gem-ai.md#pictures)) count against nobody: they are kept
+once for everyone, usually 30 to 150 KB each, and removed when nothing shows them.
+
 ## What is refused
 
 Over a limit (the project's when the upload goes into a project, otherwise the person's; and the organization's when

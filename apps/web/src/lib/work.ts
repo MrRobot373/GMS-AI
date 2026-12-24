@@ -199,6 +199,8 @@ export function describeCall(name: string, args: any): { verb: string; target?: 
       return { verb: msg("Searched the web"), target: Array.isArray(a.queries) ? a.queries.join(" · ") : a.query };
     case "web_fetch":
       return { verb: msg("Opened"), target: a.url };
+    case "web_image":
+      return { verb: msg("Looked for a picture of"), target: a.query };
     case "browser_open":
       return { verb: msg("Opened in the browser"), target: a.url };
     case "browser_click":

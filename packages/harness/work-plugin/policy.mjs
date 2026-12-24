@@ -98,7 +98,7 @@ function loopbackOnly(cmd) {
   return urls && hosts.length > 0 && hosts.every((h) => LOOPBACK.test(h));
 }
 
-const CHANGING_TOOLS = new Set(["bash", "pwsh", "write", "edit", "str_replace_editor", "run_code", "web_fetch", "documents_save"]);
+const CHANGING_TOOLS = new Set(["bash", "pwsh", "write", "edit", "str_replace_editor", "run_code", "web_fetch", "web_image", "documents_save"]);
 
 function globToRegExp(glob) {
   const esc = glob.trim().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");

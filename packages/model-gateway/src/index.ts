@@ -419,6 +419,8 @@ function mockReply(messages: ChatMessage[]): string {
   if (sys.includes("<<GEM:OUTLINE>>") || sys.includes("<<GEM:LESSON>>")) return mockLearning(sys, messages.filter((m) => m.role === "user").map((m) => m.content).join("\n"));
   // The lesson check: the demo model finds nothing to correct and hands the lesson back.
   if (sys.includes("<<GEM:CHECK>>")) return mockCheck(messages.find((m) => m.role === "user")?.content ?? "");
+  // Lesson pictures: the demo model can't judge them, so it asks for none.
+  if (sys.includes("<<GEM:PICTURES>>")) return JSON.stringify({ pictures: [] });
   // Lesson videos: the demo model keeps the candidates in search order.
   if (sys.includes("<<GEM:VIDEOS>>")) return mockVideoPicks(messages.find((m) => m.role === "user")?.content ?? "");
   const proj = /This chat is in the project "([^"]+)"(\. Follow the project's instructions)?/.exec(sys);

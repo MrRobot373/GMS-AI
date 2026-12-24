@@ -300,7 +300,7 @@ d("Work AI tools", () => {
   });
 
   const ALL_TOOLS = [
-    "bash", "read", "write", "edit", "glob", "grep", "read_image", "todo_write", "web_search", "web_fetch", "skill",
+    "bash", "read", "write", "edit", "glob", "grep", "read_image", "todo_write", "web_search", "web_fetch", "web_image", "skill",
     "subagent", "subagent_fork", "send_message", "list_agents", "interrupt_agent", "job_list", "job_output", "job_kill",
     // It asks the person when a choice is theirs to make.
     "question",

@@ -2,6 +2,7 @@
  * Work AI end to end through the API: a real Work AI engine runtime, a scripted OpenAI-compatible
  * model and a fake SearXNG, against the test database (TEST_DATABASE_URL).
  */
+import { createCanvas } from "@napi-rs/canvas";
 import { connector, connectorAccount, createDb, eq, model, organization, sql, user, workTask, type DB } from "@aatmiq/db";
 import { APPROVAL_PRESETS } from "@aatmiq/shared";
 import { createHash } from "node:crypto";
@@ -75,6 +76,7 @@ function fakeModel(body: { messages: { role: string; content: unknown }[]; tools
     }
     return say(JSON.stringify({ build: lastUser.includes("tool.py"), milestones: [], items }));
   }
+  if (sys.includes("<<GEM:PICTURE_READ>>")) return say('{"picks": [1], "caption": "A motor cut open.", "alt": "A motor"}');
   if (sys.startsWith("You check an acceptance checklist")) return say('{"add": [], "remove": []}');
   const asking = textOf(body.messages.findLast((m) => m.role === "user" && !/^Current runtime context|^<system-reminder>|^# Environment/.test(textOf(m.content).trim()))?.content);
   if (asking.includes("You are an independent reviewer")) {
@@ -161,7 +163,16 @@ function fakeModel(body: { messages: { role: string; content: unknown }[]; tools
 const pageReads: string[] = [];
 const pagesFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const u = new URL(String(input instanceof Request ? input.url : input));
+  if (u.host === "commons.wikimedia.org")
+    return Response.json({ query: { pages: [{ index: 1, title: "File:Motor.png", imageinfo: [{ mime: "image/png", url: "https://pages.example/motor.png", descriptionurl: "https://commons.wikimedia.org/wiki/File:Motor.png", extmetadata: { Artist: { value: "Asha Rao" }, LicenseShortName: { value: "CC0" } } }] }] } });
   if (u.host !== "pages.example") return fetch(input, init);
+  if (u.pathname === "/motor.png") {
+    const c = createCanvas(800, 500);
+    const g = c.getContext("2d");
+    g.fillStyle = "#336699";
+    g.fillRect(100, 100, 400, 300);
+    return new Response(new Uint8Array(c.toBuffer("image/png")), { headers: { "content-type": "image/png" } });
+  }
   pageReads.push(u.pathname);
   const html = `<html><head><title>Motor efficiency</title></head><body><nav>${"<a href=/x>Menu</a>".repeat(20)}</nav>
     <main><h1>IEC 60034-30-1</h1><table><tr><th>kW</th><th>IE3</th><th>IE4</th></tr><tr><td>7.5</td><td>90.4</td><td>92.6</td></tr></table></main><footer>Footer</footer></body></html>`;
@@ -515,6 +526,27 @@ d("Work AI", () => {
     expect(refused.text).toContain("127.0.0.1 is a private address");
     // The internal route needs a running task's token.
     expect((await app.inject({ method: "POST", url: "/api/internal/work/fetch", payload: { url: "https://pages.example/x" } })).statusCode).toBe(401);
+  }, 60_000);
+
+  it("finds a picture for the agent and saves it in the task's folder, with its credit; not when pictures are off", async () => {
+    const prompt = 'use web_image {"query":"induction motor cutaway","shows":"rotor and stator"}';
+    const r = await call("POST", "/api/work/tasks", { workspaceId, prompt });
+    const t = await waitStatus(r.json.id, "completed", "failed");
+    const result = t.events.find((e) => e.kind === "tool_result")!.data;
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("Saved images/induction-motor-cutaway.jpg (800 x 500)");
+    expect(result.text).toContain("Image: Asha Rao, CC0, https://commons.wikimedia.org/wiki/File:Motor.png");
+    const saved = await readFile(join(workDir, r.json.id, "files", "images", "induction-motor-cutaway.jpg"));
+    expect(saved.subarray(0, 3).toString("hex")).toBe("ffd8ff");
+    expect((await call("GET", `/api/work/tasks/${r.json.id}/files`)).json.files.map((f: { path: string }) => f.path)).toEqual(["images/induction-motor-cutaway.jpg"]);
+    // The internal route needs a running task's token.
+    expect((await app.inject({ method: "POST", url: "/api/internal/work/images", payload: { query: "x" } })).statusCode).toBe(401);
+    expect((await call("PUT", "/api/admin/gem", { webImages: "off" })).status).toBe(200);
+    const off = await call("POST", "/api/work/tasks", { workspaceId, prompt });
+    const t2 = await waitStatus(off.json.id, "completed", "failed");
+    expect(t2.events.find((e) => e.kind === "tool_result")!.data.isError).toBe(true);
+    expect((await call("GET", `/api/work/tasks/${off.json.id}/files`)).json.files).toEqual([]);
+    expect((await call("PUT", "/api/admin/gem", { webImages: "web" })).status).toBe(200);
   }, 60_000);
 
   it("a task in a container without internet reads no web page either; one with internet does", async () => {

@@ -37,6 +37,8 @@ import { getWorkSettings, withoutJunk } from "../services/work";
 import { BrowserError } from "../services/browser";
 import { dispatchCalculatorTool, saveChatCalculation } from "../services/calc-tool";
 import { getGemSettings, workWebSearchDeps } from "../services/gem";
+import { pictureDeps } from "../services/pictures";
+import { asJpeg, findPicture, readPicture, saveInFolder } from "../services/web-images";
 import { fetchPage, PageRefused, webSearch, WebSearchError, webSearchReady } from "../services/web-search";
 import { upstreamProxyFromEnv } from "../services/egress";
 import { RECALL_KINDS, recall } from "../services/work-recall";
@@ -459,6 +461,32 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
       if (!(e instanceof PageRefused) && !late) req.log.info({ err: why }, "web_fetch: page not read");
       return reply.status(422).send({ error: `${b.url} couldn't be read: ${why}.` });
     }
+  });
+
+  /* ───────────── Pictures (the agent's web_image) ───────────── */
+
+  const imageSchema = z.object({ query: z.string().trim().min(1).max(200), shows: z.string().trim().max(500).default("") });
+  app.post(`${BASE}/images`, internal, async (req, reply) => {
+    const t = taskOf(req);
+    const b = parse(imageSchema, req.body);
+    if (!work.internetAllowed(t.taskId)) return reply.status(403).send({ error: "This task has no internet access (Admin → Work AI → Containers → Internet)." });
+    const deps = await pictureDeps(ctx, { workspaceId: t.workspaceId, userId: t.userId }, "work");
+    if (!deps) return reply.status(403).send({ error: "Pictures from the web are turned off (Admin → Settings → GEM AI)." });
+    const shows = b.shows || b.query;
+    let found: Awaited<ReturnType<typeof findPicture>>;
+    try {
+      found = await findPicture(deps, { query: b.query, shows, context: shows });
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      req.log.info({ err: e instanceof Error ? e.message : String(e) }, "web_image: no picture");
+      return reply.status(502).send({ error: "The picture search failed. Go on without this picture." });
+    }
+    if (!found) return { path: null };
+    const { workdir, uid } = work.browserTarget(t.taskId);
+    // JPEG: Word, PowerPoint and PDF libraries read it, and WebP they don't.
+    const path = await saveInFolder(workdir, b.query, await asJpeg((await readPicture(db, ctx.storage, found.id))!), uid);
+    const credit = [`Image: ${found.credit ?? found.site}`, found.licence, found.pageUrl].filter(Boolean).join(", ");
+    return { path, width: found.width, height: found.height, caption: found.caption, credit };
   });
 
   /* ───────────── Documents (the agent's documents_* tools) ───────────── */

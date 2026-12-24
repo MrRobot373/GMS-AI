@@ -382,6 +382,7 @@ Every task gets these (tested one by one and in chains in `apps/api/src/tools.te
 | `read_image` | Look at an image or screenshot (models that see images; others are told plainly). |
 | `todo_write` | The plan in the progress panel. |
 | `web_search`, `web_fetch` | Private web search through Aatmiq's SearXNG; read a public page or PDF ([Reading web pages](#reading-web-pages)). |
+| `web_image` | A checked picture from the web, saved as a JPEG in `images/` with its credit ([Pictures](15-gem-ai.md#pictures)); only when pictures are on. |
 | `browser_open`, `browser_click`, `browser_type`, `browser_select`, `browser_back`, `browser_read`, `browser_screenshot` | A real browser for pages that need JavaScript, clicks or forms ([Browser](#browser)). |
 | `documents_search`, `documents_read`, `documents_save` | The organization's documents in Aatmiq ([Documents](#documents)). |
 | `task_recall` | Search this task's own full record, word for word (what it ran and printed, what was said), by words and time; or read one entry whole. For an exact line from steps that were condensed ([Searching the record](#searching-the-record-after-condensing)). |

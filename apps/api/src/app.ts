@@ -48,6 +48,7 @@ import { scimRoutes } from "./routes/scim";
 import { healthRoutes } from "./routes/health";
 import { learningRoutes } from "./routes/learning";
 import { gemAdminRoutes } from "./routes/gem-admin";
+import { imageRoutes } from "./routes/images";
 import { calculatorRoutes } from "./routes/calculators";
 import { knowledgeRoutes } from "./routes/knowledge";
 import { LearningRunner } from "./services/learning";
@@ -245,6 +246,7 @@ export async function buildApp(
   // GEM AI modules (docs/15-gem-ai.md).
   await gemAdminRoutes(app, ctx);
   await learningRoutes(app, ctx);
+  await imageRoutes(app, ctx);
   await calculatorRoutes(app, ctx);
   await knowledgeRoutes(app, ctx);
 

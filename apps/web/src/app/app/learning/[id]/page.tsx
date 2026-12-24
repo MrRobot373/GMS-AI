@@ -39,22 +39,24 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import type { VideoRating, VideoReason } from "@aatmiq/shared";
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { markdownSections, splitForPicture, type VideoRating, type VideoReason } from "@aatmiq/shared";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { TopBar, TopBarButton } from "@/components/app/frame";
 import { useCanUseModule, useProductName } from "@/components/app/session";
 import { domainOf, webHref } from "@/components/chat/citations";
 import { Equation, MathMarkdown } from "@/components/learning/math-markdown";
+import { Picture } from "@/components/picture";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState, Meter } from "@/components/ui/misc";
 import { Skeleton } from "@/components/ui/spinner";
 import { useT } from "@/i18n";
-import { post, put } from "@/lib/api";
+import { del, post, put } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import {
   LEVEL_NAMES,
   PART_NAMES,
+  PICTURE_NOTES,
   SEVERITY_NAMES,
   STAGE_TEXT,
   VIDEO_REASONS,
@@ -63,6 +65,7 @@ import {
   useLesson,
   type CourseDetail,
   type LessonDetail,
+  type LessonImage,
   type LessonRow,
   type LessonVerification,
   type LessonVideo,
@@ -629,11 +632,75 @@ function NoteBox({ initial, onSave }: { initial: string; onSave: (s: string) => 
   );
 }
 
+/** A lesson part with its pictures: each under the heading it explains, after the first paragraph. */
+function Illustrated({ part, content, images, onRemove }: { part: LessonImage["part"]; content: string; images: LessonImage[]; onRemove?: (id: string) => void }) {
+  const blocks = useMemo(() => {
+    const left = images.filter((i) => i.part === part);
+    if (!left.length) return [{ text: content, pictures: left }];
+    const out: { text: string; pictures: LessonImage[] }[] = [];
+    for (const s of markdownSections(content)) {
+      const here = left.filter((i) => i.heading === s.heading);
+      if (!here.length) {
+        out.push({ text: s.text, pictures: [] });
+        continue;
+      }
+      // A heading used twice has its picture under the first.
+      for (const i of here) left.splice(left.indexOf(i), 1);
+      const [before, after] = splitForPicture(s.text);
+      out.push({ text: before, pictures: here });
+      if (after.trim()) out.push({ text: after, pictures: [] });
+    }
+    // The heading was reworded by a check: the picture still belongs to this part.
+    if (left.length) out.push({ text: "", pictures: left });
+    return out;
+  }, [part, content, images]);
+  return (
+    <>
+      {blocks.map((b, i) => (
+        <Fragment key={i}>
+          {b.text.trim() && <MathMarkdown content={b.text} />}
+          {b.pictures.map((p) => (
+            <Picture key={p.id} image={p} onRemove={onRemove && (() => onRemove(p.id))} />
+          ))}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** While pictures are looked for, and why there are none, with Find pictures for the course's owner. */
+function PictureNote({ l, finding, onFind }: { l: LessonDetail; finding: boolean; onFind: () => void }) {
+  const t = useT();
+  if (l.images?.status === "finding")
+    return (
+      <p className="mt-4 flex items-center gap-1.5 text-[12.5px] text-fg-subtle" role="status">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("Finding pictures for this lesson. You can read on: they appear as they're found.")}
+      </p>
+    );
+  if (l.images?.items.length || !l.canPicture || !l.current) return null;
+  const why = l.images?.note ? t(PICTURE_NOTES[l.images.note]) : null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px] text-fg-subtle">
+      {why && <span>{why}</span>}
+      <Button size="sm" variant="outline" onClick={onFind} loading={finding}>
+        <ImageIcon className="size-3.5" /> {t("Find pictures")}
+      </Button>
+    </div>
+  );
+}
+
 function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: string; onQuizDone: (score: number, total: number) => void }) {
   const t = useT();
   const productName = useProductName();
   const c = l.content!;
   const [checkOpen, setCheckOpen] = useState(false);
+  const qc = useQueryClient();
+  const reload = () => qc.invalidateQueries({ queryKey: ["lesson", courseId, l.ordinal] });
+  const failed = (e: Error) => toast.error(e.message);
+  const find = useMutation({ mutationFn: () => post(`/api/learning/courses/${courseId}/lessons/${l.ordinal}/images`), onSuccess: reload, onError: failed });
+  const remove = useMutation({ mutationFn: (id: string) => del(`/api/learning/courses/${courseId}/lessons/${l.ordinal}/images/${id}`), onSuccess: reload, onError: failed });
+  const shown = l.images?.items ?? [];
+  const removePicture = l.role === "owner" ? (id: string) => remove.mutate(id) : undefined;
   return (
     <div className="mt-3 space-y-8">
       {/* 1. Title and objectives */}
@@ -661,12 +728,13 @@ function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: st
             ))}
           </div>
         )}
-        <MathMarkdown content={c.theory} />
+        <Illustrated part="theory" content={c.theory} images={shown} onRemove={removePicture} />
       </Part>
 
       {/* 3. Explanation */}
       <Part n={3} icon={<Lightbulb />} title={t("Explanation")}>
-        <MathMarkdown content={c.explanation} />
+        <Illustrated part="explanation" content={c.explanation} images={shown} onRemove={removePicture} />
+        <PictureNote l={l} finding={find.isPending} onFind={() => find.mutate()} />
       </Part>
 
       {/* 4. Equations, units, symbols, validity */}

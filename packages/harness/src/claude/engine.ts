@@ -265,6 +265,7 @@ export function briefFor(spec: TaskSpec): string {
     ...(spec.review ? [] : ["- documents_search and documents_read find the organization's own documents, for a task that points to them; save to the person's Documents (documents_save) only when they ask for that."]),
     ...(spec.connectors?.length ? [`- ${connectedApps(spec)}`] : []),
     ...(spec.webSearch ? ["- For the web use the web_search and web_fetch tools (WebSearch and WebFetch are not available here); read a page before you cite it."] : []),
+    ...(spec.webImages && !spec.review ? ["- When something you explain is easier to see than to read (how it is built, looks or works), find a picture with web_image and show it in your answer with its credit; one or two are enough."] : []),
     ...(spec.instructions ? ["", spec.instructions] : []),
   ].join("\n");
 }

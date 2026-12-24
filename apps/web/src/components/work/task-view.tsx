@@ -523,6 +523,7 @@ export function TaskView({ taskId }: { taskId: string }) {
                     <TimelineItem
                       key={it.key}
                       item={it}
+                      taskId={taskId}
                       active={active}
                       onDecide={(id, decision, answers) => decide.mutate({ id, decision, answers })}
                       deciding={decide.isPending ? decide.variables?.id : undefined}
@@ -692,12 +693,14 @@ export function TaskView({ taskId }: { taskId: string }) {
 
 function TimelineItem({
   item,
+  taskId,
   active,
   onDecide,
   deciding,
   onSaveAnswer,
 }: {
   item: Item;
+  taskId: string;
   active: boolean;
   onDecide: OnDecide;
   deciding?: string;
@@ -718,7 +721,7 @@ function TimelineItem({
             <AppLogo className="size-4" />
           </div>
           <div className="pl-6">
-            <Markdown content={item.text} lineBreaks />
+            <Markdown content={item.text} lineBreaks fileUrl={(path) => `/api/work/tasks/${taskId}/files/content?path=${encodeURIComponent(path)}`} />
             {onSaveAnswer && (
               <Button variant="ghost" size="sm" className="mt-1 -ml-2 text-fg-subtle" onClick={() => onSaveAnswer(item.text)} data-testid="save-answer">
                 <BookmarkPlus className="size-3.5" /> {t("Save to project")}

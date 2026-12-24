@@ -448,7 +448,7 @@ d("checked lessons", () => {
     await add("std-1", "standard");
     await add("adv-1", "advanced");
     expect((await h.call(h.owner, "PUT", `/api/admin/workspaces/${h.workspaceId}/models`, { modelIds: [ids["fast-1"], ids["std-1"], ids["adv-1"]], defaultModelId: ids["std-1"] })).status).toBe(200);
-    expect((await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "searxng", webUrl: "http://searx.test", lessonCheckAuto: true })).status).toBe(200);
+    expect((await h.call(h.owner, "PUT", "/api/admin/gem", { webProvider: "searxng", webUrl: "http://searx.test", lessonCheckAuto: true, webImages: "off" })).status).toBe(200);
   }, 60_000);
 
   afterAll(async () => {

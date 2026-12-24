@@ -40,6 +40,31 @@ export function formatPage(p) {
   return lines.join("\n");
 }
 
+/** web_image: a picture from the web, chosen and checked by Aatmiq and saved in the task's folder. */
+export function imageTools(defineTool, call) {
+  return [
+    defineTool({
+      name: "web_image",
+      description:
+        "Find a real picture on the web (a diagram, a photo) for something you are explaining or making: a page, a presentation, a report, an answer. Aatmiq finds one, checks that it shows what you ask for, and saves it as a JPEG in images/ in the working folder. Returns its path, what it shows, and the credit to put under it. Use it for real things and established diagrams; draw charts of data yourself. Never link to images on other sites or make up image addresses.",
+      parameters: {
+        query: { type: "string", required: true, description: "3 to 7 English words naming the thing and the kind of picture. Only the general subject: no private names or details from the task." },
+        shows: { type: "string", required: true, description: "What must be visible in it, in a sentence." },
+      },
+      output: {
+        schema: { type: "object", additionalProperties: false, properties: { text: { type: "string", required: true } } },
+        render: (_args, value) => [{ type: "text", text: value.text }],
+      },
+      timeoutMs: 300_000,
+      async execute(args, exec) {
+        const r = await call("/images", { method: "POST", body: JSON.stringify({ query: String(args?.query ?? ""), shows: String(args?.shows ?? "") }), signal: exec?.signal });
+        if (!r.path) return { text: "No picture good enough was found. Try other words once, or do without: don't use a picture that wasn't checked." };
+        return { text: `Saved ${r.path} (${r.width} x ${r.height}).\nIt shows: ${r.caption}\nCredit to put under it: ${r.credit}\nTo show it in your answer: ![what it shows](${r.path})` };
+      },
+    }),
+  ];
+}
+
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
  * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API

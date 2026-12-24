@@ -436,7 +436,7 @@ function mainRegion(html: string): Region | null {
 }
 
 /** One line of plain text: tags dropped, entities decoded, whitespace collapsed. */
-const plain = (s: string) => decodeEntities(stripInline(s.slice(0, 20_000))).replace(CONTROL, "").replace(/\s+/g, " ").trim();
+export const plain = (s: string) => decodeEntities(stripInline(s.slice(0, 20_000))).replace(CONTROL, "").replace(/\s+/g, " ").trim();
 
 /** Whitespace collapsed, paragraph breaks kept. */
 const tidy = (s: string) =>
@@ -489,7 +489,7 @@ const published = (v: unknown) => {
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** An http(s) link a provider returned, without credentials; null for anything else. */
-function safeUrl(v: unknown): URL | null {
+export function safeUrl(v: unknown): URL | null {
   if (typeof v !== "string" || v.length > 2048) return null;
   try {
     const u = new URL(v);
@@ -528,7 +528,7 @@ function clean(raw: Raw[], max: number, maxChars: number): WebResult[] {
 }
 
 /** One request to the provider; the status says what went wrong, never the key or the body. */
-async function call(deps: WebSearchDeps, url: string | URL, init: RequestInit): Promise<any> {
+export async function call(deps: WebSearchDeps, url: string | URL, init: RequestInit): Promise<any> {
   let res: Response;
   try {
     res = await (deps.fetch ?? fetch)(url, { ...init, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
@@ -550,13 +550,13 @@ async function call(deps: WebSearchDeps, url: string | URL, init: RequestInit): 
   }
 }
 
-const json = (body: unknown, headers: Record<string, string>): RequestInit => ({
+export const json = (body: unknown, headers: Record<string, string>): RequestInit => ({
   method: "POST",
   headers: { "content-type": "application/json", accept: "application/json", ...headers },
   body: JSON.stringify(body),
 });
 
-const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+export const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 
 /** Each provider's request, and its results in one shape. */
 /** What a search may ask of the provider besides the query. */
@@ -923,7 +923,29 @@ const isText = (type: string, any: boolean) =>
  */
 async function loadPage(deps: WebSearchDeps, href: string, o: LoadOptions): Promise<Loaded> {
   const signal = AbortSignal.timeout(o.timeoutMs);
-  const capFor = (type: string) => (isPdf(type.toLowerCase()) ? o.pdfMaxBytes : PAGE_MAX_BYTES);
+  const { url, page } = await getPublic(deps, href, signal, (type) => (isPdf(type.toLowerCase()) ? o.pdfMaxBytes : PAGE_MAX_BYTES));
+  const type = page.type.toLowerCase();
+  if (isPdf(type)) {
+    // A PDF's index is at its end: one cut at the size cap is seldom readable, so it isn't parsed.
+    if (!page.full) throw new PageRefused(`a PDF over ${megabytes(o.pdfMaxBytes)} MB`);
+    const pdf = await pdfRead(page.body, { maxChars: o.maxChars, maxPages: o.pdfMaxPages, signal });
+    const text = tidy(pdf.text);
+    // Cut when pages were left unread (the page limit, or the text budget), not only at the size cap.
+    const cut = text.length > o.maxChars || pdf.pagesRead < pdf.numPages;
+    return { url: url.href, kind: "pdf", title: "", text: clip(text, o.maxChars), cut, pages: { read: pdf.pagesRead, total: pdf.numPages } };
+  }
+  const html = isHtml(type);
+  if (!html && !isText(type, o.anyText)) throw new PageRefused(`${type || "no content type"} isn't read`);
+  const raw = decode(page.body, page.type, html);
+  const text = html ? htmlToText(raw) : tidy(raw);
+  return { url: url.href, kind: html ? "html" : "text", title: html ? pageTitle(raw) : "", text: clip(text, o.maxChars), cut: !page.full || text.length > o.maxChars };
+}
+
+/**
+ * GET at a public address: every hop's address is checked (and is the one connected to), at most 3 redirects. Throws
+ * unless it answers 200. Pages, and the pictures lessons and chat show (web-images.ts), are read through this.
+ */
+export async function getPublic(deps: WebSearchDeps, href: string, signal: AbortSignal, capFor: (type: string) => number): Promise<{ url: URL; page: Page }> {
   let url = safeUrl(href);
   for (let hop = 0; url && hop <= MAX_REDIRECTS; hop++) {
     signal.throwIfAborted();
@@ -947,21 +969,7 @@ async function loadPage(deps: WebSearchDeps, href: string, o: LoadOptions): Prom
       continue;
     }
     if (page.status !== 200) throw new Error(`the page answered ${page.status}`);
-    const type = page.type.toLowerCase();
-    if (isPdf(type)) {
-      // A PDF's index is at its end: one cut at the size cap is seldom readable, so it isn't parsed.
-      if (!page.full) throw new PageRefused(`a PDF over ${megabytes(o.pdfMaxBytes)} MB`);
-      const pdf = await pdfRead(page.body, { maxChars: o.maxChars, maxPages: o.pdfMaxPages, signal });
-      const text = tidy(pdf.text);
-      // Cut when pages were left unread (the page limit, or the text budget), not only at the size cap.
-      const cut = text.length > o.maxChars || pdf.pagesRead < pdf.numPages;
-      return { url: url.href, kind: "pdf", title: "", text: clip(text, o.maxChars), cut, pages: { read: pdf.pagesRead, total: pdf.numPages } };
-    }
-    const html = isHtml(type);
-    if (!html && !isText(type, o.anyText)) throw new PageRefused(`${type || "no content type"} isn't read`);
-    const raw = decode(page.body, page.type, html);
-    const text = html ? htmlToText(raw) : tidy(raw);
-    return { url: url.href, kind: html ? "html" : "text", title: html ? pageTitle(raw) : "", text: clip(text, o.maxChars), cut: !page.full || text.length > o.maxChars };
+    return { url, page };
   }
   throw new PageRefused(url ? "too many redirects" : "not an http(s) link");
 }

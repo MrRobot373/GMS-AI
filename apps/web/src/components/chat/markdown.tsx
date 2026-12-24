@@ -21,6 +21,14 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
+const decodePath = (p: string) => {
+  try {
+    return decodeURIComponent(p).replace(/^\.\//, "");
+  } catch {
+    return p;
+  }
+};
+
 function CodeBlock({ children, className }: { children?: ReactNode; className?: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
@@ -54,6 +62,7 @@ export const Markdown = memo(function Markdown({
   onCite,
   plainLinks,
   lineBreaks,
+  fileUrl,
 }: {
   content: string;
   citations?: Citation[] | null;
@@ -66,6 +75,8 @@ export const Markdown = memo(function Markdown({
   plainLinks?: boolean;
   /** Keep single line breaks (a Work AI answer); in chat, Markdown's own rule joins them. */
   lineBreaks?: boolean;
+  /** Where a file in the task's folder is served, so a picture the answer names ("images/motor.jpg") shows. */
+  fileUrl?: (path: string) => string;
 }) {
   return (
     <div className="prose-chat">
@@ -94,6 +105,10 @@ export const Markdown = memo(function Markdown({
               </a>
             );
           },
+          ...(fileUrl && {
+            // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- a file in the task's folder, served by the API
+            img: ({ src, alt }) => (typeof src === "string" && !/^([a-z][a-z0-9+.-]*:|\/)/i.test(src) ? <img src={fileUrl(decodePath(src))} alt={alt ?? ""} loading="lazy" className="max-h-96 rounded-lg border border-border bg-white" /> : alt ? <span>{alt}</span> : null),
+          }),
           ...(plainLinks && { img: ({ alt }) => (alt ? <span>{alt}</span> : null) }),
         }}
       >

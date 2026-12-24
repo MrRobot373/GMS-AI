@@ -132,6 +132,7 @@ export function buildPatch(spec: TaskSpec): string {
           "Cite a page only if you fetched it and it says what you cite it for. When a page couldn't be read or doesn't give the figure, say so plainly instead of writing an estimate as if it were the published value (no \"~91.9 %\").",
           "Put work you only need along the way (debugging and checking scripts, temporary data) in a scratch/ folder, so the working folder holds what the person asked for; files they asked for go where they asked.",
           "Save to the person's Documents in Aatmiq (documents_save) only when they ask for that; otherwise the results stay in the working folder.",
+          spec.webImages && !spec.review ? "When something you explain is easier to see than to read (how it is built, looks or works), find a picture with web_image and show it in your answer with its credit; one or two are enough." : "",
           ...workRules(spec),
           "Check a deliverable once. When that check passes, stop: do not rewrite the file or rerun the same command to confirm it again.",
           spec.calculators
@@ -197,6 +198,7 @@ export function buildPatch(spec: TaskSpec): string {
         askForNetwork: spec.askForNetwork,
         review: !!spec.review,
         webSearch: spec.webSearch,
+        webImages: !!spec.webImages && !spec.review,
         browser: !!spec.browser,
         calculators: !!spec.calculators,
         connectors: spec.connectors.map((c) => ({ name: c.name, approveTools: c.approveTools })),

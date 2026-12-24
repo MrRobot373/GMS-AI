@@ -5,14 +5,14 @@
  * starts it for each task; it reaches Aatmiq's internal API with the task's token, and nothing else.
  *
  * Settings come from the environment: AATMIQ_CONTROL_URL, AATMIQ_TOKEN, and AATMIQ_TOOLS (comma list of
- * web, browser, calculators, documents).
+ * web, images, browser, calculators, documents).
  */
 import { createInterface } from "node:readline";
 import { browserTools } from "../work-plugin/browser.mjs";
 import { calculatorTools } from "../work-plugin/calculators.mjs";
 import { documentTools } from "../work-plugin/documents.mjs";
 import { recallTools } from "../work-plugin/recall.mjs";
-import { formatPage } from "../work-plugin/web.mjs";
+import { formatPage, imageTools } from "../work-plugin/web.mjs";
 
 const base = process.env.AATMIQ_CONTROL_URL ?? "";
 const token = process.env.AATMIQ_TOKEN ?? "";
@@ -47,6 +47,7 @@ if (on.has("web")) {
     },
   );
 }
+if (on.has("images")) tools.push(...imageTools(define, call));
 const browse = (body, signal) => call("/browser", { method: "POST", body: JSON.stringify(body), signal });
 if (on.has("browser")) tools.push(...browserTools(define, browse));
 if (on.has("documents")) tools.push(...documentTools(define, call));

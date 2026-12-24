@@ -31,6 +31,7 @@ export async function getGemSettings(db: DB): Promise<GemSettings> {
     lessonCheckAuto: g.lessonCheckAuto ?? DEFAULT_GEM_SETTINGS.lessonCheckAuto,
     chatSandbox: g.chatSandbox ?? DEFAULT_GEM_SETTINGS.chatSandbox,
     chatConnectors: g.chatConnectors ?? DEFAULT_GEM_SETTINGS.chatConnectors,
+    webImages: g.webImages ?? DEFAULT_GEM_SETTINGS.webImages,
   };
 }
 

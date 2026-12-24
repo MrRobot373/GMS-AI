@@ -285,7 +285,7 @@ export async function exportPerson(ctx: AppContext, userId: string): Promise<{ s
         tags: c.tags,
         outline: c.outline,
         createdAt: c.createdAt,
-        lessons: lessons.map((l) => ({ ordinal: l.ordinal, version: l.version, current: l.current, title: l.title, status: l.status, content: l.content, verification: l.verification, videos: l.videos, createdAt: l.createdAt })),
+        lessons: lessons.map((l) => ({ ordinal: l.ordinal, version: l.version, current: l.current, title: l.title, status: l.status, content: l.content, verification: l.verification, videos: l.videos, images: l.images?.items ?? null, createdAt: l.createdAt })),
         progress,
       });
     }

@@ -2,11 +2,11 @@ import { z } from "zod";
 import { recordConversation } from "../services/conversation-log";
 import { readableCitations } from "../services/citation-access";
 import { existsSync } from "node:fs";
-import { and, asc, chat, chatDocument, desc, document, eq, gt, inArray, isNotNull, isNull, message, organization, project, projectSource, sql, usageEvent, user, type Citation, type DB, type MessageWeb } from "@aatmiq/db";
+import { and, asc, chat, chatDocument, desc, document, eq, gt, inArray, isNotNull, isNull, message, organization, project, projectSource, sql, usageEvent, user, type Citation, type DB, type MessageWeb, type ShownImage } from "@aatmiq/db";
 import { fitToWindow, GatewayError, IMAGE_TOKENS, streamChat, type ChatMessage } from "@aatmiq/model-gateway";
 import { chatPictures, pictureDataUrl } from "../services/chat-images";
 import { answerRoom, contextRequest, DEFAULT_CHAT_WINDOW } from "../services/model-context";
-import { AUTO_MODEL_ID, chatCreateSchema, chatUpdateSchema, estimateTokens, isOrgAdmin, PRODUCT_NAME, sendMessageSchema, type Routing } from "@aatmiq/shared";
+import { AUTO_MODEL_ID, chatCreateSchema, chatUpdateSchema, estimateTokens, isOrgAdmin, PICTURE_MARK, PRODUCT_NAME, sendMessageSchema, type Routing } from "@aatmiq/shared";
 import type { FastifyInstance } from "fastify";
 import { audit, parse, requireUser, requireWorkspaceCap, type AppContext, type SessionUser } from "../context";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "../errors";
@@ -23,9 +23,11 @@ import { quotaFor, quotaMessage } from "../services/quota";
 import { fill, localeOf, msg, tr } from "../i18n";
 import { calcContext, findCalculation, saveChatCalculation } from "../services/calc-tool";
 import { awaitApproval, callConnectorTool, chatConnectorTools, decideApproval, waitingApprovals } from "../services/chat-connectors";
-import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, runChatTool, type ChatToolSet } from "../services/chat-tools";
+import { chatTools, chatToolsPrompt, MAX_CALLS_PER_ROUND, MAX_PAGE_READS, MAX_PICTURES, MAX_TOOL_ROUNDS, MAX_WEB_SEARCHES, onlyAnnounces, runChatTool, type ChatToolSet } from "../services/chat-tools";
 import { getGemSettings, requireModule, webSearchDeps } from "../services/gem";
 import { MAX_UPLOAD_BYTES, tooLargeMessage } from "./documents";
+import { pictureDeps } from "../services/pictures";
+import { findPicture, picturesAsText } from "../services/web-images";
 import { asData, chatWebSearch, domainOf, dropModelImages, dropUnknownCitations, queryModel } from "../services/chat-web";
 import { webSearchReady, type WebSearchDeps } from "../services/web-search";
 
@@ -270,7 +272,7 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     const messages: ExportMessage[] = picked.map((m, k) => ({
       role: m.role as "user" | "assistant",
       author: m.role === "user" ? (author?.name ?? "User") : assistant,
-      content: m.content,
+      content: picturesAsText(m.content, m.images),
       citations: cites[k] ?? null,
     }));
     const subtitle = `${req.query.messageId ? "Answer from" : "Chat with"} ${assistant} · exported ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
@@ -662,6 +664,9 @@ export async function chatRoutes(app: FastifyInstance, ctx: AppContext) {
     const toolSet: ChatToolSet = strict
       ? { web: false, webAskFirst: false, documents: false, calculators: false, python: false }
       : { web: !!searchDeps, webAskFirst: !!searchDeps && !webDeps, documents: true, calculators: calcOn, python: isOwner && gem.chatSandbox && !ctx.chatSandbox.unavailable() };
+    // Pictures from the web, where the organization shows them; not when there's nothing to explain.
+    const picturesFor = strict || isSmallTalk(content) ? null : await pictureDeps(ctx, { workspaceId: c.workspaceId, userId: u.id, projectId: c.projectId }, "chat").catch(() => null);
+    toolSet.pictures = !!picturesFor;
     // The person's connected apps (Gmail, Drive…), as the project allows; a connector that fails is left out.
     const conn = gem.chatConnectors && !strict && !isSmallTalk(content)
       ? await chatConnectorTools(db, ctx.connectors, { userId: u.id, only: proj?.connectorIds ?? null, text: [content, ...history.filter((x) => x.role === "user").slice(0, 2).map((x) => x.content)].join("\n"), fetch: ctx.fetch }).catch(() => null)
@@ -701,7 +706,8 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
       ...history
         .reverse()
         .filter((h) => !h.error && h.role !== "system")
-        .map((h) => ({ role: h.role, content: h.content, ...(pictureUrls.get(h.id) ? { images: pictureUrls.get(h.id) } : {}) })),
+        // An earlier answer's picture marks mean nothing in a new one: its pictures have their own numbers.
+        .map((h) => ({ role: h.role, content: h.role === "assistant" ? h.content.replace(PICTURE_MARK, "").replace(/\n{3,}/g, "\n\n") : h.content, ...(pictureUrls.get(h.id) ? { images: pictureUrls.get(h.id) } : {}) })),
       { role: "user", content, ...(pictureUrls.get(null) ? { images: pictureUrls.get(null) } : {}) },
     ];
 
@@ -784,6 +790,8 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     let toolCited = false;
     // What the tools did, and the files Python made, kept with the answer.
     const steps: { tool: string; detail: string; outcome?: string }[] = [];
+    const shownPictures: ShownImage[] = [];
+    const shownUrls = new Set<string>();
     const madeFiles = new Map<string, { path: string; size: number }>();
 
     const started = Date.now();
@@ -802,8 +810,8 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     // Web search with the switch off: asked once per answer, then allowed or not for the rest of it.
     let webAsk: "ask" | "granted" | "declined" | "unanswered" = toolSet.webAskFirst ? "ask" : "granted";
     // Searches and page reads for this answer, against their limits.
-    const used = { web_search: 0, read_page: 0 };
-    const limits = { web_search: MAX_WEB_SEARCHES, read_page: MAX_PAGE_READS };
+    const used = { web_search: 0, read_page: 0, show_picture: 0 };
+    const limits = { web_search: MAX_WEB_SEARCHES, read_page: MAX_PAGE_READS, show_picture: MAX_PICTURES };
     let reasoning = "";
     const maxCalls = MAX_CALLS_PER_ROUND;
     // Every request is kept inside the model's window: a long chat drops its oldest turns, large tool results are shortened.
@@ -921,9 +929,9 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
             }
           }
         }
-        if (call.name === "web_search" || call.name === "read_page") {
+        if (call.name === "web_search" || call.name === "read_page" || call.name === "show_picture") {
           if (used[call.name] >= limits[call.name]) {
-            const what = call.name === "web_search" ? "searches" : "page reads";
+            const what = call.name === "web_search" ? "searches" : call.name === "read_page" ? "page reads" : "picture searches";
             const step = { tool: call.name, detail: typeof args.query === "string" ? args.query : typeof args.url === "string" ? domainOf(args.url) : "", outcome: "limit" };
             send("step", { ...step, running: false });
             steps.push(step);
@@ -945,6 +953,16 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
           nextCitation: () => citations.length + 1,
           addCitations: (more) => void citations.push(...more),
           queries: toolQueries,
+          picture: picturesFor
+            ? async (query, shows) => {
+                const got = await findPicture(picturesFor, { query, shows, context: content, exclude: shownUrls });
+                if (!got) return null;
+                const { imageUrl, ...image } = got;
+                shownUrls.add(imageUrl);
+                shownPictures.push(image);
+                return { n: shownPictures.length, image };
+              }
+            : undefined,
           python: toolSet.python ? { run: (code) => ctx.chatSandbox.run(c.id, u.id, code, { signal: abort.signal }) } : undefined,
           onEmbedTokens: async (tokens, modelId) => {
             await db.insert(usageEvent).values({ workspaceId: c.workspaceId, projectId: c.projectId, userId: u.id, modelId, section: "chat", inputTokens: tokens, outputTokens: 0 });
@@ -952,6 +970,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
         });
         send("step", { ...out.step, running: false });
         steps.push(out.step);
+        if (call.name === "show_picture") send("pictures", { images: shownPictures });
         if (out.files?.length) {
           for (const f of out.files) madeFiles.set(f.path, f);
           send("files", { files: [...madeFiles.values()] });
@@ -999,6 +1018,8 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     // and so is any image the model wrote (the page shows web answers' images as their alt text).
     const streamed = text;
     if (web || toolCited || strict) text = dropModelImages(dropUnknownCitations(text, citations.length));
+    // A mark for a picture that wasn't found (a model repeating an earlier answer's, say) isn't shown.
+    text = text.replace(PICTURE_MARK, (mark, n: string) => (shownPictures[Number(n) - 1] ? mark : ""));
     // Knowledge: the sources are the passages the answer cites (none when the documents don't have it).
     const keptCitations = strict ? citations.filter((x) => new RegExp(`\\[${x.n}\\]`).test(text)) : citations;
 
@@ -1022,6 +1043,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
         web,
         steps: steps.length ? steps : null,
         files: madeFiles.size ? [...madeFiles.values()] : null,
+        images: shownPictures.length ? shownPictures : null,
         reasoning: reasoning.trim() ? reasoning : null,
       })
       .returning({ id: message.id });

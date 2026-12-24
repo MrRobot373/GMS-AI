@@ -93,6 +93,7 @@ Chat AI calls tools on its own when a question needs them (`services/chat-tools.
 |---|---|---|
 | `web_search` | Searches with the organization's provider; returns up to 6 numbered results with extracts | Web search in chat is allowed and a provider is set up |
 | `read_page` | Reads a page or online PDF (first ~12,000 characters) as a numbered source; private addresses are refused | Same |
+| `show_picture` | Finds a picture on the web that helps explain something, checked first ([Pictures](#pictures)) | Pictures are on, and web search in chat is allowed |
 | `search_documents` | Searches what the person may open: their documents and workspace ones; in a project's chat that project's sources, outside a project the sources of all their projects | Always |
 | `calculators_search`, `calculators_run` | The tested calculators | Calculators are on for the person |
 
@@ -432,6 +433,48 @@ the API key is the supported route when that matters.
 The search words go to YouTube (Google) either way, and with yt-dlp the server's IP address does
 too.
 
+### Pictures
+
+Real pictures from the web (diagrams, photos) in lessons, chat answers and Work AI's files, checked before anyone sees
+them (`services/web-images.ts`, migration `0045_web_images.sql`):
+
+1. **Planned.** When a lesson's text is ready, one call reads its sections and names up to four places where seeing helps
+   more than reading, with search words and what the picture must show (`services/lesson-images.ts`). In chat and Work
+   AI the model asks for a picture itself.
+2. **Found.** Wikimedia Commons (freely licensed, with author and licence) and the picture search of the organization's
+   own provider: SearXNG, Brave, Tavily or Serper, with safe search where it has one. Ollama has no picture search, so
+   Commons alone is used. Stock-photo shops, social networks and shops are left out.
+3. **Fetched** like web pages: public addresses only, every redirect checked, 8 MB and 10 seconds at most. It must
+   really be a PNG, JPEG, WebP or GIF, at least 320 × 180, not a banner and not blank. It's decoded and saved again
+   as WebP (at most 1,280 px a side) in file storage, so nothing of the original file is served.
+4. **Looked at.** A model that reads images sees up to six candidates side by side and picks, then looks at its pick at
+   full size: does it show what's needed, agree with the text, and can it be read? It also writes the caption. If it
+   doesn't say yes to one of its best two, there is no picture. **Without a model that reads images** only Commons
+   pictures are used, chosen by their published descriptions and marked *chosen by its description*. This is a weaker
+   check: mark a vision model as such in Admin → Models for the full one.
+
+Each picture shows its caption, author, licence and a link to its page. Those links come from the search, never from a
+model. The check is a model's judgement: it can still be wrong, so a lesson that matters deserves a person's look.
+
+**In lessons** a picture stands under the heading it explains, after the first paragraph. The lesson is ready to read
+before its pictures, which appear as they're found (one lesson of a course at a time). The owner can remove one, which
+isn't offered to that lesson again, and *Find pictures* looks again, also for lessons written before this. *Check this
+lesson* keeps them; a new version finds its own.
+
+**In chat** the model calls `show_picture` (at most 3 an answer) and places the picture with a mark, `[picture 1]`.
+**In Work AI and Agent AI** `web_image` saves a JPEG in the task's `images/` folder and gives the agent the credit to put
+under it ([06-work-ai.md](06-work-ai.md#the-agents-tools)).
+
+Admin → Settings → *Pictures in lessons and answers*: **From the web**, **Freely licensed only (Wikimedia)** or **Off**.
+Until one is chosen, pictures follow web search: on where a provider is set up and, for lessons, lesson checks are on.
+Chat also needs web search in chat to be allowed. A few general words go to Wikimedia and the provider; in chat this
+doesn't ask first, even with *Search the web* off. Pictures from any site can be under copyright: showing one with its
+source inside the organization is different from publishing it, so choose *Freely licensed only* for material you publish.
+
+The calls count against the person's allowance, under Learning, Chat or Work. Pictures nothing shows any more are
+removed by the hourly housekeeping, a day after they were last used. To try the real picture search from a server:
+`LIVE_PICTURES=1 npx vitest run test/live-pictures.test.ts` in `apps/api` (with `WEB_SEARCH_URL` for SearXNG too).
+
 ### Rated videos
 
 Which seven a lesson shows (`services/lesson-videos.ts`):
@@ -654,6 +697,8 @@ These block a release, and each has tests that run on every push:
 | `GET /api/admin/gem/videos/feedback` | Video ratings: `totals`, `mostDisliked` (with `reasons` and `leftOut`), `mostLiked`, `blocked` (org admins) |
 | `PUT /api/admin/gem/videos/:videoId/block` | `{ blocked, reason? }`: block a video for everyone, or unblock it (org admins) |
 | `POST /api/learning/courses/:id/lessons/:n/check` | Research and check the current lesson, saved as a new version with its videos; one that doesn't finish is kept as a failed version with its `error` in the lesson's `versions` (the course's owner; counts against the day's lessons; 403 when lesson checks are off) |
+| `POST /api/learning/courses/:id/lessons/:n/images`, `DELETE …/images/:imageId` | Look for the current lesson's pictures (again); take one out (the course's owner). The lesson's `images` is `{ status: "finding" \| "ready", items, note }`, or null when they were never looked for |
+| `GET /api/images/:id` | The app's copy of a picture (WebP; anyone signed in) |
 | `GET /api/learning/tags`, `GET /api/learning/bookmarks` | |
 | `GET /api/calculators`, `POST /api/calculators/run` | The catalog; run a formula calculator |
 | `GET/POST/DELETE /api/calculators/history`, `PUT /api/calculators/favorites/:id` | History and favorites |

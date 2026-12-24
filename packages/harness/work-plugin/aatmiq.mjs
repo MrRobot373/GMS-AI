@@ -8,6 +8,7 @@
  *  - approval/request:  the answerer: the question goes to Aatmiq, where a person approves or rejects it
  *  - web search:        a "aatmiq" provider that searches through Aatmiq (self-hosted SearXNG)
  *  - web_fetch:         a page's main text, read by Aatmiq (public addresses only), in parts
+ *  - web_image:         a checked picture from the web, saved in the task's folder
  *  - browser_* tools:   a browser run by Aatmiq for pages that need JavaScript, clicks or forms
  *  - documents_* tools: search, read and save the organization's documents in Aatmiq
  *  - calculators_* tools: search and run tested engineering formulas
@@ -28,7 +29,7 @@ import { documentTools } from "./documents.mjs";
 import { editHint, repairEdit } from "./editfix.mjs";
 import { checkPlace, classifyRisk, reviewDenial, withoutOwnDeletes } from "./policy.mjs";
 import { cleanArgs, planReminder } from "./tooling.mjs";
-import { SEARCH_CITE_LINE, SEARCH_READ_LINE, WEB_GUIDANCE, webTools } from "./web.mjs";
+import { SEARCH_CITE_LINE, SEARCH_READ_LINE, WEB_GUIDANCE, imageTools, webTools } from "./web.mjs";
 
 /**
  * The Work AI engine's defineTool, from the runtime's own install (this file is loaded from Aatmiq's folder, so
@@ -218,6 +219,7 @@ export function apply(ctx, config) {
   // 7. Web pages, read by Aatmiq (public addresses only), and what the agent is told about them.
   if (defineTool) {
     for (const t of webTools(defineTool, call)) ctx.tools.register(t);
+    if (config.webImages) for (const t of imageTools(defineTool, call)) ctx.tools.register(t);
     ctx.systemPrompt.section({
       name: "tool:web_fetch",
       order: ctx.systemPrompt.getSectionOrder("TOOL_WEB_FETCH"),

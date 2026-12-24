@@ -16,4 +16,5 @@ export interface FetchedPage {
   pages?: { read: number; total: number } | null;
 }
 export function formatPage(p: FetchedPage): string;
+export function imageTools(defineTool: (def: unknown) => unknown, call: (path: string, init?: RequestInit) => Promise<any>): unknown[];
 export function webTools(defineTool: (def: unknown) => unknown, call: (path: string, init?: RequestInit) => Promise<any>): unknown[];

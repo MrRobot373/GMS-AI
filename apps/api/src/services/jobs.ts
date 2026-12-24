@@ -18,6 +18,7 @@ import { hostname } from "node:os";
 import type { SecretBox } from "../crypto";
 import { purgeTemporaryChats } from "../routes/chat";
 import { fillMissingVectors, processDocument } from "./documents";
+import { purgeWebImages } from "./web-images";
 import type { LicenseService } from "./license";
 import type { Storage } from "./storage";
 
@@ -108,6 +109,7 @@ export function createInProcessJobs(deps: JobDeps, concurrency = 2, opts: { retr
   const purge = () => {
     void purgeTemporaryChats(deps.db).catch((e) => deps.log("purging temporary chats failed", e));
     void fillMissingVectors(deps.db, deps.box).catch((e) => deps.log("adding missing vectors failed", e));
+    void purgeWebImages(deps.db, deps.storage).catch((e) => deps.log("removing unused pictures failed", e));
   };
 
   return {
@@ -200,6 +202,7 @@ export async function runWorker(deps: JobDeps, url: string, opts: { concurrency?
       }
       if (job.name === "purge-temporary-chats") {
         await purgeTemporaryChats(deps.db);
+        await purgeWebImages(deps.db, deps.storage).catch((e) => deps.log("removing unused pictures failed", e));
         return fillMissingVectors(deps.db, deps.box);
       }
       if (job.name === "license-check-in") return deps.license.checkInIfDue();

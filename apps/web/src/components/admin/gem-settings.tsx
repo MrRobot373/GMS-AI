@@ -31,6 +31,7 @@ interface Gem {
   lessonCheck: boolean;
   /** Check each new lesson as it's written (otherwise only when someone asks). */
   lessonCheckAuto: boolean;
+  webImages: "web" | "free" | "off";
   chatSandbox: boolean;
   chatConnectors: boolean;
   /** Why Python in chat can't run on this server; null when it can. */
@@ -267,6 +268,19 @@ function WebSearchCard({ g, save }: { g: Gem; save: (body: Record<string, unknow
           g.chatConnectors,
           (v) => save({ chatConnectors: v }),
         )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[13.5px] text-fg">{t("Pictures in lessons and answers")}</div>
+            <div className="text-[12.5px] text-fg-subtle">
+              {t("Diagrams and photos that help explain a lesson, a chat answer or a Work AI task. A model that reads images looks at each one before it's shown; without one, only Wikimedia Commons pictures are used, by their descriptions. A few general words go to Wikimedia and your search provider, also when Search the web is off in a chat. Pictures from any site can be under copyright: choose freely licensed ones for material you publish.")}
+            </div>
+          </div>
+          <select value={g.webImages} onChange={(e) => save({ webImages: e.target.value })} aria-label={t("Pictures in lessons and answers")} className="h-9 rounded-lg border border-border bg-surface px-2 text-[13px]" data-testid="web-images">
+            <option value="web">{t("From the web")}</option>
+            <option value="free">{t("Freely licensed only (Wikimedia)")}</option>
+            <option value="off">{t("Off")}</option>
+          </select>
+        </div>
         {switchRow(
           t("Lesson checks"),
           t("Lessons are written from web sources when search is set up, and anyone can ask your Advanced model to check a lesson's facts, formulas and references (Check this lesson); corrections are listed with the lesson."),

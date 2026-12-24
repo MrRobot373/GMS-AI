@@ -491,6 +491,8 @@ export const message = pgTable(
     reasoning: text("reasoning"),
     /** Files this answer made in the chat's folder (Python in chat), to download. */
     files: jsonb("files").$type<MessageFile[]>(),
+    /** Pictures from the web this answer shows, numbered as its text places them ("[picture 1]"). */
+    images: jsonb("images").$type<ShownImage[]>(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1358,6 +1360,8 @@ export const courseLesson = pgTable(
     videosCheckedAt: timestamp("videos_checked_at", { withTimezone: true }),
     /** Why videos are missing, when they are ("not configured", "quota"...). */
     videosNote: text("videos_note"),
+    /** Pictures for the lesson, each under one of its headings (services/lesson-images.ts); null: never looked for. */
+    images: jsonb("images").$type<LessonImages>(),
     /** How the lesson was researched and checked before it was saved (null: written without a check). */
     verification: jsonb("verification").$type<LessonVerification>(),
     /** What's happening while it's written: researching → writing → checking → videos; null when done. */
@@ -1415,6 +1419,28 @@ export const courseLessonReport = pgTable(
     resolvedVersion: integer("resolved_version"),
   },
   (t) => [index("lesson_report_course_idx").on(t.courseId, t.ordinal)],
+);
+
+/**
+ * Pictures from the web shown in lessons and chat answers (services/web-images.ts): one row per picture address, the
+ * scaled-down copy in file storage. Public pictures, not anyone's data: rows nothing shows any more are removed by
+ * housekeeping (purgeWebImages).
+ */
+export const webImage = pgTable(
+  "web_image",
+  {
+    id: id(),
+    /** Where the picture was found (the file's own address). */
+    url: text("url").notNull(),
+    storageKey: text("storage_key").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdAt: createdAt(),
+    /** The last time it was put in a lesson or an answer: housekeeping leaves recent ones alone. */
+    usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("web_image_url_idx").on(t.url), index("web_image_used_idx").on(t.usedAt)],
 );
 
 /** YouTube search results, so repeated searches don't spend API quota. */
@@ -1573,6 +1599,8 @@ export interface GemSettingsStored {
   chatSandbox?: boolean;
   /** Chat AI may use the person's connected apps. */
   chatConnectors?: boolean;
+  /** Pictures from the web in lessons and chat: from any site, only freely licensed ones, or none (unset: as web search is). */
+  webImages?: "web" | "free" | "off";
 }
 
 export interface CourseOutline {
@@ -1612,6 +1640,42 @@ export interface LessonContent {
   quiz?: { question: string; options: string[]; answer: number; why: string }[];
   /** Practice problems, each with a hint and the full solution. */
   exercises?: { problem: string; hint: string; solution: string }[];
+}
+
+/** A picture from the web as a lesson or an answer shows it. The link and credit come from the search, never from a model. */
+export interface ShownImage {
+  /** web_image.id: the app serves its own copy (GET /api/images/:id). */
+  id: string;
+  width: number;
+  height: number;
+  /** What it shows, for someone who can't see it. */
+  alt: string;
+  caption: string;
+  /** The page it's from. */
+  pageUrl: string;
+  /** The site's name, e.g. "commons.wikimedia.org". */
+  site: string;
+  /** Who made it and under what licence, when the source says. */
+  credit?: string | null;
+  licence?: string | null;
+  licenceUrl?: string | null;
+  /** "seen": a vision model looked at it; "described": chosen by its published description (no vision model available). */
+  checked: "seen" | "described";
+}
+
+export interface LessonImage extends ShownImage {
+  /** Under which heading of which part (null: the part has no headings). */
+  part: "theory" | "explanation";
+  heading: string | null;
+}
+
+export interface LessonImages {
+  status: "finding" | "ready";
+  items: LessonImage[];
+  /** Why there are none, when there are none (LESSON_IMAGE_NOTES). */
+  note?: "none_found" | "not_needed" | "failed" | "quota" | null;
+  /** Addresses of pictures the owner removed: not offered to this lesson again. */
+  removed?: string[];
 }
 
 export type LessonStage = "researching" | "writing" | "checking" | "videos";
