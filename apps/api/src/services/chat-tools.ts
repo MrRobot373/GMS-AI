@@ -84,7 +84,7 @@ const PICTURE_TOOLS: FunctionTool[] = [
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "3 to 7 English words naming the thing and the kind of picture, e.g. \"class inheritance UML diagram\". Only the general subject: never names, figures or details from the person's own work." },
+          query: { type: "string", description: "3 to 7 English words naming the thing and the kind of picture, e.g. \"OOP inheritance illustration animals\", \"induction motor cutaway photo\". Prefer photos and colourful illustrations. Only the general subject: never names, figures or details from the person's own work." },
           shows: { type: "string", description: "What must be visible in it, in a sentence." },
         },
         required: ["query", "shows"],

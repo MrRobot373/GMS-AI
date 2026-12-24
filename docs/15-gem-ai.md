@@ -443,11 +443,13 @@ them (`services/web-images.ts`, migration `0045_web_images.sql`):
    AI the model asks for a picture itself.
 2. **Found.** Wikimedia Commons (freely licensed, with author and licence) and the picture search of the organization's
    own provider: SearXNG, Brave, Tavily or Serper, with safe search where it has one. Ollama has no picture search, so
-   Commons alone is used. Stock-photo shops, social networks and shops are left out.
+   Commons alone is used. Stock-photo shops, social networks and shops are left out;
+   results whose titles match the search come first, and photos and colourful illustrations are preferred to bare
+   diagrams.
 3. **Fetched** like web pages: public addresses only, every redirect checked, 8 MB and 10 seconds at most. It must
-   really be a PNG, JPEG, WebP or GIF, at least 320 × 180, not a banner and not blank. It's decoded and saved again
+   really be a PNG, JPEG, WebP or GIF, at least 400 × 220, not a banner and not blank. It's decoded and saved again
    as WebP (at most 1,280 px a side) in file storage, so nothing of the original file is served.
-4. **Looked at.** A model that reads images sees up to six candidates side by side and picks, then looks at its pick at
+4. **Looked at.** A model that reads images sees up to nine candidates side by side and picks, then looks at its pick at
    full size: does it show what's needed, agree with the text, and can it be read? It also writes the caption. If it
    doesn't say yes to one of its best two, there is no picture. **Without a model that reads images** only Commons
    pictures are used, chosen by their published descriptions and marked *chosen by its description*. This is a weaker

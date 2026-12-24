@@ -16,7 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
 import { applyPlan, lessonSections } from "./services/lesson-images";
 import { clearWebSearchCache } from "./services/web-search";
-import { findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
+import { byTitle, findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
 import type { YtDlpRunner } from "./services/youtube";
 
 const d = process.env.TEST_DATABASE_URL ? describe : describe.skip;
@@ -87,6 +87,23 @@ describe("what each provider returns", () => {
   });
 });
 
+describe("which results come first", () => {
+  const f = (title: string, site: string, n = 0) => ({ imageUrl: `https://${site}/${n}.png`, pageUrl: `https://${site}/p${n}`, title, from: "web" as const });
+  it("titles that match the search, whichever engine they came from", () => {
+    const found = [f("Object Travel Episode 1", "fan.org"), f("Inheritance in OOP with animals", "a.org"), f("Snowflakes", "b.org"), f("OOP inheritance: animals", "c.org")];
+    expect(byTitle(found, "OOP inheritance animals illustration").map((x) => x.pageUrl.slice(8, 13))).toEqual(["a.org", "c.org", "fan.o", "b.org"]);
+  });
+  it("at most two from one site, three of the web's to one of Commons'", async () => {
+    const images = [1, 2, 3, 4].map((n) => f("motor", "same.org", n)).concat(f("motor", "x.org"), f("motor", "y.org")).map((x) => ({ imageUrl: x.imageUrl, link: x.pageUrl, title: x.title }));
+    const fetchFn = (async (u: RequestInfo | URL) =>
+      String(u).includes("wikimedia")
+        ? Response.json({ query: { pages: [{ index: 1, title: "File:M.png", imageinfo: [{ mime: "image/png", url: "https://commons.example/m.png", descriptionurl: "https://commons.wikimedia.org/wiki/File:M.png" }] }] } })
+        : Response.json({ images })) as typeof fetch;
+    const got = await findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: fetchFn }, mode: "web", look: (async () => ({})) as any }, "motor");
+    expect(got.map((c) => c.imageUrl)).toEqual(["https://same.org/1.png", "https://same.org/2.png", "https://x.org/0.png", "https://commons.example/m.png", "https://y.org/0.png"]);
+  });
+});
+
 describe("saving a picture in a task's folder", () => {
   it("never over a file already there, and never through a link out of the folder", async () => {
     const dir = mkdtempSync(join(tmpdir(), "pic-"));
@@ -109,7 +126,7 @@ d("pictures in lessons and chat", () => {
   let seen: { kind: string; images: string[]; user: string; tools: string[] }[] = [];
   /** What the scripted model says; tests change it. */
   let plan: object[] = [];
-  let picks: number[] = [1];
+  let picks: number[] = [2];
   let use = true;
   let hold: Promise<void> | null = null;
   const ids: Record<string, string> = {};
@@ -228,7 +245,7 @@ d("pictures in lessons and chat", () => {
     fetched = [];
     seen = [];
     plan = [{ section: 1, query: "class objects blueprint diagram", shows: "a class and objects made from it" }];
-    picks = [1];
+    picks = [2];
     use = true;
     hold = null;
   });
@@ -265,7 +282,7 @@ d("pictures in lessons and chat", () => {
     release();
     await h.app.learning.idle();
     l = await read(1);
-    // Of five found, only two are real, big enough pictures at public addresses: Commons', then the web's (its first was a page).
+    // Of five found, only two are real, big enough pictures at public addresses: the web's (its first was a page), then Commons'.
     expect(l.images).toEqual({
       status: "ready",
       note: null,
@@ -318,12 +335,12 @@ d("pictures in lessons and chat", () => {
     plan = [1, 2].map((section) => ({ section, query: "q", shows: "s" }));
     picks = [1];
     const l = await again(1);
-    expect(l.images.items.map((i: any) => [i.heading, i.site])).toEqual([["Classes and objects", "commons.wikimedia.org"], ["Inheritance", "pics.example.org"]]);
+    expect(l.images.items.map((i: any) => [i.heading, i.site])).toEqual([["Classes and objects", "pics.example.org"], ["Inheritance", "commons.wikimedia.org"]]);
     const path = `/api/learning/courses/${courseId}/lessons/1/images/${l.images.items[0].id}`;
     expect((await h.call(h.bob, "DELETE", path)).status).toBe(404);
     expect((await h.call(h.alice, "DELETE", path)).status).toBe(200);
     expect((await read(1)).images.items).toHaveLength(1);
-    expect((await again(1)).images.items.map((i: any) => i.site)).toEqual(["pics.example.org"]);
+    expect((await again(1)).images.items.map((i: any) => i.site)).toEqual(["commons.wikimedia.org"]);
   });
 
   it("finding pictures doesn't count as a lesson written today, and a check keeps them", async () => {

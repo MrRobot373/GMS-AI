@@ -63,22 +63,24 @@ const FETCH_MS = 10_000;
 const MAX_BYTES = 8 * 1024 * 1024;
 /** Decoding takes 4 bytes a pixel: a picture claiming more than this is refused by its header, before it's decoded. */
 const MAX_PIXELS = 40_000_000;
-const MIN_W = 320;
-const MIN_H = 180;
+const MIN_W = 400;
+const MIN_H = 220;
 const MAX_ASPECT = 4;
 const SAVED_SIDE = 1280;
 /** Candidates shown to the model side by side. */
 const SHEET_COLS = 3;
-export const SHEET_MAX = 6;
+export const SHEET_MAX = 9;
 /** Candidates fetched to fill the sheet (some don't load, or aren't usable). */
-const FETCH_MAX = 12;
+const FETCH_MAX = 24;
+/** From one site, so the choice is between different pictures and not one slide deck's pages. */
+const PER_SITE = 2;
 
 /**
  * Sites whose picture results are previews with watermarks, shop photos, or pages behind a sign-in: the picture isn't
  * theirs to give, or isn't the one described.
  */
 const NOT_FROM =
-  /(^|\.)(shutterstock|alamy|istockphoto|gettyimages|dreamstime|depositphotos|123rf|adobestock|stock\.adobe|freepik|vecteezy|vectorstock|canstockphoto|bigstockphoto|stockphoto|pinterest|pinimg|facebook|fbcdn|instagram|cdninstagram|linkedin|licdn|tiktok|twitter|twimg|x|amazon|media-amazon|ebay|ebayimg|aliexpress|alicdn|etsy|redbubble|teepublic|chegg|coursehero|scribd|slideshare|slidesharecdn|slideplayer)\.[a-z.]{2,6}$/i;
+  /(^|\.)(shutterstock|ftcdn|alamy|istockphoto|gettyimages|dreamstime|depositphotos|123rf|adobestock|stock\.adobe|freepik|vecteezy|vectorstock|canstockphoto|bigstockphoto|stockphoto|pinterest|pinimg|facebook|fbcdn|instagram|cdninstagram|linkedin|licdn|tiktok|twitter|twimg|amazon|media-amazon|ebay|ebayimg|aliexpress|alicdn|etsy|redbubble|teepublic|chegg|coursehero|scribd|slideshare|slidesharecdn|slideplayer|slidetodoc)\.[a-z.]{2,6}$|(^|\.)x\.com$/i;
 
 const hostOf = (u: string) => {
   try {
@@ -152,7 +154,7 @@ export async function searchCommons(deps: WebSearchDeps, query: string, max = 8)
 }
 
 /** The provider's picture search. Ollama has none. */
-export async function searchProviderImages(deps: WebSearchDeps, query: string, max = 10): Promise<FoundImage[]> {
+export async function searchProviderImages(deps: WebSearchDeps, query: string, max = 40): Promise<FoundImage[]> {
   if (!webSearchReady(deps)) return [];
   type Row = { image: unknown; page: unknown; title: unknown; description?: unknown };
   let rows: Row[] = [];
@@ -185,7 +187,24 @@ export async function searchProviderImages(deps: WebSearchDeps, query: string, m
   return out;
 }
 
-/** Candidates from both, taken in turn, each once, without the sites that don't give pictures away. */
+/**
+ * Results whose title shares the most words with the search first, otherwise in the provider's order: SearXNG mixes
+ * engines, and one of them often opens with something else ("Object Travel" for object-oriented programming).
+ */
+export function byTitle(found: FoundImage[], query: string): FoundImage[] {
+  const words = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])];
+  const shared = (f: FoundImage) => {
+    const t = `${f.title} ${f.description ?? ""}`.toLowerCase();
+    // Beyond three it's keyword stuffing, not a better match.
+    return Math.min(3, words.filter((w) => t.includes(w)).length);
+  };
+  return found.map((f, i) => ({ f, i, n: shared(f) })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.f);
+}
+
+/**
+ * Candidates from both, each once, without the sites that don't give pictures away: three of the web's for each of
+ * Commons', whose drawings are free but often plainer.
+ */
 export async function findCandidates(o: Pick<PictureDeps, "search" | "mode" | "look">, query: string, exclude = new Set<string>()): Promise<FoundImage[]> {
   // Without a vision model nothing from an unknown site is shown: its title says little about what's in the picture.
   const web = o.mode === "web" && o.look ? searchProviderImages(o.search, query) : Promise.resolve([]);
@@ -195,9 +214,15 @@ export async function findCandidates(o: Pick<PictureDeps, "search" | "mode" | "l
   if (settled.every((r) => r.status === "rejected")) throw (settled[0] as PromiseRejectedResult).reason;
   const out: FoundImage[] = [];
   const seen = new Set(exclude);
-  for (let i = 0; i < Math.max(commons.length, others.length); i++)
-    for (const c of [others[i], commons[i]]) {
-      if (!c || seen.has(c.imageUrl) || (c.from === "web" && (NOT_FROM.test(hostOf(c.imageUrl)) || NOT_FROM.test(hostOf(c.pageUrl))))) continue;
+  const sites = new Map<string, number>();
+  const ranked = byTitle(others.filter((c) => !seen.has(c.imageUrl) && !NOT_FROM.test(hostOf(c.imageUrl)) && !NOT_FROM.test(hostOf(c.pageUrl))), query).filter((c) => {
+    const n = (sites.get(hostOf(c.pageUrl)) ?? 0) + 1;
+    sites.set(hostOf(c.pageUrl), n);
+    return n <= PER_SITE;
+  });
+  for (let i = 0; i < Math.max(commons.length, Math.ceil(ranked.length / 3)); i++)
+    for (const c of [...ranked.slice(i * 3, i * 3 + 3), commons[i]]) {
+      if (!c || seen.has(c.imageUrl)) continue;
       seen.add(c.imageUrl);
       out.push(c);
     }
@@ -359,7 +384,8 @@ export function pickPictureMessages(w: PictureWanted, count: number, sheet: stri
         `Reply with one JSON object only: {"picks": number[]} with the numbers that would do, best first, at most 3; [] when none would.`,
         "Rules:",
         ...RULES,
-        "- Prefer a clear, labelled diagram or a sharp photo of the real thing over a decorative one, and one whose labels are in the text's language or English.",
+        "- Among those that show it, prefer what makes someone want to look: a sharp colour photo of the real thing, or a colourful, well-drawn illustration with clear labels. A bare black-and-white box diagram only when nothing better shows it.",
+        "- Labels in the text's language or English.",
       ].join("\n"),
     },
     { role: "user", content: [`Wanted: ${w.shows}`, "", "The text it goes with:", w.context.slice(0, 1500)].join("\n"), images: [sheet] },
