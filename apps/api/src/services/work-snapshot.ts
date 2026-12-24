@@ -49,6 +49,8 @@ function git(repo: Repo, args: string[], opts: { input?: string } = {}): Promise
       clearTimeout(timer);
       resolve({ code: code ?? -1, out, err });
     });
+    // git may exit without reading its input; the exit code says what went wrong, so the broken pipe mustn't stop the server.
+    child.stdin.on("error", () => undefined);
     child.stdin.end(opts.input ?? "");
   });
 }
