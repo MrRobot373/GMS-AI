@@ -14,7 +14,8 @@ without one.
   it (by a model that reads images, when there is one), and shows its source. *Find pictures* adds them to older lessons.
   On where web search is set up; Admin → Settings → *Pictures in lessons and answers* limits them to freely licensed ones
   or turns them off ([docs/15-gem-ai.md](docs/15-gem-ai.md#pictures)).
-- **Lesson pictures are found faster and more often.** The fastest model that reads images checks them, with more room and
+- **Lesson pictures are found faster and more often.** The fastest model plans which pictures a lesson needs, and is asked
+  again when it is busy; the fastest one that reads images checks them, with more room and
   time to answer; a busy Wikimedia is asked again instead of being taken for "nothing found"; and a lesson without pictures
   says whether the search or the model failed.
 - **Two built-in skills removed**, since the apps they were for left the connector catalog: `email-calendar-assistant` and

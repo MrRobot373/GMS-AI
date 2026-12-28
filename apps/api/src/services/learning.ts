@@ -229,6 +229,8 @@ export const officialDocsQuery = (topic: string, title: string) =>
 const PICK_TIMEOUT_MS = 45_000;
 /** Planning a lesson's pictures happens after the lesson is shown, so a slow model may take its time. */
 const IMAGES_TIMEOUT_MS = 3 * 60_000;
+/** Pauses before planning again when the model didn't answer in time: it may be busy writing the next lessons. */
+const PLAN_AGAIN_MS = process.env.VITEST ? [0, 0] : [60_000, 3 * 60_000];
 /**
  * Each check call: a long reply on the Advanced tier, but never an endless wait. Room for 48,000 tokens at
  * about 50 a second (inkling on the GPU PC reasons before it answers, whatever it's asked).
@@ -887,19 +889,33 @@ export class LearningRunner {
       const deps = c && (await pictureDeps(this.ctx, { workspaceId: c.workspaceId, userId: c.userId }, "learning"));
       if (!c || !deps) return await done("none_found");
       const sections = lessonSections(l.content);
+      const late = (e: unknown) => {
+        if (!(e instanceof LearningTimeoutError)) throw e;
+        this.log(`planning pictures for lesson ${lessonId} took too long`);
+        return null;
+      };
       const messages = picturePlanMessages({ title: l.title, topic: c.topic, level: LEVEL_TEXT[c.level], sections });
-      const { value } = await generateJson(this.ctx, {
-        workspaceId: c.workspaceId,
-        userId: c.userId,
-        messages,
-        schema: picturePlanSchema,
-        text: `Choose pictures for a lesson: ${l.title}`,
-        maxTokens: 8000,
-        difficulty: "medium",
-        contextTokens: messages.reduce((n, m) => n + estimateTokens(m.content), 0),
-        timeoutMs: this.timeouts.images,
-      });
-      const plan = applyPlan(sections, value);
+      const planned = () =>
+        generateJson(this.ctx, {
+          workspaceId: c.workspaceId,
+          userId: c.userId,
+          messages,
+          schema: picturePlanSchema,
+          text: `Choose pictures for a lesson: ${l.title}`,
+          maxTokens: 8000,
+          // The fastest tier: the model that writes lessons is often busy with the next ones, and would run out of time.
+          difficulty: "easy",
+          contextTokens: messages.reduce((n, m) => n + estimateTokens(m.content), 0),
+          timeoutMs: this.timeouts.images,
+        });
+      let r = await planned().catch(late);
+      for (const pause of PLAN_AGAIN_MS) {
+        if (r) break;
+        await new Promise((res) => setTimeout(res, pause));
+        r = await planned().catch(late);
+      }
+      if (!r) return await done("model_failed");
+      const plan = applyPlan(sections, r.value);
       if (!plan.length) return await done("not_needed");
       // Never the same picture twice in a lesson, nor one its owner removed.
       const exclude = new Set(l.images.removed ?? []);
@@ -933,7 +949,7 @@ export class LearningRunner {
       await done(why);
     } catch (e) {
       this.log(`pictures for lesson ${lessonId} failed`, e);
-      await done(e instanceof HttpError && e.statusCode === 402 ? "quota" : "failed");
+      await done(e instanceof HttpError && e.statusCode === 402 ? "quota" : e instanceof LearningOutputError ? "model_failed" : "failed");
     }
   }
 

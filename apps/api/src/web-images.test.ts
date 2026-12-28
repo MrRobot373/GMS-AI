@@ -409,6 +409,20 @@ d("pictures in lessons and chat", () => {
     await settings({ webImages: "web" });
     garbled = true;
     expect((await again(1)).images).toEqual({ status: "ready", note: "model_failed", items: [] });
+    garbled = false;
+    // A model too busy to plan is asked twice more.
+    seen = [];
+    const { images } = h.app.learning.timeouts;
+    h.app.learning.timeouts.images = 200;
+    let free = () => {};
+    hold = new Promise((r) => (free = r));
+    try {
+      expect((await again(1)).images).toEqual({ status: "ready", note: "model_failed", items: [] });
+    } finally {
+      free();
+      h.app.learning.timeouts.images = images;
+    }
+    expect(seen.filter((s) => s.kind === "PICTURES")).toHaveLength(3);
   });
 
   it("the same picture is used once in a lesson; one the owner removes isn't offered again", async () => {
