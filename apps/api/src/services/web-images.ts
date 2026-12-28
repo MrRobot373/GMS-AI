@@ -45,6 +45,8 @@ export interface PictureDeps {
   look: AskJson | null;
   /** Any model, to choose by description when there's no vision model. */
   read: AskJson;
+  /** Told why a picture that was picked isn't used, for the server's log. */
+  onRefused?: (info: { query: string; pageUrl: string; problem: string }) => void;
 }
 
 export interface PictureWanted {
@@ -58,8 +60,13 @@ export interface PictureWanted {
   exclude?: Set<string>;
 }
 
+/** The searches for a picture failed, which isn't the same as finding none. */
+export class PictureSearchError extends Error {}
+
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const FETCH_MS = 10_000;
+/** Pauses before asking a busy Commons again. */
+const BUSY_WAITS_MS = [1_500, 4_000];
 const MAX_BYTES = 8 * 1024 * 1024;
 /** Decoding takes 4 bytes a pixel: a picture claiming more than this is refused by its header, before it's decoded. */
 const MAX_PIXELS = 40_000_000;
@@ -116,20 +123,23 @@ export async function searchCommons(deps: WebSearchDeps, query: string, max = 8)
   }))
     u.searchParams.set(k, v);
   const ask = () => (deps.fetch ?? fetch)(u.href, { headers: { "user-agent": "AatmiqReader/1.0 (self-hosted learning app)", accept: "application/json" }, signal: AbortSignal.timeout(FETCH_MS) });
-  let res = await ask();
-  if (res.status === 429 || res.status === 503) {
-    // Busy: once more, after the wait it asks for when that's short.
-    await res.body?.cancel().catch(() => undefined);
-    const wait = Number(res.headers.get("retry-after") ?? 1);
-    if (wait > 5) throw new Error(`Wikimedia Commons answered ${res.status}`);
-    await new Promise((r) => setTimeout(r, deps.retryDelayMs ?? Math.max(1, wait || 1) * 1000));
-    res = await ask();
+  let body: { query?: { pages?: unknown }; error?: { code?: unknown } } = {};
+  for (let attempt = 0; ; attempt++) {
+    const res = await ask();
+    let problem = String(res.status);
+    let busy = res.status === 429 || res.status === 503;
+    if (res.ok) {
+      body = (await res.json()) as typeof body;
+      if (!body?.error) break;
+      // An overloaded search answers 200 with an error inside ("cirrussearch-too-busy-error"): that isn't "nothing found".
+      problem = String(body.error.code ?? "an error");
+      busy = /busy|ratelimited|maxlag/.test(problem);
+    } else await res.body?.cancel().catch(() => undefined);
+    const asked = Number(res.headers.get("retry-after") ?? 0) * 1000 || 0;
+    const pause = BUSY_WAITS_MS[attempt];
+    if (!busy || pause === undefined || asked > 5_000) throw new Error(`Wikimedia Commons answered ${problem}`);
+    await new Promise((r) => setTimeout(r, deps.retryDelayMs ?? Math.max(pause, asked)));
   }
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => undefined);
-    throw new Error(`Wikimedia Commons answered ${res.status}`);
-  }
-  const body = (await res.json()) as { query?: { pages?: unknown } };
   return arr(body?.query?.pages)
     .sort((a, b) => Number(a.index ?? 0) - Number(b.index ?? 0))
     .flatMap((p) => {
@@ -238,8 +248,9 @@ export async function findCandidates(o: Pick<PictureDeps, "search" | "mode" | "l
   const web = o.mode === "web" && o.look ? searchInTurn(o.search, query) : Promise.resolve([]);
   const settled = await Promise.allSettled([searchCommons(o.search, query), web]);
   const [commons, others] = settled.map((r) => (r.status === "fulfilled" ? r.value : [])) as [FoundImage[], FoundImage[]];
-  // Both searches failing is a failure, not "nothing found".
-  if (settled.every((r) => r.status === "rejected")) throw (settled[0] as PromiseRejectedResult).reason;
+  // A search that failed, with nothing from the other, is a failure and not "nothing found".
+  const failure = settled.find((r) => r.status === "rejected");
+  if (failure && !commons.length && !others.length) throw new PictureSearchError((failure.reason as Error)?.message ?? "The picture search failed", { cause: failure.reason });
   const out: FoundImage[] = [];
   const seen = new Set(exclude);
   const sites = new Map<string, number>();
@@ -518,10 +529,12 @@ export async function findPicture(d: PictureDeps, w: PictureWanted): Promise<(Sh
   const pictures = await fetchSheet(d, found);
   if (!pictures.length) return null;
   const { picks } = await d.look(pickPictureMessages(w, pictures.length, await contactSheet(pictures)), picksSchema);
+  if (!real(picks, pictures.length).length) d.onRefused?.({ query: w.query, pageUrl: "", problem: `none of the ${pictures.length} candidates would do` });
   for (const n of real(picks, pictures.length).slice(0, 2)) {
     const p = pictures[n - 1]!;
     const v = await d.look(checkPictureMessages(w, `data:image/jpeg;base64,${(await asJpeg(p.data)).toString("base64")}`), verdictSchema);
     if (v.use) return savePicture(d, p, v, "seen");
+    d.onRefused?.({ query: w.query, pageUrl: p.found.pageUrl, problem: v.problem || "no reason given" });
   }
   return null;
 }

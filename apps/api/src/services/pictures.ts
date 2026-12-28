@@ -14,6 +14,10 @@ import { webSearchReady } from "./web-search";
 export type PicturePlace = "learning" | "chat" | "work";
 
 const ASK_TIMEOUT_MS = 90_000;
+/** Lessons don't wait for their pictures, so a slow model may take its time. */
+const LESSON_ASK_TIMEOUT_MS = 3 * 60_000;
+/** Room to reason first, for a model that does whatever it's asked: inkling used up 4,000 before its short answer. */
+const ASK_TOKENS = 8_000;
 /** Two pictures' worth of tokens and the text, for choosing a model whose window holds them. */
 const LOOK_TOKENS = 4_000;
 
@@ -29,10 +33,13 @@ export async function pictureMode(ctx: AppContext, place: PicturePlace): Promise
   return webSearchReady(await (place === "work" ? workWebSearchDeps(ctx) : webSearchDeps(ctx))) ? "web" : "off";
 }
 
-/** The person's model that sees pictures (Auto's order for everyday work, else any); null when they have none. */
+/**
+ * The person's model that sees pictures, the fastest first (a lesson asks up to a few dozen times), else any; null when
+ * they have none.
+ */
 async function visionModel(ctx: AppContext, workspaceId: string, userId: string): Promise<Chosen | null> {
   const seeing = (await availableModels(ctx.db, workspaceId, "chat", userId)).filter((m) => m.vision);
-  const m = pickModel(seeing, "medium", LOOK_TOKENS) ?? seeing.find((x) => x.isDefault) ?? seeing[0];
+  const m = pickModel(seeing, "easy", LOOK_TOKENS) ?? seeing.find((x) => x.isDefault) ?? seeing[0];
   if (!m) return null;
   return { model: m, provider: await providerConfig(ctx.db, ctx.box, m.id), routing: null, thinking: m.thinkingSwitch ? false : undefined };
 }
@@ -52,11 +59,10 @@ export async function pictureDeps(ctx: AppContext, who: { workspaceId: string; u
           messages,
           schema,
           text: "Choose a picture",
-          // A model that reasons whatever it's asked needs room for that before its short answer.
-          maxTokens: 4000,
+          maxTokens: ASK_TOKENS,
           contextTokens: LOOK_TOKENS,
           difficulty: "easy",
-          timeoutMs: ASK_TIMEOUT_MS,
+          timeoutMs: place === "learning" ? LESSON_ASK_TIMEOUT_MS : ASK_TIMEOUT_MS,
           ...(model ? { model } : {}),
         })
       ).value;

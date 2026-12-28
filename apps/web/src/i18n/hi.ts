@@ -2524,6 +2524,8 @@ export const HI: Record<string, string> = {
   "chosen by its description": "विवरण के आधार पर चुना गया",
   "No picture good enough was found for this lesson.": "इस पाठ के लिए कोई पर्याप्त अच्छा चित्र नहीं मिला।",
   "Nothing in this lesson seemed clearer as a picture.": "इस पाठ में ऐसा कुछ नहीं लगा जो चित्र से ज़्यादा स्पष्ट हो।",
+  "The picture search was busy or couldn't be reached. Try again in a few minutes.": "चित्रों की खोज व्यस्त थी या उस तक पहुँचा नहीं जा सका। कुछ मिनट बाद फिर कोशिश करें।",
+  "The model that checks pictures didn't give an answer in time. Try again.": "चित्र जाँचने वाले मॉडल ने समय पर उत्तर नहीं दिया। फिर कोशिश करें।",
   "The picture search didn't work this time.": "इस बार चित्रों की खोज काम नहीं कर सकी।",
   "Your token allowance ran out before pictures were found.": "चित्र मिलने से पहले आपकी टोकन सीमा पूरी हो गई।",
   "Looked for a picture of": "इसका चित्र खोजा",

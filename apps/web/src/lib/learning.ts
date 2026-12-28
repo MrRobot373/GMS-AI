@@ -169,6 +169,8 @@ export interface LessonImage extends ShownImage {
 export const PICTURE_NOTES = {
   none_found: msg("No picture good enough was found for this lesson."),
   not_needed: msg("Nothing in this lesson seemed clearer as a picture."),
+  search_failed: msg("The picture search was busy or couldn't be reached. Try again in a few minutes."),
+  model_failed: msg("The model that checks pictures didn't give an answer in time. Try again."),
   failed: msg("The picture search didn't work this time."),
   quota: msg("Your token allowance ran out before pictures were found."),
 } as const;

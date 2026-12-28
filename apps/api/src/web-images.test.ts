@@ -17,7 +17,7 @@ import { startHarness, type Harness } from "../test/gem-harness";
 import { applyPlan, lessonSections, picturePlanSchema } from "./services/lesson-images";
 import { pictureWait } from "./services/chat-pictures";
 import { clearWebSearchCache } from "./services/web-search";
-import { byTitle, clearPictureSearches, findCandidates, imageSize, picturesAsText, purgeWebImages, saveInFolder, searchProviderImages, usableSize } from "./services/web-images";
+import { byTitle, clearPictureSearches, findCandidates, imageSize, picturesAsText, PictureSearchError, purgeWebImages, saveInFolder, searchCommons, searchProviderImages, usableSize } from "./services/web-images";
 import type { YtDlpRunner } from "./services/youtube";
 
 const d = process.env.TEST_DATABASE_URL ? describe : describe.skip;
@@ -96,10 +96,34 @@ describe("what each provider returns", () => {
   it("one search failing leaves the other's; both failing is a failure", async () => {
     const look = (async () => ({})) as any;
     const half = (async (u: RequestInfo | URL) => (String(u).includes("wikimedia") ? new Response("busy", { status: 429 }) : Response.json({ images: [{ imageUrl: "https://a.org/i.png", link: "https://a.org/p", title: "T" }, { imageUrl: "https://image.shutterstock.com/i.jpg", link: "https://www.shutterstock.com/x", title: "stock" }] }))) as typeof fetch;
-    expect(await findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: half }, mode: "web", look }, "x")).toEqual([img]);
+    expect(await findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: half, retryDelayMs: 1 }, mode: "web", look }, "x")).toEqual([img]);
     clearPictureSearches();
     const none = (async () => new Response("busy", { status: 400 })) as unknown as typeof fetch;
     await expect(findCandidates({ search: { provider: "serper", url: null, key: "k", fetch: none, retryDelayMs: 1 }, mode: "web", look }, "x")).rejects.toThrow();
+  });
+});
+
+describe("a busy Wikimedia Commons", () => {
+  const busy = { error: { code: "cirrussearch-too-busy-error", info: "Search is currently too busy. Please try again later." } };
+  const found = { query: { pages: [{ index: 1, title: "File:M.png", imageinfo: [{ mime: "image/png", url: "https://commons.example/m.png", descriptionurl: "https://commons.wikimedia.org/wiki/File:M.png" }] }] } };
+  const answers = (...bodies: object[]) => {
+    let n = 0;
+    return { deps: { provider: null, url: null, key: null, retryDelayMs: 1, fetch: (async () => Response.json(bodies[Math.min(n++, bodies.length - 1)])) as unknown as typeof fetch }, asked: () => n };
+  };
+  it("its error inside a 200 answer is asked again, not taken for nothing found", async () => {
+    const later = answers(busy, busy, found);
+    expect(await searchCommons(later.deps, "motor")).toHaveLength(1);
+    const never = answers(busy);
+    await expect(searchCommons(never.deps, "motor")).rejects.toThrow(/too-busy/);
+    expect([later.asked(), never.asked()]).toEqual([3, 3]);
+    // Another error isn't worth asking again; an empty answer is really nothing.
+    const wrong = answers({ error: { code: "badvalue" } });
+    await expect(searchCommons(wrong.deps, "motor")).rejects.toThrow(/badvalue/);
+    expect(wrong.asked()).toBe(1);
+    expect(await searchCommons(answers({ batchcomplete: true }).deps, "motor")).toEqual([]);
+  });
+  it("with nothing from the web either, that's a failed search, also where only Commons is used", async () => {
+    await expect(findCandidates({ search: answers(busy).deps, mode: "free", look: null }, "motor")).rejects.toThrow(PictureSearchError);
   });
 });
 
@@ -165,6 +189,8 @@ d("pictures in lessons and chat", () => {
   let picks: number[] = [2];
   let use = true;
   let hold: Promise<void> | null = null;
+  let commonsBusy = false;
+  let garbled = false;
   let answer = "";
   let chatSystem = "";
   const ids: Record<string, string> = {};
@@ -187,6 +213,7 @@ d("pictures in lessons and chat", () => {
     }
     if (u.host === "commons.wikimedia.org") {
       searches.push("commons");
+      if (commonsBusy) return Response.json({ error: { code: "badvalue" } });
       return Response.json({
         query: {
           pages: [
@@ -252,7 +279,7 @@ d("pictures in lessons and chat", () => {
           await hold;
           out = { text: JSON.stringify({ pictures: plan }) };
         }
-        if (kind === "PICTURE_PICK") out = { text: JSON.stringify({ picks }) };
+        if (kind === "PICTURE_PICK") out = { text: garbled ? "Let me think about" : JSON.stringify({ picks }) };
         if (kind === "PICTURE_CHECK") out = { text: JSON.stringify({ use, problem: "", caption: "Notice the arrows from https://evil.example/x each object to its class.", alt: "One class, two objects" }) };
         if (kind === "PICTURE_GALLERY") {
           await hold;
@@ -290,6 +317,7 @@ d("pictures in lessons and chat", () => {
     picks = [2];
     use = true;
     hold = null;
+    commonsBusy = garbled = false;
   });
   const models = async (...keys: string[]) => expect((await h.call(h.owner, "PUT", `/api/admin/workspaces/${h.workspaceId}/models`, { modelIds: keys.map((k) => ids[k]), defaultModelId: ids[keys[0]!] })).status).toBe(200);
   const settings = async (body: object) => expect((await h.call(h.owner, "PUT", "/api/admin/gem", body)).status).toBe(200);
@@ -371,6 +399,16 @@ d("pictures in lessons and chat", () => {
     expect((await again(1)).images.items).toEqual([]);
     plan = [];
     expect((await again(1)).images.note).toBe("not_needed");
+  });
+
+  it("says when the search or the model failed, instead of that nothing was good enough", async () => {
+    commonsBusy = true;
+    await settings({ webImages: "free" });
+    expect((await again(1)).images).toEqual({ status: "ready", note: "search_failed", items: [] });
+    commonsBusy = false;
+    await settings({ webImages: "web" });
+    garbled = true;
+    expect((await again(1)).images).toEqual({ status: "ready", note: "model_failed", items: [] });
   });
 
   it("the same picture is used once in a lesson; one the owner removes isn't offered again", async () => {

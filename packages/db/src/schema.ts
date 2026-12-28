@@ -1683,7 +1683,7 @@ export interface LessonImages {
   status: "finding" | "ready";
   items: LessonImage[];
   /** Why there are none, when there are none (LESSON_IMAGE_NOTES). */
-  note?: "none_found" | "not_needed" | "failed" | "quota" | null;
+  note?: "none_found" | "not_needed" | "search_failed" | "model_failed" | "failed" | "quota" | null;
   /** Addresses of pictures the owner removed: not offered to this lesson again. */
   removed?: string[];
 }

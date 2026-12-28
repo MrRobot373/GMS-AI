@@ -65,7 +65,7 @@ import {
 } from "./learning-check";
 import { applyPlan, lessonSections, picturePlanMessages, picturePlanSchema } from "./lesson-images";
 import { pictureDeps, pictureMode } from "./pictures";
-import { findGallery, findPicture } from "./web-images";
+import { findGallery, findPicture, PictureSearchError } from "./web-images";
 import { applyPicks, blockedAmong, inSearchOrder, offerable, pickMessages } from "./lesson-videos";
 import { briefBlock, misconceptionsBlock, FACT_SOURCES_TOKENS_MAX, factFallbackQueries, factSources, factsBlock, factsMessages, factsReplySchema, keepFacts } from "./learning-facts";
 import { keepPoints, LATEST_SOURCES_TOKENS_MAX, latestFallbackQueries, latestMessages, latestReplySchema, latestSearchError, latestSources, NO_POINTS, NOTHING_RECENT } from "./learning-latest";
@@ -894,7 +894,7 @@ export class LearningRunner {
         messages,
         schema: picturePlanSchema,
         text: `Choose pictures for a lesson: ${l.title}`,
-        maxTokens: 4000,
+        maxTokens: 8000,
         difficulty: "medium",
         contextTokens: messages.reduce((n, m) => n + estimateTokens(m.content), 0),
         timeoutMs: this.timeouts.images,
@@ -903,7 +903,8 @@ export class LearningRunner {
       if (!plan.length) return await done("not_needed");
       // Never the same picture twice in a lesson, nor one its owner removed.
       const exclude = new Set(l.images.removed ?? []);
-      let failed = 0;
+      let why: LessonImages["note"] = "none_found";
+      deps.onRefused = (r) => this.log(`a picture for lesson ${lessonId} wasn't used ("${r.query}"): ${r.problem} ${r.pageUrl}`.trim());
       for (const p of plan) {
         try {
           const want = (query: string, shows: string) => ({ query, shows, context: p.text, exclude });
@@ -925,11 +926,11 @@ export class LearningRunner {
           if (items.length) await this.changeImages(lessonId, (now) => ({ ...now, items: [...now.items, ...items] }));
         } catch (e) {
           if (e instanceof HttpError) throw e;
-          failed++;
+          why = e instanceof PictureSearchError ? "search_failed" : e instanceof LearningTimeoutError || e instanceof LearningOutputError ? "model_failed" : "failed";
           this.log(`a picture for lesson ${lessonId} wasn't found`, e);
         }
       }
-      await done(failed === plan.length ? "failed" : "none_found");
+      await done(why);
     } catch (e) {
       this.log(`pictures for lesson ${lessonId} failed`, e);
       await done(e instanceof HttpError && e.statusCode === 402 ? "quota" : "failed");

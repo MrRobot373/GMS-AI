@@ -455,6 +455,11 @@ them (`services/web-images.ts`, migration `0045_web_images.sql`):
    doesn't say yes to one of its best two, there is no picture. **Without a model that reads images** only Commons
    pictures are used, chosen by their published descriptions and marked *chosen by its description*. This is a weaker
    check: mark a vision model as such in Admin → Models for the full one.
+   With several, the fastest tier's looks: a lesson takes up to a few dozen looks, and pictures in chat wait 45 seconds.
+
+When there are no pictures the lesson says why: nothing good enough, the search was busy or unreachable (Commons is asked
+up to three times when it's overloaded), or the model didn't answer in time. The server's log says why each picture that
+was picked wasn't used.
 
 Each picture shows its caption, author, licence and a link to its page. Those links come from the search, never from a
 model. The check is a model's judgement: it can still be wrong, so a lesson that matters deserves a person's look.
