@@ -24,7 +24,7 @@ import { harnessFile, resolveFromHarness } from "../files";
 import { checkPlace, classifyRisk, withoutOwnDeletes } from "../policy";
 import type { HarnessEngine, HarnessEvent, TaskRuntime, TaskSpec } from "../types";
 import { linkSharedDeps } from "./deps";
-import { mapAgentEvent, newAgentState, NO_ANSWER, permissionCall, questionsOf, type AgentEngineEvent } from "./map";
+import { mapAgentEvent, newAgentState, NO_ANSWER, permissionCall, permissionInput, questionsOf, type AgentEngineEvent } from "./map";
 
 /** The Agent AI engine program: AATMIQ_AGENT_ENGINE_BIN, else this platform's build from the opencode-ai package. */
 export function agentEngineBin(): string | null {
@@ -298,6 +298,11 @@ export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
 
       const answerPermission = async (p: Record<string, any>) => {
         const call = permissionCall(p, spec.workdir, connectorNames);
+        // A connected app's tool: the person must see what it would do, and the request only names the call.
+        if (call.name.startsWith("mcp__") && !Object.keys(call.args).length) {
+          for (let i = 0; i < 10 && !permissionInput(p, st); i++) await new Promise((r) => setTimeout(r, 100));
+          call.args = permissionInput(p, st) ?? {};
+        }
         // Aatmiq's own data is never reachable, whatever anyone approves; elsewhere outside the folder the person decides.
         const place = checkPlace({ name: call.name, args: call.args }, spec.confine);
         let reason = place && "ask" in place ? place.ask : call.outside ? "Works outside the task's folder" : call.loop ? "The agent is repeating the same step" : classifyRisk({ name: call.name, args: call.args }, policy);
@@ -318,7 +323,8 @@ export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
         } else if (reason) {
           if (spec.review) reply = "reject";
           else {
-            const a = await ask(call.name, reason, call.args as Record<string, unknown>);
+            const unseen = call.name.startsWith("mcp__") && !Object.keys(call.args).length;
+            const a = await ask(call.name, unseen ? `${reason}. It gave no details` : reason, call.args as Record<string, unknown>);
             if (a !== "yes") {
               reply = "reject";
               message = a === "no" ? "The person said no to this action." : "No one was available to approve this action.";

@@ -47,6 +47,8 @@ export interface AgentEngineState {
   connectors: string[];
   /** Calls already announced, and those already answered. */
   called: Set<string>;
+  /** What each running call was given, by its id: a permission request for a connected app's tool only names the call. */
+  inputs: Map<string, Record<string, unknown>>;
   answered: Set<string>;
   /** Text parts already shown. */
   texts: Set<string>;
@@ -62,6 +64,7 @@ export const newAgentState = (sessionId: string, connectors: string[] = []): Age
   sessionId,
   connectors,
   called: new Set(),
+  inputs: new Map(),
   answered: new Set(),
   texts: new Set(),
   turnOpen: false,
@@ -80,6 +83,13 @@ function errorText(err: unknown): string {
 /** The events for one Agent AI engine event (none for the many people don't see). */
 export function mapAgentEvent(ev: AgentEngineEvent, st: AgentEngineState): HarnessEvent[] {
   const p = ev.properties ?? {};
+  // A sub-agent's calls ask for permission too, so theirs are kept as well.
+  if (ev.type === "message.part.updated" && p.part?.type === "tool") {
+    const id = String(p.part.callID ?? p.part.id);
+    const state = (p.part.state ?? {}) as Record<string, any>;
+    if (state.status === "completed" || state.status === "error") st.inputs.delete(id);
+    else if (state.input && typeof state.input === "object" && Object.keys(state.input).length) st.inputs.set(id, state.input);
+  }
   // Only this task's session: a sub-agent's own steps run in a child session.
   const sid = p.sessionID ?? p.part?.sessionID ?? p.info?.sessionID ?? p.info?.id;
   if (sid && sid !== st.sessionId) return [];
@@ -202,6 +212,12 @@ export function questionsOf(p: Record<string, any>): AgentQuestion[] {
         .slice(0, 20)
         .map((o) => ({ label: clip(o.label, 200), ...(clip(o.description, 500) ? { description: clip(o.description, 500) } : {}) })),
     }));
+}
+
+/** What the call a permission request is about was given (null when its step hasn't been seen, or it takes nothing). */
+export function permissionInput(p: Record<string, any>, st: AgentEngineState): Record<string, unknown> | null {
+  const id = p.tool?.callID ?? p.callID;
+  return id ? (st.inputs.get(String(id)) ?? null) : null;
 }
 
 /** What an Agent AI engine permission request is, in Work AI's terms (for the approval rules). `refused`: never allowed, and why. */

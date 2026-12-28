@@ -25,6 +25,8 @@ without one.
 - **Apps with hundreds of tools no longer break tasks.** Work AI and Agent AI got every tool of every connected app; Vercel's
   328 alone filled the model's window, so every task failed. Tasks now get those that suit the request, as Chat does (at
   most 48, and at most 15% of the window); a follow-up that names another app gets that app's.
+- **Agent AI shows what you approve.** Its requests for connected apps' tools named only the tool; now they show what it
+  would do (the SQL, the name, the text), as Work AI's do.
 - **Approvals follow each app's own read-only marking** under "Ask before changes". A tool the app doesn't call read-only asks
   even if its name starts with `get` or `read` (Vercel's `get_or_create_drive`); in a catalog app, one it calls read-only runs
   (Cloudflare's `workers_list`, Netlify's `…-reader`). A custom server's marking can only make a tool ask.

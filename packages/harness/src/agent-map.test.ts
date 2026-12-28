@@ -1,6 +1,6 @@
 /** Agent AI events as Aatmiq's (src/agent-engine/map.ts). */
 import { describe, expect, it } from "vitest";
-import { mapAgentEvent, newAgentState, permissionCall, questionsOf, toolName } from "./agent-engine/map";
+import { mapAgentEvent, newAgentState, permissionCall, permissionInput, questionsOf, toolName } from "./agent-engine/map";
 
 const part = (p: Record<string, unknown>) => ({ type: "message.part.updated", properties: { sessionID: "ses_1", part: { sessionID: "ses_1", messageID: "msg_1", ...p } } });
 
@@ -85,6 +85,15 @@ describe("Agent AI permission requests", () => {
     expect(permissionCall({ permission: "edit", metadata: { filepath: "/elsewhere/a.md" } }, "/w")).toMatchObject({ outside: true });
     expect(permissionCall({ permission: "external_directory", patterns: ["/etc/*"] }, "/w").outside).toBe(true);
     expect(permissionCall({ permission: "notes_create_note", metadata: {} }, "/w", ["notes"]).name).toBe("mcp__notes__create_note");
+    // A connected app's request only names the call; what it would do comes from the call's own step (a sub-agent's too).
+    const st = newAgentState("s1", ["db"]);
+    const step = (status: string) => ({ type: "message.part.updated", properties: { part: { type: "tool", tool: "db_execute_sql", sessionID: "child", callID: "c9", state: { status, input: { query: "drop table a" } } } } });
+    const request = { permission: "db_execute_sql", metadata: {}, tool: { messageID: "m1", callID: "c9" } };
+    expect(permissionInput(request, st)).toBeNull();
+    mapAgentEvent(step("running"), st);
+    expect(permissionInput(request, st)).toEqual({ query: "drop table a" });
+    mapAgentEvent(step("completed"), st);
+    expect(permissionInput(request, st)).toBeNull();
     expect(permissionCall({ permission: "doom_loop", metadata: { tool: "bash" } }, "/w").loop).toBe(true);
   });
 });
