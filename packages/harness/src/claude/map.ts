@@ -1,5 +1,5 @@
 /**
- * Claude Code SDK messages as Aatmiq's engine-neutral events (docs/20-super-ai.md). Pure, so the
+ * Claude Code SDK messages as ATMIQ's engine-neutral events (docs/20-super-ai.md). Pure, so the
  * mapping is tested without starting anything.
  *
  * Tool names are given Work AI's names (Bash → bash, Edit → edit…) so the task page, its file list

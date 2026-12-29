@@ -64,7 +64,7 @@ export function HeroVisual() {
             </div>
             <div className="flex flex-1 flex-col items-center justify-center px-6">
               <div className="font-serif text-[30px] tracking-[-0.02em] text-fg">Good morning, Asha</div>
-              <div className="mt-1 text-[11.5px] text-fg-subtle">I&apos;m Aatmiq, where should we start today?</div>
+              <div className="mt-1 text-[11.5px] text-fg-subtle">I&apos;m ATMIQ, where should we start today?</div>
               <div className="mt-5 w-full max-w-lg rounded-xl border border-border-strong bg-surface">
                 <div className="min-h-[52px] px-3.5 pt-3 text-[12.5px] text-fg">
                   {typed || <span className="text-fg-subtle">Ask anything, privately…</span>}

@@ -1,5 +1,5 @@
 /**
- * Computer AI (src/computer/): the agent loop with a fake screen and a fake model behind Aatmiq's gateway. It turns the
+ * Computer AI (src/computer/): the agent loop with a fake screen and a fake model behind ATMIQ's gateway. It turns the
  * model's 0-1000 positions into screen pixels, sends a screenshot after every action, keeps only the latest ones, asks
  * before risky actions and does nothing when refused, stops when the mouse is in the top-left corner, and lets one
  * task at a time use the computer.
@@ -82,7 +82,7 @@ describe("Computer AI", () => {
       webSearch: false,
       skillsDir: null,
       connectors: [],
-      productName: "Aatmiq",
+      productName: "ATMIQ",
     };
   };
   const run = async (s: TaskSpec, driver: Driver, text: string) => {

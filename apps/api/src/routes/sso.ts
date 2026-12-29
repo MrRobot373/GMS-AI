@@ -709,7 +709,7 @@ export async function ssoRoutes(app: FastifyInstance, ctx: AppContext) {
   });
 
   /**
-   * For the desktop app (apps/desktop): that this is Aatmiq, and where its windows may go: the app,
+   * For the desktop app (apps/desktop): that this is ATMIQ, and where its windows may go: the app,
    * the IDE's own host, and the identity providers sign-in sends people to.
    */
   app.get("/api/public/desktop", async () => {

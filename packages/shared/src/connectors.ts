@@ -3,7 +3,7 @@
  * Admins add one in Admin → Work AI → Connectors; for `oauth` entries each person then connects
  * their own account (Work AI → Connections).
  *
- *  - oauth + client "dynamic": nothing to set up; Aatmiq registers itself with the service.
+ *  - oauth + client "dynamic": nothing to set up; ATMIQ registers itself with the service.
  *  - oauth + client "admin":   the admin creates an OAuth app at the service and enters its id/secret.
  *  - token:                    the admin enters a shared API key or token.
  *  - none:                     an open server.

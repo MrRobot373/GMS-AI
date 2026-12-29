@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Builds the Aatmiq Code distribution into apps/code/dist/aatmiq-code:
+ * Builds the ATMIQ Code distribution into apps/code/dist/aatmiq-code:
  *   1. the pinned upstream Code-OSS server build (base.json), checked against its sha256
  *   2. our product.json overrides (name, data folders, Open VSX, self-hosted webviews, no telemetry)
  *   3. branding (icons, page title) and machine-level default settings
- *   4. built-in extensions from ./extensions (theme, Aatmiq panel)
+ *   4. built-in extensions from ./extensions (theme, ATMIQ panel)
  *
  * Usage: node scripts/build.mjs [--out <dir>] [--arch x64|arm64]
  * The download is cached in apps/code/.cache. Set AATMIQ_CODE_BASE_TARBALL to use a local file.
@@ -117,7 +117,7 @@ export function injectWorkbenchOptions(code, defaults, product) {
 }
 
 /**
- * Webview frames normally live on a per-origin hash subdomain of a CDN. Aatmiq serves them from
+ * Webview frames normally live on a per-origin hash subdomain of a CDN. ATMIQ serves them from
  * its own origin, so the frame also accepts a parent on its own origin. The page pins its inline
  * script with a CSP hash, which is recomputed.
  */

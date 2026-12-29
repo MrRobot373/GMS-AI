@@ -56,7 +56,7 @@ save() {
   else
     images="$(team config --images | sort -u | tr '\n' ' ')"
     team pull --ignore-buildable
-    # Aatmiq's own images: from the registry when one is set, else built from this source.
+    # ATMIQ's own images: from the registry when one is set, else built from this source.
     if grep -qE '^AATMIQ_IMAGE_PREFIX=.+' "$DIR/.env"; then team pull; else team build; fi
   fi
   echo "$images" | tr ' ' '\n' | grep . > "$out/images/list.txt"
@@ -97,7 +97,7 @@ save() {
   say "Checksums"
   (cd "$out" && find images models -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
   {
-    echo "Aatmiq offline bundle, made $(date -u +%Y-%m-%dT%H:%MZ)"
+    echo "ATMIQ offline bundle, made $(date -u +%Y-%m-%dT%H:%MZ)"
     echo "Version: $(cat "$DIR/../VERSION" 2>/dev/null || echo unknown)"
     echo "Lineup: $(sed -n 's/^LINEUP=//p' "$DIR/.env" | tail -n 1)"
     echo
@@ -144,7 +144,7 @@ load() {
     done
   fi
   echo
-  echo "Loaded. Start Aatmiq: deploy/team.sh up -d"
+  echo "Loaded. Start ATMIQ: deploy/team.sh up -d"
 }
 
 case "$cmd" in

@@ -1,21 +1,21 @@
 # Security overview
 
-For an organization's IT and security team reviewing Aatmiq before buying it. Each point links to
+For an organization's IT and security team reviewing ATMIQ before buying it. Each point links to
 the document with the details. Where something isn't in place yet, this page says so.
 
 ## Where the data is
 
 | Question | Answer |
 |---|---|
-| Where does Aatmiq run? | On the organization's own servers, or a cloud account the organization controls. It is installed from Docker images ([admin guide](admin-guide.md#installing), [sizing](sizing.md)). |
+| Where does ATMIQ run? | On the organization's own servers, or a cloud account the organization controls. It is installed from Docker images ([admin guide](admin-guide.md#installing), [sizing](sizing.md)). |
 | Where do chats, files and tasks live? | In the organization's own PostgreSQL database and file storage, on that server. Nothing is stored with the vendor. |
-| Which AI models see the data? | Only the model servers the admins connect: Ollama, vLLM or any OpenAI-compatible endpoint, usually on the same network ([models](../02-models.md)). Aatmiq sends nothing to other parties. |
+| Which AI models see the data? | Only the model servers the admins connect: Ollama, vLLM or any OpenAI-compatible endpoint, usually on the same network ([models](../02-models.md)). ATMIQ sends nothing to other parties. |
 | What does the vendor receive? | Only a licence check-in: the licence id, the number of active seats and token counts per section. Never chats, files, names or prompts ([licence server](../05-license-server.md)). Air-gapped installs can turn check-ins off. |
 | Does it need the internet? | No. Web search and connectors to outside apps are optional, and admins switch them on. |
 
 ## Who can get in
 
-| Control | In Aatmiq |
+| Control | In ATMIQ |
 |---|---|
 | Single sign-on | Google, Microsoft, any OpenID Connect or SAML 2.0 provider, with single logout where the provider has it. It can be required for everyone except the owner ([single sign-on](../04-single-sign-on.md)). |
 | Two-step sign-in | Can be required for everyone, at once or after a grace period with reminders. |
@@ -26,7 +26,7 @@ the document with the details. Where something isn't in place yet, this page say
 
 ## How data is protected
 
-| Area | In Aatmiq |
+| Area | In ATMIQ |
 |---|---|
 | Stored secrets | Model provider keys, connector tokens and email passwords are encrypted in the database with AES-256-GCM, using the server's `APP_SECRET` ([team server](../10-team-server.md#security)). |
 | Passwords | Stored as hashes. Hashes, two-step secrets and session tokens are never shown or exported. |
@@ -38,7 +38,7 @@ the document with the details. Where something isn't in place yet, this page say
 
 ## Records, retention and personal data
 
-| Area | In Aatmiq |
+| Area | In ATMIQ |
 |---|---|
 | Audit log | Sign-ins, admin changes, downloads, data exports and erasures, with who and when (Admin → Audit log). |
 | Retention | Admins choose how many days untouched chats are kept. Temporary chats are always deleted after a day. |
@@ -54,7 +54,7 @@ the document with the details. Where something isn't in place yet, this page say
 ## Not in place yet
 
 - **External penetration test.** Not done yet. Plan one before the first large customer, and share the summary.
-- **Certifications (ISO 27001, SOC 2).** Aatmiq runs on the customer's own servers, so most controls are the customer's. The vendor's own processes are not certified yet.
+- **Certifications (ISO 27001, SOC 2).** ATMIQ runs on the customer's own servers, so most controls are the customer's. The vendor's own processes are not certified yet.
 - **Legal documents.** The EULA, privacy notice and DPA are drafts that a lawyer still has to review ([legal/README.md](../../legal/README.md)).
 
 ## Questions

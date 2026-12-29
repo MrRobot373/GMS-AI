@@ -54,7 +54,7 @@ export default function SettingsPage() {
     <div className="space-y-10">
       <PageHeader title="Settings" description="Signing key, release channel and the activity log." />
 
-      <Section title="License public key" description="Every Aatmiq build verifies license keys with this key, offline. Set it in each deployment's environment.">
+      <Section title="License public key" description="Every ATMIQ build verifies license keys with this key, offline. Set it in each deployment's environment.">
         <Card className="space-y-3 p-5">
           <div className="flex gap-2">
             <Input readOnly value={envLine} className="font-mono text-[12px]" data-testid="public-key" />

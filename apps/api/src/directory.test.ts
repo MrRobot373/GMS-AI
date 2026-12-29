@@ -166,7 +166,7 @@ d("Directory sync", () => {
     expect((await scim("GET", `/Users?filter=${encodeURIComponent('userName eq "nobody@acme.test"')}`)).json.totalResults).toBe(0);
     expect((await scim("POST", "/Users", { userName: "asha@acme.test" })).json).toMatchObject({ status: "409", scimType: "uniqueness" });
     expect((await scim("POST", "/Users", { userName: "no-email" })).status).toBe(400);
-    // In Aatmiq: a member of the first workspace, marked as kept up to date by SCIM.
+    // In ATMIQ: a member of the first workspace, marked as kept up to date by SCIM.
     const users = (await call(owner, "GET", "/api/admin/users")).json as { email: string; directory: string | null; workspaces: { workspaceId: string }[] }[];
     expect(users.find((u) => u.email === "asha@acme.test")).toMatchObject({ directory: "scim", workspaces: [{ workspaceId }] });
   });

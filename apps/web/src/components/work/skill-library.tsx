@@ -29,7 +29,7 @@ interface LibrarySkill {
 
 const CATEGORIES = ["Software development", "Data", "Documents & writing", "Business", "Apps", "Platform"];
 
-/** Aatmiq's built-in skills: everyone can browse and read them; admins switch them on or off. */
+/** ATMIQ's built-in skills: everyone can browse and read them; admins switch them on or off. */
 export function SkillLibrary({ canManage }: { canManage: boolean }) {
   const t = useT();
   const productName = useProductName();

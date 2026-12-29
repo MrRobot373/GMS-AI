@@ -16,12 +16,12 @@ export const DEFAULT_WORK_SETTINGS = {
   superAi: false,
   /** Agent AI: tasks on the Agent AI engine (docs/22-agent-ai.md). */
   agentAi: true,
-  /** Computer AI: tasks that use the screen, mouse and keyboard of the machine Aatmiq runs on (docs/23-computer-ai.md). Admins only. */
+  /** Computer AI: tasks that use the screen, mouse and keyboard of the machine ATMIQ runs on (docs/23-computer-ai.md). Admins only. */
   computerAi: false,
   /** Internal hosts the browser may open anyway (private addresses are refused otherwise). */
   browserAllowedHosts: [] as string[],
   /**
-   * Folders (absolute paths on the machine Aatmiq runs on) people may point a task at, so it works there directly instead
+   * Folders (absolute paths on the machine ATMIQ runs on) people may point a task at, so it works there directly instead
    * of in a private copy (docs/06-work-ai.md, "Working in a folder"). A task's folder must be inside one of them. Empty:
    * the feature is off unless WORK_FOLDERS names some.
    */
@@ -35,7 +35,7 @@ export const DEFAULT_WORK_SETTINGS = {
   /** Container mode: CPUs, memory and internet access per task. */
   containerCpus: 2,
   containerMemoryMb: 4096,
-  /** "proxy": public internet through Aatmiq's filtering proxy. "none": no internet. */
+  /** "proxy": public internet through ATMIQ's filtering proxy. "none": no internet. */
   containerNetwork: "proxy" as "proxy" | "none",
 };
 export type WorkSettingsValue = typeof DEFAULT_WORK_SETTINGS;

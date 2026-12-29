@@ -27,7 +27,7 @@ describe("server address", () => {
 });
 
 describe("server info", () => {
-  it("accepts Aatmiq's answer and keeps only usable origins", () => {
+  it("accepts ATMIQ's answer and keeps only usable origins", () => {
     const info = parseServerInfo("https://aatmiq.acme.com", {
       product: "aatmiq",
       name: "Acme AI",
@@ -38,19 +38,19 @@ describe("server info", () => {
     expect(info).toEqual({ product: "aatmiq", name: "Acme AI", appOrigin: "https://aatmiq.acme.com", ideOrigin: "https://ide.acme.com", signInOrigins: ["https://accounts.google.com", "http://localhost:8080"] });
   });
   it("refuses anything else", () => {
-    expect(() => parseServerInfo("https://x.com", { hello: "world" })).toThrow("isn't an Aatmiq server");
-    expect(() => parseServerInfo("https://x.com", null)).toThrow("isn't an Aatmiq server");
+    expect(() => parseServerInfo("https://x.com", { hello: "world" })).toThrow("isn't an ATMIQ server");
+    expect(() => parseServerInfo("https://x.com", null)).toThrow("isn't an ATMIQ server");
     expect(() => parseServerInfo("https://x.com", { product: "aatmiq", appOrigin: "file:///x" })).toThrow("can't use");
   });
 });
 
 describe("navigation", () => {
-  it("keeps Aatmiq, its IDE host and sign-in providers in the app", () => {
+  it("keeps ATMIQ, its IDE host and sign-in providers in the app", () => {
     expect(decideNavigation("https://aatmiq.acme.com/app", "https://aatmiq.acme.com/app/code", o)).toBe("allow");
     expect(decideNavigation("https://aatmiq.acme.com/app/code/1", "https://ide.acme.com/code/ide/?x", o)).toBe("allow");
     expect(decideNavigation("https://aatmiq.acme.com/login", "https://accounts.google.com/o/oauth2/auth?x", o)).toBe("allow");
   });
-  it("sends other links from Aatmiq to the browser, and blocks local files and scripts", () => {
+  it("sends other links from ATMIQ to the browser, and blocks local files and scripts", () => {
     expect(decideNavigation("https://aatmiq.acme.com/app", "https://github.com/acme/repo", o)).toBe("external");
     expect(decideNavigation("https://aatmiq.acme.com/app", "http://intranet/wiki", o)).toBe("external");
     expect(decideNavigation("https://aatmiq.acme.com/app", "mailto:help@acme.com", o)).toBe("external");
@@ -59,7 +59,7 @@ describe("navigation", () => {
     expect(decideNavigation("https://aatmiq.acme.com/app", "vscode://file/x", o)).toBe("block");
     expect(decideNavigation("", "https://github.com", o)).toBe("external");
   });
-  it("follows a sign-in provider's own hand-overs (https only) back to Aatmiq", () => {
+  it("follows a sign-in provider's own hand-overs (https only) back to ATMIQ", () => {
     expect(decideNavigation("https://login.microsoftonline.com/x", "https://adfs.acme.com/adfs/ls", o)).toBe("allow");
     expect(decideNavigation("https://adfs.acme.com/adfs/ls", "https://aatmiq.acme.com/api/auth/callback", o)).toBe("allow");
     expect(decideNavigation("https://adfs.acme.com/adfs/ls", "http://plain.example", o)).toBe("external");
@@ -67,7 +67,7 @@ describe("navigation", () => {
 });
 
 describe("new windows", () => {
-  it("lets Aatmiq open a blank window to point at the IDE; nobody else", () => {
+  it("lets ATMIQ open a blank window to point at the IDE; nobody else", () => {
     expect(decideWindowOpen("https://aatmiq.acme.com/app/code/1", "about:blank", o)).toBe("allow");
     expect(decideWindowOpen("https://accounts.google.com/x", "about:blank", o)).toBe("block");
     expect(decideWindowOpen("", "about:blank", o)).toBe("block");
@@ -77,7 +77,7 @@ describe("new windows", () => {
 });
 
 describe("permissions", () => {
-  it("lets Aatmiq use the clipboard and notifications, nothing else and no one else", () => {
+  it("lets ATMIQ use the clipboard and notifications, nothing else and no one else", () => {
     expect(permissionAllowed("clipboard-read", "https://ide.acme.com/code/ide/", o)).toBe(true);
     expect(permissionAllowed("notifications", "https://aatmiq.acme.com/app", o)).toBe(true);
     expect(permissionAllowed("geolocation", "https://aatmiq.acme.com/app", o)).toBe(false);

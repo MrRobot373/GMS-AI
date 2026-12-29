@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Aatmiq's own tools for Agent AI, as an MCP server over stdio: the same web search and page reading,
+ * ATMIQ's own tools for Agent AI, as an MCP server over stdio: the same web search and page reading,
  * browser, documents, calculators and recall tools Work AI and Super AI have (defined once in work-plugin/). The Agent AI engine
- * starts it for each task; it reaches Aatmiq's internal API with the task's token, and nothing else.
+ * starts it for each task; it reaches ATMIQ's internal API with the task's token, and nothing else.
  *
  * Settings come from the environment: AATMIQ_CONTROL_URL, AATMIQ_TOKEN, and AATMIQ_TOOLS (comma list of
  * web, images, browser, calculators, documents).
@@ -21,7 +21,7 @@ const on = new Set((process.env.AATMIQ_TOOLS ?? "").split(",").filter(Boolean));
 async function call(path, init = {}) {
   const res = await fetch(`${base}${path}`, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(String(body.error ?? `Aatmiq answered ${res.status}`));
+  if (!res.ok) throw new Error(String(body.error ?? `The server answered ${res.status}`));
   return body;
 }
 

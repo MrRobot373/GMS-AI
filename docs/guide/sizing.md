@@ -1,9 +1,9 @@
-# Aatmiq: what hardware you need
+# ATMIQ: what hardware you need
 
-Aatmiq runs on one server in your office or data center. What decides the size is the GPU: it runs
+ATMIQ runs on one server in your office or data center. What decides the size is the GPU: it runs
 the models that write the answers. Everything else (the app, its database, the editors) is light.
 
-**How sure we are**: the memory figures for Aatmiq itself are measured (a 25-person load test). The
+**How sure we are**: the memory figures for ATMIQ itself are measured (a 25-person load test). The
 GPU figures are calculated from the models' sizes and the model servers' behavior, and will be
 replaced by measurements on a real RTX A6000 (the first customer setup). Ask us before buying for
 more than 25 people.
@@ -24,7 +24,7 @@ data, times the 14 backups kept), and an address for the server in your network.
 
 | Part | Memory | Measured? |
 |---|---|---|
-| Aatmiq and its database | about 2 GB | yes |
+| ATMIQ and its database | about 2 GB | yes |
 | Each person with the Code editor open | about 350 MB | yes |
 | Each Work AI task kept ready | about 150 MB, plus what its commands use | yes |
 | The operating system | 2–4 GB | |
@@ -39,7 +39,7 @@ data, times the 14 backups kept), and an address for the server in your network.
 | On the disk | Size |
 |---|---|
 | The models | 30–40 GB (130 GB with Nemotron 3 Super) |
-| Aatmiq's and the model servers' images | about 15 GB |
+| ATMIQ's and the model servers' images | about 15 GB |
 | Your data: documents, Work AI task folders, chats | depends on use; plan for a few GB per person per year |
 
 ## The rest

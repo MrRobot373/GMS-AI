@@ -74,7 +74,7 @@ export async function licenseRoutes(app: FastifyInstance, ctx: AppContext) {
 
   /** Setup wizard: show what a key contains before the org exists. */
   app.post("/api/public/license/preview", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
-    if (await getOrg(ctx.db)) throw conflict("Aatmiq is already set up. Enter new keys in Admin → License.");
+    if (await getOrg(ctx.db)) throw conflict("This server is already set up. Enter new keys in Admin → License.");
     const { key } = parse(keySchema, req.body);
     const c = await license.verifyOrThrow(key);
     return { customer: c.customer, tier: TIERS[c.tier]?.label ?? c.tier, seats: c.seats, sections: c.sections, expiresAt: new Date(c.exp * 1000).toISOString(), accent: c.branding?.accent ?? null };

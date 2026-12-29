@@ -5,8 +5,8 @@
  *  - only the task's folder is mounted (read-write), at the same path; the root filesystem is
  *    read-only, /tmp is a private tmpfs, every capability is dropped, no new privileges;
  *  - CPU, memory (no swap beyond it) and process limits per task;
- *  - an internal Docker network that reaches only Aatmiq; the internet, when allowed, only through
- *    Aatmiq's egress proxy (no private addresses), which knows the task by a credential derived from
+ *  - an internal Docker network that reaches only ATMIQ; the internet, when allowed, only through
+ *    ATMIQ's egress proxy (no private addresses), which knows the task by a credential derived from
  *    its token (commands see that one, never the token itself), or none at all;
  *  - secrets (the task token) reach the container through the docker CLI's environment, never its
  *    command line, so they don't show in a process list.
@@ -21,7 +21,7 @@ export interface ContainerLimits {
   cpus: number;
   memoryMb: number;
   pidsLimit: number;
-  /** "proxy": public internet through Aatmiq's egress proxy. "none": only Aatmiq itself. */
+  /** "proxy": public internet through ATMIQ's egress proxy. "none": only ATMIQ itself. */
   network: "proxy" | "none";
 }
 
@@ -30,21 +30,21 @@ export interface ContainerOptions {
   docker?: string;
   /** Image with node, the agent runtime and the plugin at the same paths as here (the API image). */
   image: string;
-  /** Docker network the task joins (internal: it reaches only Aatmiq). */
+  /** Docker network the task joins (internal: it reaches only ATMIQ). */
   network: string;
   /**
    * Where task folders live on the Docker host: a named volume mounted at `root` in this container
    * (the folder is mounted by sub-path), or null when the paths here are the host's own (bind).
    */
   volume: { name: string; root: string } | null;
-  /** Aatmiq's egress proxy as the task network reaches it (http://aatmiq-api:3128). */
+  /** ATMIQ's egress proxy as the task network reaches it (http://aatmiq-api:3128). */
   proxyUrl: string | null;
-  /** Hosts that never go through the proxy (Aatmiq's own address). */
+  /** Hosts that never go through the proxy (ATMIQ's own address). */
   noProxy: string[];
   limits: ContainerLimits;
 }
 
-/** The task's egress proxy password: tied to the task token, but useless against Aatmiq's API. */
+/** The task's egress proxy password: tied to the task token, but useless against ATMIQ's API. */
 export const egressToken = (token: string) => createHmac("sha256", token).update("aatmiq-egress").digest("hex");
 
 export const containerName = (taskId: string) => `aatmiq-task-${taskId.replace(/[^a-zA-Z0-9_.-]/g, "")}`;

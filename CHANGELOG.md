@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release of Aatmiq. Versions follow [semantic versioning](https://semver.org):
+What changed in each release of ATMIQ. Versions follow [semantic versioning](https://semver.org):
 a new major version can need steps when updating (they're listed here), minor versions add features,
 patch versions fix things. How to update: [docs/13-releases.md](docs/13-releases.md).
 
@@ -9,7 +9,14 @@ without one.
 
 ## Unreleased
 
-- **Figma, Slack and Zoom removed** from the connector catalog (11 remain). Figma refuses to register Aatmiq. One that an
+- **The product is called ATMIQ**, and each organization's own name (Admin → Settings → Product name) now also shows in the
+  browser tab, link previews, authenticator apps and first setup. Messages people see no longer name the maker. Internal names
+  (packages, `AATMIQ_…` settings, the database) stay as they were, so nothing needs migrating.
+- **No addresses in the code.** *When updating:* people who open the app at an address other than `APP_URL` need it in
+  `TRUSTED_ORIGINS`. Model servers with Ollama behind them (LiteLLM) go in `OLLAMA_CONTEXT_HOSTS`, so they get each model's
+  context size; providers added as Ollama get it by themselves.
+- **Tidier repository.** Plans, reports and research notes are under `docs/`; October's screenshots and generated files are gone.
+- **Figma, Slack and Zoom removed** from the connector catalog (11 remain). Figma refuses to register ATMIQ. One that an
   admin already added keeps working, and any can still be added as a custom server.
 - **Learning is hidden** unless the server sets `LEARNING_ENABLED=true`: no menu entry, admin switches or API. Nothing is
   deleted, and unfinished lessons go on when it is switched back on.
@@ -37,8 +44,8 @@ without one.
   sign-in that can't be renewed because the service or network is down is no longer marked expired.
 - **Several connected apps at once.** Chat can offer the model 48 connector tools per message. With more than that, it now
   picks those of the app the message names, then the best matches; before, the first app took nearly all the places.
-- **Connecting works after a service forgets Aatmiq.** Some services (Supabase) drop an app registration nobody finished
-  signing in with; *Connect* then led to their error page for good. Aatmiq now notices and registers again.
+- **Connecting works after a service forgets ATMIQ.** Some services (Supabase) drop an app registration nobody finished
+  signing in with; *Connect* then led to their error page for good. ATMIQ now notices and registers again.
 - **Apps with hundreds of tools no longer break tasks.** Work AI and Agent AI got every tool of every connected app; Vercel's
   328 alone filled the model's window, so every task failed. Tasks now get those that suit the request, as Chat does (at
   most 48, and at most 15% of the window); a follow-up that names another app gets that app's.
@@ -100,7 +107,7 @@ without one.
   (`.task/history.git`), and no other repository is touched.
 - **Agents stay out of other people's things.** On Windows (or with the sandbox off) nothing confined a task: in the agent
   test all three engines read this server's code and plans, other tasks' folders and chat uploads, and could have read
-  `.env`. Now every engine checks where each call goes, file tools and the paths a command names alike: Aatmiq's own
+  `.env`. Now every engine checks where each call goes, file tools and the paths a command names alike: ATMIQ's own
   data (other tasks, chats, uploads, Code workspaces, the server's folder) is refused and no approval can open it; any
   other place outside the task's folder asks first, saying where; program and system folders are fine.
 - **PowerShell asks too.** `Remove-Item`, `del`, `Move-Item`, `Invoke-WebRequest`, `Install-Module`, `Stop-Process`,
@@ -112,8 +119,8 @@ without one.
 - **Agent AI's questions reach you.** When it asks something, the task waits and shows a card with the question and
   its options: pick one (or several, when it allows), or write your own answer, and the agent goes on with it. "Let the
   agent decide" has it choose and say what it chose. Before, the question was dismissed out of sight and the task ended
-  "Done" with no answer. It's also told Aatmiq's tools by the names it sees (`aatmiq_web_search`): told `web_search`,
-  the model server failed. And the Agent AI engine's own `webfetch`, which skipped Aatmiq's fetcher (its config switch is ignored),
+  "Done" with no answer. It's also told ATMIQ's tools by the names it sees (`aatmiq_web_search`): told `web_search`,
+  the model server failed. And the Agent AI engine's own `webfetch`, which skipped ATMIQ's fetcher (its config switch is ignored),
   is now refused.
 - **Super AI uses Git Bash on Windows** where Git is installed: in Windows PowerShell 5.1 working commands came back as
   "Exit code 1" with no output, and it retried them for half an hour.
@@ -228,7 +235,7 @@ without one.
 
 - **Task files open beside the conversation** (Work AI, Super AI, Agent AI, Computer AI): tabs for open files, the folder
   tree with a filter, code with line numbers and colours, Markdown formatted or raw, a web page the agent made running in
-  a sealed frame (its scripts work; it can't reach Aatmiq or your sign-in), CSV as a table, images and PDFs. It can widen
+  a sealed frame (its scripts work; it can't reach ATMIQ or your sign-in), CSV as a table, images and PDFs. It can widen
   over the conversation. Replaces the pop-up preview.
 - **Research budget for every engine.** Tasks were researching for an hour without building (the one missing figure,
   pages that fail). The shared rules now say: usually under 10 searches, then build and mark gaps; and Work AI is told to
@@ -281,7 +288,7 @@ without one.
   folders, are kept), and a storage limit per person (new tasks wait until old ones are deleted). The Work AI page shows a
   person's usage when there is a limit.
 
-- **Computer AI** (docs/23-computer-ai.md): tasks that use the screen, mouse and keyboard of the computer Aatmiq runs on,
+- **Computer AI** (docs/23-computer-ai.md): tasks that use the screen, mouse and keyboard of the computer ATMIQ runs on,
   with a vision model; Windows (PowerShell, nothing to install) and Linux desktops (xdotool). Admins only, off by default,
   one task at a time; the screen shows live in the task page; risky keys and commands ask first; moving the mouse to the
   top-left corner stops it. Positions on a 0-1000 scale by default (`AATMIQ_COMPUTER_COORDS=pixels` for Qwen2.5-VL).
@@ -313,7 +320,7 @@ without one.
 
 - **Work AI and Super AI can work directly in a folder.** With **Allowed folders** set (Admin → Work AI, or `WORK_FOLDERS`),
   the task box has **Work in a folder**: type a folder inside an allowed one and the task works there, with no private
-  copy to upload to or download from. Links are resolved, Aatmiq's own folders can't be used, and only one task at a time
+  copy to upload to or download from. Links are resolved, ATMIQ's own folders can't be used, and only one task at a time
   works in a folder. Migration `0035`. See docs/06-work-ai.md.
 - **Work AI and Super AI are separate again; Scheduled tab removed; Deep research always visible.** Super AI has its own
   entry under Work AI in the sidebar (when an admin has turned it on) with its own page and task list, and no longer
@@ -391,7 +398,7 @@ without one.
 - **Chat AI and Work AI say what each is for.** The sidebar calls chat **Chat AI** and both entries explain themselves on
   hover; the chat home adds "for asking, discussing and deciding; for a job that ends in finished files, use Work AI"
   (with a link), and the Work AI home opens with "Hand over a job and get finished files back".
-- **Aatmiq Code is hidden by default.** Coding tasks go to Work AI, so the IDE section no longer shows in the sidebar,
+- **ATMIQ Code is hidden by default.** Coding tasks go to Work AI, so the IDE section no longer shows in the sidebar,
   the landing page, or the admin switches for workspaces, models and the license, and its API refuses as if no license
   included it. Nothing is deleted: set `CODE_ENABLED=true` on the server to bring it back. Someone with an old link to
   Code sees a short page pointing to Work AI. The test suites run with Code switched on so it keeps working.
@@ -514,7 +521,7 @@ without one.
   defense, and tool contracts) join the library at maturity `draft`. A catalog of 195 capabilities
   records which names are installed, which are still handled by a current router, and which are
   not skills yet. Code tasks load the Platform category with the other code skills.
-  [docs/08-skills.md](docs/08-skills.md), [docs/GMS_AI_ORGANIZATIONAL_SKILLS_BLUEPRINT.md](docs/GMS_AI_ORGANIZATIONAL_SKILLS_BLUEPRINT.md).
+  [docs/08-skills.md](docs/08-skills.md), [docs/25-organizational-skills.md](docs/25-organizational-skills.md).
 
 - **GEM AI modules** ([docs/15-gem-ai.md](docs/15-gem-ai.md)), each switched on or off for the
   organization in Admin → Settings and per person in each workspace's member sections:
@@ -565,7 +572,7 @@ without one.
     Ratings are in the data export. Migration `0026_video_feedback.sql` adds `video_feedback` and
     `video_block`.
 - **Work AI and Code, from a 14-task test:**
-  - Web research states only what it read: `web_fetch` (now Aatmiq's) gives a page's main text
+  - Web research states only what it read: `web_fetch` (now ATMIQ's) gives a page's main text
     without menus, headers and footers, tables as rows, long pages in parts with the offset to
     continue, and the text of PDFs, at public addresses only. The agent is told that figures, dates,
     prices and specifications come only from pages it read in the task, to cite only pages that say
@@ -614,8 +621,8 @@ without one.
     their names and emails up to date, deactivate leavers and send groups with their members.
   - **LDAP / Active Directory sync**: a read-only service account, on a schedule. It holds back
     when a sync would deactivate more than half the people.
-- SAML single logout: signing out of Aatmiq signs you out at the identity provider, and signing out
-  there signs you out of Aatmiq.
+- SAML single logout: signing out of ATMIQ signs you out at the identity provider, and signing out
+  there signs you out of ATMIQ.
 - The interface in Hindi (हिन्दी): each person picks it in Settings → Appearance, or admins make it
   the organization's default. The admin console is in Hindi too, and so is what the server says:
   error messages, notifications, emails (in each recipient's language), health checks and alerts,
@@ -654,7 +661,7 @@ The first release.
 - Agent tasks with a plan, live timeline, files, approvals for risky steps, web search, a browser,
   29 tools, 59 built-in skills, schedules and 45 app connectors; each task as its own user or in
   its own container.
-- Aatmiq Code: the editor in the browser and as a desktop app (Windows, macOS, Linux), with a coding
+- ATMIQ Code: the editor in the browser and as a desktop app (Windows, macOS, Linux), with a coding
   agent.
 
 **Administration**

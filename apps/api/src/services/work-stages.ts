@@ -108,7 +108,7 @@ export const SNAPSHOT_GIT_DIR = ".task/history.git";
 export async function gitSnapshot(workdir: string, message: string, chown?: (path: string) => Promise<void>): Promise<boolean> {
   const gitDir = join(workdir, SNAPSHOT_GIT_DIR);
   const git = (...args: string[]) =>
-    run("git", ["-c", "safe.directory=*", "-c", "user.name=Aatmiq", "-c", "user.email=work@localhost", "-c", "core.autocrlf=false", `--git-dir=${gitDir}`, `--work-tree=${workdir}`, ...args], { cwd: workdir, timeout: 30_000 });
+    run("git", ["-c", "safe.directory=*", "-c", "user.name=ATMIQ", "-c", "user.email=work@localhost", "-c", "core.autocrlf=false", `--git-dir=${gitDir}`, `--work-tree=${workdir}`, ...args], { cwd: workdir, timeout: 30_000 });
   try {
     if (!existsSync(join(gitDir, "HEAD"))) {
       await mkdir(dirname(gitDir), { recursive: true });

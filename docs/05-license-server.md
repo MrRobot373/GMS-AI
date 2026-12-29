@@ -2,7 +2,7 @@
 
 Two parts:
 
-- **License server and Super Admin console:** run by us (Aatmiq), in our cloud. `apps/license-server` (API, port 4100) and `apps/license-console` (Next.js, port 3100). Deployed with `deploy/license/docker-compose.yml`.
+- **License server and Super Admin console:** run by us (ATMIQ), in our cloud. `apps/license-server` (API, port 4100) and `apps/license-console` (Next.js, port 3100). Deployed with `deploy/license/docker-compose.yml`.
 - **License client:** built into every customer deployment (`apps/api/src/services/license.ts`, Admin → License).
 
 **Privacy boundary (D4).** The license server never sees customer content. A check-in carries only:
@@ -30,7 +30,7 @@ A license key is a JWT signed with **Ed25519** (`EdDSA`, `typ: aatmiq-license+jw
 | `checkInHours` | Check-in interval (default 24) |
 | `iat`, `exp` | Issued and expires |
 
-Deployments verify the key **offline** with Aatmiq's public key (`LICENSE_PUBLIC_KEY`). That means a network outage never breaks sign-in. Signing and verification code is shared in `packages/license`.
+Deployments verify the key **offline** with ATMIQ's public key (`LICENSE_PUBLIC_KEY`). That means a network outage never breaks sign-in. Signing and verification code is shared in `packages/license`.
 
 Without `LICENSE_PUBLIC_KEY` a deployment runs in **development mode**: no license is needed and every feature is on. Production images set the key.
 

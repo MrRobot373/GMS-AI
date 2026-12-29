@@ -1,5 +1,5 @@
 /**
- * License client: verifies the key offline with Aatmiq's public key, checks in daily with counts only
+ * License client: verifies the key offline with ATMIQ's public key, checks in daily with counts only
  * (seats, token totals per section, version, health), and answers "what does the license allow?".
  * Nothing a user typed or uploaded ever leaves this server.
  */
@@ -149,12 +149,12 @@ export class LicenseService {
       throw new HttpError(
         402,
         used === 1
-          ? `Your license covers ${seats} people and 1 seat is in use. Ask Aatmiq for more seats.`
+          ? `Your license covers ${seats} people and 1 seat is in use. Ask your supplier for more seats.`
           : !counted
-            ? `Your license covers ${seats} people and ${used} seats are in use. Ask Aatmiq for more seats.`
+            ? `Your license covers ${seats} people and ${used} seats are in use. Ask your supplier for more seats.`
             : pending === 1
-              ? `Your license covers ${seats} people and ${used} seats are in use (including 1 pending invitation). Ask Aatmiq for more seats.`
-              : `Your license covers ${seats} people and ${used} seats are in use (including ${pending} pending invitations). Ask Aatmiq for more seats.`,
+              ? `Your license covers ${seats} people and ${used} seats are in use (including 1 pending invitation). Ask your supplier for more seats.`
+              : `Your license covers ${seats} people and ${used} seats are in use (including ${pending} pending invitations). Ask your supplier for more seats.`,
         "seat_limit",
       );
     }

@@ -675,7 +675,7 @@ export class WorkRunner {
   private cleared = new Map<string, number>();
   private clearingAll = false;
   private computerEngine: HarnessEngine | null = null;
-  /** Container mode: Work AI tasks run here (Aatmiq Code's agent stays in the person's IDE workspace). */
+  /** Container mode: Work AI tasks run here (ATMIQ Code's agent stays in the person's IDE workspace). */
   private containerEngine: HarnessEngine | null = null;
   private stopped = false;
 
@@ -746,7 +746,7 @@ export class WorkRunner {
       else await chown(p, uid, uid).catch(() => undefined);
     }
   }
-  /** What a task's folder may be: the roots an admin allowed (and WORK_FOLDERS), and never Aatmiq's own folders. */
+  /** What a task's folder may be: the roots an admin allowed (and WORK_FOLDERS), and never ATMIQ's own folders. */
   async folderRules(): Promise<FolderRules> {
     const cfg = this.ctx.cfg;
     return {
@@ -756,7 +756,7 @@ export class WorkRunner {
   }
   /**
    * Where a task may go (TaskSpec.confine): its working folder and its own task folder (runtime, skills, a project
-   * copy) and its caches; never Aatmiq's data (other tasks, chats, uploads, Code workspaces) or the server's own
+   * copy) and its caches; never ATMIQ's data (other tasks, chats, uploads, Code workspaces) or the server's own
    * folder with its .env; program and system folders without asking; anywhere else after a person approves.
    */
   confineFor(taskId: string, workdir: string): Confine {
@@ -1014,7 +1014,7 @@ export class WorkRunner {
     await this.setStatus(taskId, "running");
 
     try {
-      // In Aatmiq Code the agent works in the person's own workspace, as the person's own user.
+      // In ATMIQ Code the agent works in the person's own workspace, as the person's own user.
       const [code] = task.codeWorkspaceId ? await db.select().from(codeWorkspace).where(eq(codeWorkspace.id, task.codeWorkspaceId)) : [];
       const { model: m } = await resolveModel(db, box, task.workspaceId, code ? "code" : "work", task.modelId, task.userId);
       l.contextWindow = m.contextLength ?? DEFAULT_WINDOW;
@@ -1133,7 +1133,7 @@ export class WorkRunner {
           ...(code
             ? {
                 instructions: [
-                  `You are the coding agent inside Aatmiq Code, working in the person's workspace "${code.name}" (your working folder).`,
+                  `You are the coding agent inside ATMIQ Code, working in the person's workspace "${code.name}" (your working folder).`,
                   "Read the relevant code before changing it, keep changes focused, follow the project's conventions, and run its tests or build when you change behavior.",
                   "The person sees your edits in their editor and in Source Control; summarize what you changed and why at the end.",
                 ].join(" "),
@@ -2127,7 +2127,7 @@ export class WorkRunner {
 
   /**
    * The connectors this person's task can use: open and shared-token ones, plus OAuth ones they've
-   * connected. All go through Aatmiq's MCP proxy with the task token, which adds the credentials. With more tools than
+   * connected. All go through ATMIQ's MCP proxy with the task token, which adds the credentials. With more tools than
    * fit the model's window, the task gets those that suit its request. One that can't be reached is left out.
    */
   private async connectorSpecs(l: Live, token: string, request: string): Promise<ConnectorSpec[]> {

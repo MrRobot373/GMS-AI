@@ -5,6 +5,7 @@ import { Check, Copy, KeyRound, LogOut, Mail, Monitor, ShieldCheck, Smartphone }
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useProductName } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Card } from "@/components/ui/misc";
@@ -195,6 +196,7 @@ function PasswordPrompt({ open, title, description, action, danger, onClose, onC
 }
 
 function TwoStep({ enabled, required }: { enabled: boolean; required: boolean }) {
+  const product = useProductName();
   const t = useT();
   const qc = useQueryClient();
   const [prompt, setPrompt] = useState<null | "enable" | "disable" | "codes">(null);
@@ -236,7 +238,7 @@ function TwoStep({ enabled, required }: { enabled: boolean; required: boolean })
         action="Continue"
         onClose={() => setPrompt(null)}
         onConfirm={async (password) => {
-          const r = await post<{ totpURI: string; backupCodes: string[] }>("/api/auth/two-factor/enable", { password });
+          const r = await post<{ totpURI: string; backupCodes: string[] }>("/api/auth/two-factor/enable", { password, issuer: product });
           setPrompt(null);
           setSetup({ uri: r.totpURI, backupCodes: r.backupCodes });
         }}
@@ -295,6 +297,7 @@ function TwoStep({ enabled, required }: { enabled: boolean; required: boolean })
 
 /** The setup flow alone, for the page shown when the organization requires two-step sign-in. */
 export function RequiredTwoStepSetup({ onDone }: { onDone: () => void }) {
+  const product = useProductName();
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [setup, setSetup] = useState<{ uri: string; backupCodes: string[] } | null>(null);
@@ -310,7 +313,7 @@ export function RequiredTwoStepSetup({ onDone }: { onDone: () => void }) {
         action="Continue"
         onClose={() => setAsking(false)}
         onConfirm={async (password) => {
-          const r = await post<{ totpURI: string; backupCodes: string[] }>("/api/auth/two-factor/enable", { password });
+          const r = await post<{ totpURI: string; backupCodes: string[] }>("/api/auth/two-factor/enable", { password, issuer: product });
           setAsking(false);
           setSetup({ uri: r.totpURI, backupCodes: r.backupCodes });
         }}

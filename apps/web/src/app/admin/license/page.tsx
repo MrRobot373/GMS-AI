@@ -53,7 +53,7 @@ const FEATURE_LABELS: Record<string, string> = {
   oidc: msg("Custom single sign-on and directory sync (OpenID Connect, SAML, SCIM, LDAP)"),
   audit_export: msg("Audit log export"),
   connectors: msg("Connectors for Work AI"),
-  managed_models: msg("Aatmiq-managed models"),
+  managed_models: msg("Managed models"),
 };
 const fmt = (d: string, t: Translate) => t.date(d, { day: "numeric", month: "long", year: "numeric" });
 
@@ -99,7 +99,7 @@ export default function LicensePage() {
     <div className="space-y-10">
       <PageHeader
         title={t("License")}
-        description={t("Your plan, seats and the connection to the Aatmiq license server. Only counts are ever sent: never chats, files or names.")}
+        description={t("Your plan, seats and the connection to the license server. Only counts are ever sent: never chats, files or names.")}
         actions={
           isOwner &&
           d.required && (
@@ -183,7 +183,7 @@ export default function LicensePage() {
                 <div className="space-y-2 p-4 text-[13px]">
                   <div className="text-[12px] text-fg-subtle">{t("Limits")}</div>
                   <div>{l.workspaceLimit ? t.n(l.workspaceLimit, "{n} workspace", "{n} workspaces") : t("Unlimited workspaces")}</div>
-                  <div>{l.modelMode === "managed" ? t("Models managed by Aatmiq") : t("Models managed by your admins")}</div>
+                  <div>{l.modelMode === "managed" ? t("Models managed for you") : t("Models managed by your admins")}</div>
                   <div className="text-fg-subtle">{t("Issued {issuedAt}", { issuedAt: fmt(l.issuedAt, t) })}</div>
                 </div>
               </Card>
@@ -192,7 +192,7 @@ export default function LicensePage() {
 
           <Section
             title={t("License server")}
-            description={t("This server checks in about once a day. Without check-ins Aatmiq keeps working for 14 days, then shows a warning; after 30 days admin changes pause until it reconnects.")}
+            description={t("This server checks in about once a day. Without check-ins it keeps working for 14 days, then shows a warning; after 30 days admin changes pause until it reconnects.")}
             actions={
               <Button variant="outline" size="sm" loading={checkIn.isPending} disabled={!d.checkIn?.enabled || !l} onClick={() => checkIn.mutate()}>
                 <RefreshCw className="size-3.5" /> {t("Check in now")}
@@ -230,7 +230,7 @@ export default function LicensePage() {
         open={entering}
         onOpenChange={setEntering}
         title={t("Enter a new license key")}
-        description={t("Paste the key you received from Aatmiq. It's verified on this server.")}
+        description={t("Paste the key you received with your order. It's verified on this server.")}
         className="max-w-lg"
         footer={
           <>

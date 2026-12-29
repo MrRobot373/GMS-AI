@@ -4,16 +4,16 @@
 > tasks. The code and old tasks stay; `COMPUTER_AI_HIDDEN` (web, `lib/work.ts`) and `COMPUTER_AI_OFFERED` (API,
 > `routes/work.ts`) bring it back.
 
-Computer AI does a task by using the screen, mouse and keyboard of the computer Aatmiq runs on, with a vision model.
+Computer AI does a task by using the screen, mouse and keyboard of the computer ATMIQ runs on, with a vision model.
 It is for apps that have no other way in (a desktop program, an internal web app without an API). It sits in the
 sidebar under Agent AI, for admins only, when an admin has turned it on.
 
 ## How it works
 
-A small agent loop of Aatmiq's own (`packages/harness/src/computer/`):
+A small agent loop of ATMIQ's own (`packages/harness/src/computer/`):
 
 1. It takes a screenshot (scaled to at most 1280 px wide, with a faint labelled grid) and sends it with the request to
-   the task's model through Aatmiq's gateway (so quotas and usage apply).
+   the task's model through ATMIQ's gateway (so quotas and usage apply).
 2. The model answers with one action: `click`, `move`, `drag`, `type`, `key`, `scroll`, `wait` or `screenshot`.
 3. The action is done, a new screenshot is taken, and the loop goes on until the model replies without an action
    (at most 60 actions per message). Only the latest 3 screenshots stay in the conversation.

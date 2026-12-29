@@ -2,6 +2,7 @@
  * Export chats and answers to Word (.docx) and Markdown. Runs locally, no external services.
  * PDF export happens in the browser (print view), which keeps fonts, code and tables faithful.
  */
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import type { Citation } from "@aatmiq/db";
 import {
   AlignmentType,
@@ -217,7 +218,7 @@ export async function chatToDocx(opts: { title: string; subtitle: string; messag
     if (m.citations?.length) children.push(...sourcesBlock(m.citations));
   }
   const doc = new Document({
-    creator: "Aatmiq",
+    creator: PRODUCT_NAME,
     title: opts.title,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     numbering: {

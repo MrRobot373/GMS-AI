@@ -100,7 +100,7 @@ d("Single sign-on", () => {
     // The desktop app learns where sign-in may take its windows (enabled providers only).
     expect((await call(null, "GET", "/api/public/desktop")).json).toEqual({
       product: "aatmiq",
-      name: "Aatmiq",
+      name: "ATMIQ",
       appOrigin: APP_URL,
       ideOrigin: null,
       signInOrigins: [new URL(idp.issuer).origin],

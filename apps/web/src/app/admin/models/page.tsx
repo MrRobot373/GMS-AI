@@ -345,7 +345,7 @@ function AddProviderDialog({ open, onOpenChange, onDone }: { open: boolean; onOp
   );
 }
 
-/** One API key per line; Aatmiq moves to the next when one reaches its usage limit. */
+/** One API key per line; ATMIQ moves to the next when one reaches its usage limit. */
 function ApiKeysField({ value, onChange, hint }: { value: string; onChange: (v: string) => void; hint?: string }) {
   const t = useT();
   const productName = useProductName();

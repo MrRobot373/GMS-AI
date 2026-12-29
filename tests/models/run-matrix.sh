@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the model matrix against a throwaway Aatmiq API (fresh database) and the fixtures server.
+# Runs the model matrix against a throwaway ATMIQ API (fresh database) and the fixtures server.
 #   OLLAMA_KEYS_FILE=/path/to/keys.txt tests/models/run-matrix.sh
 # Needs Postgres on localhost. Results land in tests/models/results (git-ignored).
 set -euo pipefail

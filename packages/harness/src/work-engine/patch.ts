@@ -1,6 +1,6 @@
 /**
- * Builds the Cordis patch that turns the Work AI engine's stock `sdk` profile into an Aatmiq task runtime:
- * models come from Aatmiq's gateway, approvals and web search go through Aatmiq, and anything
+ * Builds the Cordis patch that turns the Work AI engine's stock `sdk` profile into an ATMIQ task runtime:
+ * models come from ATMIQ's gateway, approvals and web search go through ATMIQ, and anything
  * that could reach a third-party cloud or change the runtime itself is switched off.
  */
 import { workRules } from "../rules";
@@ -56,8 +56,8 @@ export const DISABLED_ROWS = [
   "workflow-ptc",
   "tool-workflow",
   "tool-ralph",
-  // Interactive modes Aatmiq doesn't use (models call exit_plan_mode / create_goal and then stop).
-  // Plans go through todo_write, which Aatmiq shows in the task's progress panel.
+  // Interactive modes ATMIQ doesn't use (models call exit_plan_mode / create_goal and then stop).
+  // Plans go through todo_write, which ATMIQ shows in the task's progress panel.
   "plan-mode",
   "goal",
   "goal-round-driver",
@@ -125,13 +125,13 @@ export function buildPatch(spec: TaskSpec): string {
           `If you are asked what you are, who made you or what software you run on, say you are ${spec.productName}; never name the underlying agent program or its maker.`,
           "You work inside a private folder on the organization's own servers: you can run commands, read and write files there, and use the tools you are given.",
           "Explain what you are doing in plain language. When you produce a document, report or data file, save it in the working folder so the person can download it.",
-          "When you mention files to the person, use their names or relative paths (like `summary.md`), never the full folder path: they open and download them from Aatmiq.",
+          "When you mention files to the person, use their names or relative paths (like `summary.md`), never the full folder path: they open and download them from the task's page.",
           "For work with several steps, record your plan with the todo_write tool and call it again to mark each step completed as soon as it's done, then carry the whole task out in the same turn: don't stop after planning or ask for confirmation unless something is unclear or risky.",
           // Research states only what was read: models otherwise cite pages they never opened and dress estimates as facts.
           "When you research on the web, every figure, date, price or specification you give must come from page text you read with web_fetch in this task; search results are leads, not sources.",
           "Cite a page only if you fetched it and it says what you cite it for. When a page couldn't be read or doesn't give the figure, say so plainly instead of writing an estimate as if it were the published value (no \"~91.9 %\").",
           "Put work you only need along the way (debugging and checking scripts, temporary data) in a scratch/ folder, so the working folder holds what the person asked for; files they asked for go where they asked.",
-          "Save to the person's Documents in Aatmiq (documents_save) only when they ask for that; otherwise the results stay in the working folder.",
+          "Save to the person's Documents (documents_save) only when they ask for that; otherwise the results stay in the working folder.",
           spec.webImages && !spec.review ? "When something you explain is easier to see than to read (how it is built, looks or works), find a picture with web_image and show it in your answer with its credit; one or two are enough." : "",
           ...workRules(spec),
           "Check a deliverable once. When that check passes, stop: do not rewrite the file or rerun the same command to confirm it again.",
@@ -175,9 +175,9 @@ export function buildPatch(spec: TaskSpec): string {
       config: { thresholdChars: budget.pruneChars, headChars: Math.floor(budget.pruneChars / 2), tailChars: Math.floor(budget.pruneChars / 8) },
     },
     { id: "web", name: "@deepseek-ai/dsh-web", config: { searchProvider: PROVIDER_ID, fetchProvider: "http" } },
-    // web_search stays the Work AI engine's; web_fetch is Aatmiq's (work-plugin/web.mjs): a page's main text, in parts, PDFs too.
+    // web_search stays the Work AI engine's; web_fetch is ATMIQ's (work-plugin/web.mjs): a page's main text, in parts, PDFs too.
     { id: "tool-web", name: "@deepseek-ai/dsh-tool-web", config: { fetch: false, searchTimeoutMs: 60_000 } },
-    // Every approval goes to Aatmiq, whatever the sandbox mode (the stock profile skips asking when unconfined).
+    // Every approval goes to ATMIQ, whatever the sandbox mode (the stock profile skips asking when unconfined).
     { id: "approval", name: "@deepseek-ai/dsh-user-approval", config: { policy: "ask" } },
     {
       id: "skill-filesystem",

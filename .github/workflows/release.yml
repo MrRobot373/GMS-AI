@@ -60,7 +60,7 @@ jobs:
           PREFIX="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/"
           case "$VERSION" in *-*) PRE=true ;; *) PRE=false ;; esac
           { echo "version=$VERSION"; echo "publish=$PUBLISH"; echo "prefix=$PREFIX"; echo "pre=$PRE"; echo "minor=${VERSION%.*}"; } >> "$GITHUB_OUTPUT"
-          echo "Aatmiq $VERSION (publish: $PUBLISH, pre-release: $PRE)"; cat notes.md
+          echo "ATMIQ $VERSION (publish: $PUBLISH, pre-release: $PRE)"; cat notes.md
       - name: Build the images
         run: |
           docker build -f deploy/Dockerfile.api -t "${{ steps.v.outputs.prefix }}aatmiq-api:${{ steps.v.outputs.version }}" .
@@ -101,7 +101,7 @@ jobs:
           cp VERSION CHANGELOG.md "dist/aatmiq-$V/"
           # The license agreement, privacy notice and the open-source and model licenses.
           cp -r legal "dist/aatmiq-$V/legal"
-          printf '%s\n' "Aatmiq $V" "" \
+          printf '%s\n' "ATMIQ $V" "" \
             "Install or update: docs at https://github.com/$GITHUB_REPOSITORY/blob/v$V/docs/13-releases.md" "" \
             "  cp deploy/.env.example deploy/.env    # new install: then edit it (it already names this release's images)" \
             "  deploy/team.sh pull                   # this release's images" \
@@ -118,7 +118,7 @@ jobs:
         run: |
           V="${{ steps.v.outputs.version }}"
           # The desktop workflow may have made it first.
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "Aatmiq $V" --notes-file notes.md \
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "ATMIQ $V" --notes-file notes.md \
             $([ "${{ steps.v.outputs.pre }}" = true ] && echo --prerelease) || gh release view "v$V" >/dev/null
           gh release upload "v$V" "dist/aatmiq-deploy-$V.tar.gz" --clobber
       - uses: actions/upload-artifact@v4

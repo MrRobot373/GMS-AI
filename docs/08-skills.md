@@ -1,6 +1,6 @@
 # Skill library
 
-Aatmiq ships 71 built-in skills that Work AI and the Aatmiq panel (Code) can use. A skill is a
+ATMIQ ships 71 built-in skills that Work AI and the ATMIQ panel (Code) can use. A skill is a
 folder with a `SKILL.md`: a one-line description the agent sees in every task ("Use when…"), and
 detailed instructions it loads only when a task matches — a workflow, checklists, templates,
 pitfalls and a "Done when" bar. Some skills also ship tested helper scripts the agent runs from the
@@ -10,7 +10,7 @@ contrast checker, secret scanner, data profiler, chart style, skill-contract val
 The organizational target is smaller than a pile of prompts: a catalog of 195 capabilities, with
 broad skills kept as routers until a narrower one is installed. Phase 0 (platform governance) is in
 the library at maturity `draft`. Later rows stay in the catalog and are not skills yet.
-See [GMS_AI_ORGANIZATIONAL_SKILLS_BLUEPRINT.md](GMS_AI_ORGANIZATIONAL_SKILLS_BLUEPRINT.md) and
+See [25-organizational-skills.md](25-organizational-skills.md) and
 `packages/skills/library/skill-router/references/catalog.json`.
 
 ## For people

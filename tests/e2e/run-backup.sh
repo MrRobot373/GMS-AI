@@ -39,7 +39,7 @@ trap cleanup EXIT
 pass=0 fail=0
 check() { if eval "$2"; then echo "PASS $1"; pass=$((pass + 1)); else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 api() { curl -sS -b "$T/jar" -c "$T/jar" -H "origin: $APP" ${3:+-H "content-type: application/json" -d "$3"} -X "$1" "$APP$2"; }
-up() { for _ in $(seq 1 90); do curl -sf "$APP/api/health" >/dev/null && return; sleep 2; done; echo "Aatmiq didn't start"; "${C[@]}" logs api | tail -20; exit 1; }
+up() { for _ in $(seq 1 90); do curl -sf "$APP/api/health" >/dev/null && return; sleep 2; done; echo "ATMIQ didn't start"; "${C[@]}" logs api | tail -20; exit 1; }
 
 "${C[@]}" up -d --no-build postgres api web backup >/dev/null 2>&1
 up
@@ -79,7 +79,7 @@ check "the project is gone" '[ "$(api GET /api/projects/$PID | jq -r .error)" !=
 
 check "restore refuses without --yes" '! "${C[@]}" run --rm -T backup /scripts/restore.sh "$B" >/dev/null 2>&1'
 refused() { local out; out=$("${C[@]}" run --rm -T backup /scripts/restore.sh "$B" --yes 2>&1) || true; grep -q "still running" <<<"$out" || { echo "$out" | tail -5; return 1; }; }
-check "restore refuses while Aatmiq is running" refused
+check "restore refuses while ATMIQ is running" refused
 "${C[@]}" stop api web >/dev/null 2>&1
 "${C[@]}" run --rm -T backup /scripts/restore.sh "$B" --yes > "$T/restore.log" 2>&1 || { cat "$T/restore.log"; exit 1; }
 "${C[@]}" up -d --no-build api web >/dev/null 2>&1

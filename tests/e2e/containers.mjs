@@ -95,7 +95,7 @@ await step("A task runs in its own container: own user, limits, only its folder,
   expect(envOf(info, "HTTPS_PROXY").startsWith("http://task:") && !envOf(info, "HTTPS_PROXY").includes(token), `proxy ${envOf(info, "HTTPS_PROXY").slice(0, 20)}`);
 });
 
-await step("Network: an allowed internal host through Aatmiq's proxy; the database refused; nothing direct", async () => {
+await step("Network: an allowed internal host through ATMIQ's proxy; the database refused; nothing direct", async () => {
   const r = await run(
     'curl -s -m 10 -o /dev/null -w "via-proxy:%{http_code}\\n" http://host.docker.internal:11500/v1/models; curl -s -m 10 -o /dev/null -w "db:%{http_code}\\n" http://postgres:5432/; curl -s -m 5 --noproxy "*" -o /dev/null -w "direct:%{http_code}\\n" http://host.docker.internal:11500/v1/models || echo direct:failed',
   );

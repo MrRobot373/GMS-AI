@@ -1,4 +1,4 @@
-/** Claude Code's messages as Aatmiq's events. */
+/** Claude Code's messages as ATMIQ's events. */
 import { describe, expect, it } from "vitest";
 import { mapMessage, newState, notRunReason, toolName } from "./claude/map";
 
@@ -86,7 +86,7 @@ describe("the environment of a Windows task", () => {
 describe("what Super AI is told about the size of a reply", () => {
   it("says how much one reply holds and to write long files in parts, scaled to the model's window", async () => {
     const { briefFor } = await import("./claude/engine");
-    const base = { workdir: "/w", productName: "Aatmiq" } as never;
+    const base = { workdir: "/w", productName: "ATMIQ" } as never;
     const small = briefFor({ ...(base as object), model: { key: "m", name: "M", contextWindow: 32_768 } } as never);
     expect(small).toContain("about 8,192 tokens");
     expect(small).toContain("about 303 lines");
@@ -97,7 +97,7 @@ describe("what Super AI is told about the size of a reply", () => {
 });
 
 describe("Claude Code settings from the server's environment", () => {
-  it("passes Claude Code's own settings through, but never what connects it to Aatmiq", async () => {
+  it("passes Claude Code's own settings through, but never what connects it to ATMIQ", async () => {
     const { extraSettings } = await import("./claude/engine");
     expect(extraSettings('{"ENABLE_TOOL_SEARCH":"false","CLAUDE_CODE_MAX_OUTPUT_TOKENS":4096,"ANTHROPIC_BASE_URL":"http://x","HOME":"/h","bad key":"1"}')).toEqual({ ENABLE_TOOL_SEARCH: "false", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "4096" });
     expect(extraSettings("not json")).toEqual({});
@@ -135,7 +135,7 @@ describe("Work AI's tools for Super AI", () => {
 
   it("tells the model about the browser and how people open what it builds", async () => {
     const { briefFor } = await import("./claude/engine");
-    const base = { workdir: "/w", productName: "Aatmiq", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [], webSearch: false };
+    const base = { workdir: "/w", productName: "ATMIQ", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [], webSearch: false };
     expect(briefFor({ ...base, browser: true } as never)).toMatch(/browser_open with its path[\s\S]*straight from the folder/);
     expect(briefFor({ ...base, browser: false } as never)).toContain("No browser is available");
   });
@@ -145,7 +145,7 @@ describe("the rules both engines share", () => {
   it("are in Super AI's brief: own documents first, re-check what changes, gaps instead of inventions, the design skill", async () => {
     const { briefFor } = await import("./claude/engine");
     const { workRules } = await import("./rules");
-    const base = { workdir: "/w", productName: "Aatmiq", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [], webSearch: false };
+    const base = { workdir: "/w", productName: "ATMIQ", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [], webSearch: false };
     const brief = briefFor({ ...base, skillsDir: "/skills" } as never);
     for (const rule of workRules({ skillsDir: "/skills" })) expect(brief).toContain(rule);
     expect(brief).toContain("ui-polish");

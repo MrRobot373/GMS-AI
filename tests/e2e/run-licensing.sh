@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts everything the licensing/SSO browser test needs, runs it, then stops it.
 #   license server :4100 + Super Admin console :3100
-#   a licensed Aatmiq (API :4000, web :3200; the web build proxies /api to :4000) using the license server's public key
+#   a licensed ATMIQ (API :4000, web :3200; the web build proxies /api to :4000) using the license server's public key
 #   a mock OpenID provider :11600 and a mock SAML identity provider :11700
 # Needs: Postgres on localhost, apps built (pnpm --filter @aatmiq/web build, … license-console build).
 set -euo pipefail
@@ -31,7 +31,7 @@ PUBKEY="$(psql "$PG/aatmiq_license_e2e" -Atc "select public_pem from signing_key
 
 start "cd '$ROOT/apps/license-console' && LICENSE_API_URL=http://localhost:4100 exec npx next start -p 3100" "$LOG/console.log"
 start "exec node '$ROOT/apps/api/test/mock-idp.mjs' 11600" "$LOG/idp.log"
-# On 127.0.0.1, another site than Aatmiq (localhost), as a real identity provider is.
+# On 127.0.0.1, another site than ATMIQ (localhost), as a real identity provider is.
 start "exec node '$ROOT/apps/api/test/mock-saml-idp.mjs' 11700 127.0.0.1" "$LOG/saml-idp.log"
 STORE="$(mktemp -d)"
 export PUBKEY

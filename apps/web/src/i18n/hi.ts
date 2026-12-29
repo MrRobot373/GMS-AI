@@ -1,6 +1,6 @@
 /**
  * Hindi (हिन्दी). Keys are the English text; plurals are "one|other" for the key "one|other".
- * Product and feature names stay as they are (Aatmiq, Work AI, Aatmiq Code). To be reviewed by a
+ * Product and feature names stay as they are (ATMIQ, Work AI, ATMIQ Code). To be reviewed by a
  * native speaker before release (docs/14-languages.md).
  */
 export const HI: Record<string, string> = {
@@ -897,11 +897,11 @@ export const HI: Record<string, string> = {
   "Custom single sign-on and directory sync (OpenID Connect, SAML, SCIM, LDAP)": "कस्टम सिंगल साइन-ऑन और डायरेक्टरी सिंक (OpenID Connect, SAML, SCIM, LDAP)",
   "Audit log export": "ऑडिट लॉग एक्सपोर्ट",
   "Connectors for Work AI": "Work AI के लिए कनेक्टर",
-  "Aatmiq-managed models": "Aatmiq द्वारा प्रबंधित मॉडल",
+  "Managed models": "प्रबंधित मॉडल",
   "License installed": "लाइसेंस इंस्टॉल हुआ",
   "Checked in with the license server": "लाइसेंस सर्वर से चेक-इन हुआ",
   "Check-in failed": "चेक-इन नहीं हो सका",
-  "Your plan, seats and the connection to the Aatmiq license server. Only counts are ever sent: never chats, files or names.": "आपका प्लान, सीटें और Aatmiq लाइसेंस सर्वर से कनेक्शन। सिर्फ़ गिनती भेजी जाती है: चैट, फ़ाइलें या नाम कभी नहीं।",
+  "Your plan, seats and the connection to the license server. Only counts are ever sent: never chats, files or names.": "आपका प्लान, सीटें और लाइसेंस सर्वर से कनेक्शन। सिर्फ़ गिनती भेजी जाती है: चैट, फ़ाइलें या नाम कभी नहीं।",
   "Enter new key": "नई की डालें",
   "This server runs in {mode}: no license public key is configured, so every feature is available and nothing is checked. Production installs set {variable}.": "यह सर्वर {mode} में चल रहा है: कोई लाइसेंस पब्लिक की सेट नहीं है, इसलिए हर सुविधा उपलब्ध है और कुछ भी जाँचा नहीं जाता। प्रोडक्शन इंस्टॉलेशन में {variable} सेट होता है।",
   "development mode": "डेवलपमेंट मोड",
@@ -918,11 +918,11 @@ export const HI: Record<string, string> = {
   "Limits": "सीमाएँ",
   "{n} workspace|{n} workspaces": "{n} वर्कस्पेस|{n} वर्कस्पेस",
   "Unlimited workspaces": "असीमित वर्कस्पेस",
-  "Models managed by Aatmiq": "Aatmiq द्वारा प्रबंधित मॉडल",
+  "Models managed for you": "प्रबंधित मॉडल",
   "Models managed by your admins": "आपके एडमिन द्वारा प्रबंधित मॉडल",
   "Issued {issuedAt}": "{issuedAt} को जारी",
   "License server": "लाइसेंस सर्वर",
-  "This server checks in about once a day. Without check-ins Aatmiq keeps working for 14 days, then shows a warning; after 30 days admin changes pause until it reconnects.": "यह सर्वर लगभग दिन में एक बार चेक-इन करता है। चेक-इन के बिना Aatmiq 14 दिन तक काम करता रहता है, फिर चेतावनी दिखाता है; 30 दिन बाद दोबारा जुड़ने तक एडमिन बदलाव रुक जाते हैं।",
+  "This server checks in about once a day. Without check-ins it keeps working for 14 days, then shows a warning; after 30 days admin changes pause until it reconnects.": "यह सर्वर लगभग दिन में एक बार चेक-इन करता है। चेक-इन के बिना यह 14 दिन तक काम करता रहता है, फिर चेतावनी दिखाता है; 30 दिन बाद दोबारा जुड़ने तक एडमिन बदलाव रुक जाते हैं।",
   "Check in now": "अभी चेक-इन करें",
   "Last check-in": "पिछला चेक-इन",
   "Last error": "पिछली गड़बड़ी",
@@ -932,7 +932,7 @@ export const HI: Record<string, string> = {
   "Update available": "अपडेट उपलब्ध है",
   "Release notes": "रिलीज़ नोट्स",
   "Enter a new license key": "नई लाइसेंस की डालें",
-  "Paste the key you received from Aatmiq. It's verified on this server.": "Aatmiq से मिली की चिपकाएँ। इसकी पुष्टि इसी सर्वर पर होती है।",
+  "Paste the key you received with your order. It's verified on this server.": "अपने ऑर्डर के साथ मिली की चिपकाएँ। इसकी पुष्टि इसी सर्वर पर होती है।",
   "Install key": "की इंस्टॉल करें",
   "License key": "लाइसेंस की",
   "OpenAI-compatible": "OpenAI-संगत",

@@ -1,6 +1,6 @@
 # Work AI
 
-Work AI is the agent section of Aatmiq. A person gives it a goal ("clean up this CSV and chart sales
+Work AI is the agent section of ATMIQ. A person gives it a goal ("clean up this CSV and chart sales
 by region"); the agent plans, runs commands and edits files in a private folder for that task, asks
 before anything risky, and leaves the results there to download. Tasks keep running when the browser
 is closed, and can be continued with follow-ups.
@@ -17,7 +17,7 @@ beyond that package.
 | Task page | The live timeline: your messages, the agent's text as it writes, each step (command, file, search, browser action, connector call) with its input and output, approvals, errors. A command that exits non-zero shows as failed with its exit code; a call the agent got wrong and that never ran says **Not run** and why. The agent ends with the key results, the files it made and anything unresolved (pages it couldn't read, approximations, parts it didn't do). |
 | Progress panel | The agent's plan with items checked off, status, steps, tokens and timing. |
 | Files panel | The task folder: preview text and images, download anything, add files for the agent. Work the agent only needed along the way (checking scripts, temporary data) goes in `scratch/`, listed last. Results stay here; the agent saves to your Documents only when you ask it to. |
-| Code tasks | Tasks started from the Aatmiq panel in Aatmiq Code are in the task list too, marked **Code**. Their Files panel lists the Code workspace's files (read only here: change them in the editor). |
+| Code tasks | Tasks started from the ATMIQ panel in ATMIQ Code are in the task list too, marked **Code**. Their Files panel lists the Code workspace's files (read only here: change them in the editor). |
 | Approvals | Risky steps stop and wait. Approve or reject inline, from the Work AI home ("Waiting for you"), or from the notification. The sidebar shows a badge while anything waits. |
 | **Skills** | Reusable instructions ("how we write the weekly report"). The agent reads each skill's description and follows it when it fits. Personal skills are yours; organization skills are shared by admins; the **Library** has 59 built-in skills for software, data, documents and business work ([08-skills.md](08-skills.md)). |
 | **Connections** | Your own accounts in apps your admin added (Google Drive, Canva, GitHub…). Connect once; your tasks then act with your access. |
@@ -34,12 +34,12 @@ Chat (section `work` in usage reports).
 
 By default a task works in a private folder: uploaded files are copied in, and results are downloaded. When an admin has
 allowed some folders, the task box (Work AI and Super AI) has **Work in a folder**: type the full path of a folder on the
-machine Aatmiq runs on, and the task works **directly there**, with no copy: it reads the files that are there, creates
+machine ATMIQ runs on, and the task works **directly there**, with no copy: it reads the files that are there, creates
 and changes files there, and its Files panel lists that folder.
 
 - The folder must be inside one an admin allowed (**Admin → Work AI → Folders**, or `WORK_FOLDERS` with paths separated by
   `;`). Links are followed first, so a link inside an allowed folder that leads elsewhere is refused. The folder must
-  exist (it is never created), and Aatmiq's own data folders (task folders, uploads, chat and Code homes) can't be used.
+  exist (it is never created), and ATMIQ's own data folders (task folders, uploads, chat and Code homes) can't be used.
 - One task at a time per folder: a second task in the same folder, or one inside or around it, is refused until the first
   finishes.
 - Files can't be attached to such a task (put them in the folder). The project's files, when the task is in a project, are
@@ -49,12 +49,12 @@ and changes files there, and its Files panel lists that folder.
   doesn't keep it inside the folder, only its instructions and the approval rules do. Where they can (Linux, Landlock),
   writes outside the folder are refused. On a server, the task runs as the person's own Unix user, so the operating
   system's permissions on the folder apply too.
-- **Where the folder is.** It is a path on the machine Aatmiq runs on. On your own PC that is your PC's folder; on a shared
+- **Where the folder is.** It is a path on the machine ATMIQ runs on. On your own PC that is your PC's folder; on a shared
   server it must be on the server or on a network share it mounts, so team projects can live in one folder everyone uses.
 
 **Where a task may go.** Every engine checks each call before it runs: file tools by their path, commands by the paths
 they name (`C:\…`, `/home/…`, `..\..`). The task's working folder and its own task folder are free; program and system
-folders (Windows, Program Files, the folders on the server's PATH, `/usr`…) are fine; **Aatmiq's own data** (other tasks'
+folders (Windows, Program Files, the folders on the server's PATH, `/usr`…) are fine; **ATMIQ's own data** (other tasks'
 folders, chat uploads, stored files, Code workspaces, the server's own folder with its `.env`) is refused, and no approval
 can open it; anywhere else asks the person first, naming the place. This matters most where programs can't be confined
 (Windows, `WORK_SANDBOX=off`): there it is what keeps one person's task out of another's files. A command can still reach
@@ -98,7 +98,7 @@ run at all stops after 3 tries and says why.
   may open** lists hosts on your private network it may reach anyway (`intranet.acme.com`,
   `*.wiki.acme.internal`); everything else private is refused.
 - **Containers** (only in container mode, below): **CPUs** and **memory** per task (default 2 CPUs,
-  4096 MB) and **Internet**: *public internet, through Aatmiq* (default) or *none*. Changes apply
+  4096 MB) and **Internet**: *public internet, through ATMIQ* (default) or *none*. Changes apply
   to tasks started afterwards.
 - **Let commands use the network**: off by default, which makes network commands ask first.
 - **Tasks working at once (organization)** (default 8): what the model server can handle; more
@@ -138,14 +138,14 @@ membership (org admins always can).
 
 Any provider in **Admin → Models** works for Work AI, including hosted ones such as **Ollama Cloud**
 (type *Ollama*, base URL `https://ollama.com`). A provider can hold **several API keys**, one per line.
-Aatmiq uses the current key and, when the provider answers that it has hit a usage limit or isn't
+ATMIQ uses the current key and, when the provider answers that it has hit a usage limit or isn't
 accepted (HTTP 429, 402, 401, 403), rests that key and moves to the next, for chat, Work AI and Code
 alike. A rate limit rests a key for its `Retry-After` time (otherwise 15 minutes), a weekly limit for a
 day and a rejected key for 6 hours. The provider card shows how many keys are ready and which rest
 and why; **Replace API keys** swaps the list without touching models.
 
 Tested with gpt-oss:120b on Ollama Cloud: multi-step tasks with a plan, Python, files, approvals for
-package installs and deletions, and the Aatmiq panel writing and testing code.
+package installs and deletions, and the ATMIQ panel writing and testing code.
 
 ## How it works
 
@@ -160,10 +160,10 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
 
 - **One runtime per active task.** `WorkRunner` (apps/api/src/services/work.ts) starts
   the engine (`--profile sdk`) with a generated Cordis patch (packages/harness/src/work-engine/patch.ts) and talks
-  JSON-RPC over stdio. The patch routes models to Aatmiq, adds our plugin, mounts MCP connectors and
+  JSON-RPC over stdio. The patch routes models to ATMIQ, adds our plugin, mounts MCP connectors and
   skills, and switches off everything that could reach a third-party cloud (the engine maker's
   accounts and search), install plugins, export telemetry, or run in-process code runtimes.
-- **Models go through Aatmiq.** The runtime's only model provider is
+- **Models go through ATMIQ.** The runtime's only model provider is
   `/api/internal/work/llm/v1` (OpenAI-compatible). There we check the license and quota, swap in the
   real model and provider key, stream the response through, meter usage (section `work`) and forward
   the text to the browser as it's written. The runtime never sees provider keys. For models that
@@ -173,8 +173,8 @@ package installs and deletions, and the Aatmiq panel writing and testing code.
   an error; a call that hasn't started answering in 150 s, or goes quiet that long mid-answer, is
   cut and retried. A failure the runtime then retries past doesn't fail the task.
 - **Our Work AI engine plugin** (packages/harness/work-plugin/aatmiq.mjs) adds the approval policy
-  (`tools/pre-execute` → *ask*), the approval answerer (a person decides in Aatmiq; long-poll; any
-  failure counts as *no*), the `aatmiq` web search provider and Aatmiq's `web_fetch`. It also
+  (`tools/pre-execute` → *ask*), the approval answerer (a person decides in ATMIQ; long-poll; any
+  failure counts as *no*), the `aatmiq` web search provider and ATMIQ's `web_fetch`. It also
   smooths over common tool-call slips before a tool checks its arguments (`tools/execute`,
   `work-plugin/tooling.mjs`), and the approval policy judges the call as it will run:
   - a `sandbox_permissions` that asks for nothing (the call's own mode, or a value that isn't a
@@ -380,10 +380,10 @@ Every task gets these (tested one by one and in chains in `apps/api/src/tools.te
 | `read`, `write`, `edit`, `glob`, `grep` | Files in the task folder. |
 | `read_image` | Look at an image or screenshot (models that see images; others are told plainly). |
 | `todo_write` | The plan in the progress panel. |
-| `web_search`, `web_fetch` | Private web search through Aatmiq's SearXNG; read a public page or PDF ([Reading web pages](#reading-web-pages)). |
+| `web_search`, `web_fetch` | Private web search through ATMIQ's SearXNG; read a public page or PDF ([Reading web pages](#reading-web-pages)). |
 | `web_image` | A checked picture from the web, saved as a JPEG in `images/` with its credit ([Pictures](15-gem-ai.md#pictures)); only when pictures are on. |
 | `browser_open`, `browser_click`, `browser_type`, `browser_select`, `browser_back`, `browser_read`, `browser_screenshot` | A real browser for pages that need JavaScript, clicks or forms ([Browser](#browser)). |
-| `documents_search`, `documents_read`, `documents_save` | The organization's documents in Aatmiq ([Documents](#documents)). |
+| `documents_search`, `documents_read`, `documents_save` | The organization's documents in ATMIQ ([Documents](#documents)). |
 | `task_recall` | Search this task's own full record, word for word (what it ran and printed, what was said), by words and time; or read one entry whole. For an exact line from steps that were condensed ([Searching the record](#searching-the-record-after-condensing)). |
 | `skill` | Load a skill (organization, personal or library) and follow it. |
 | `subagent`, `subagent_fork`, `list_agents`, `send_message`, `interrupt_agent` | Helpers for parts of a job, in the foreground or background; the task ends when the agent and every working helper are done. |
@@ -410,8 +410,8 @@ Limits, to know when deploying:
 - **Network**: in process mode, commands can reach the public internet directly; the API image's
   user firewall refuses private addresses (without it, for example outside Docker, they reach
   whatever the API can). "Ask before network use" is an approval rule, not a firewall. Container
-  mode cuts tasks off from everything but Aatmiq and, if allowed, the public internet through
-  Aatmiq's proxy.
+  mode cuts tasks off from everything but ATMIQ and, if allowed, the public internet through
+  ATMIQ's proxy.
 - **Reads**: a task can read world-readable system files (the OS, the app's code). Secrets are not
   world-readable.
 - **Resources**: per-task CPU, memory and process limits only in container mode; otherwise only the
@@ -421,17 +421,17 @@ Limits, to know when deploying:
   `CURL_CA_BUNDLE`) only in a form the task's user can read: a file it can't read (under `/root`, say)
   is copied into the task's own home and the variable names the copy, and a folder (`SSL_CERT_DIR`)
   it can't read is left out, so tools fall back to the system's certificates instead of failing every
-  download. Aatmiq Code's IDE gets the same treatment. Task containers get none of them (the egress
+  download. ATMIQ Code's IDE gets the same treatment. Task containers get none of them (the egress
   proxy doesn't inspect TLS).
 - **Connectors**: the agent runtime never holds connector credentials. Its MCP traffic goes to
-  Aatmiq's proxy (`/api/internal/work/mcp/:name`, per-task token), which adds the person's own OAuth
+  ATMIQ's proxy (`/api/internal/work/mcp/:name`, per-task token), which adds the person's own OAuth
   token (refreshing it) or the shared headers and forwards the request. OAuth connectors are only
   given to tasks of people who connected them.
 
 ### Browser
 
 `browser_open`, `browser_click`, `browser_type`, `browser_select`, `browser_back`, `browser_read`,
-`browser_screenshot`, `browser_press`, `browser_click_at` and `browser_eval`, registered by the Aatmiq plugin when the browser is on. Each call goes
+`browser_screenshot`, `browser_press`, `browser_click_at` and `browser_eval`, registered by the ATMIQ plugin when the browser is on. Each call goes
 to `/api/internal/work/browser` with the task token; the browser belongs to the API, never to the
 agent.
 
@@ -474,8 +474,8 @@ agent.
 
 ### Reading web pages
 
-`web_fetch` is Aatmiq's (the Work AI engine's own is switched off): the runtime asks `/api/internal/work/fetch`
-with the task token and Aatmiq reads the page (`fetchPage` in `apps/api/src/services/web-search.ts`).
+`web_fetch` is ATMIQ's (the Work AI engine's own is switched off): the runtime asks `/api/internal/work/fetch`
+with the task token and ATMIQ reads the page (`fetchPage` in `apps/api/src/services/web-search.ts`).
 
 - **Main text**: scripts, styles, navigation (also `role="navigation"`), language pickers, headers,
   footers, sidebars and forms are dropped; `<main>` (when it holds at least 30% of the page's
@@ -504,7 +504,7 @@ with the task token and Aatmiq reads the page (`fetchPage` in `apps/api/src/serv
 
 `documents_search`, `documents_read` and `documents_save` give the agent the same documents a person
 sees in Chat: their own, the ones shared with the workspace, and the sources of projects they can
-open. Each call goes to `/api/internal/work/documents…` with the task token, and Aatmiq answers as
+open. Each call goes to `/api/internal/work/documents…` with the task token, and ATMIQ answers as
 the task's person, so a colleague's private document never reaches the agent, by search or by id.
 
 - **Search** uses keyword and meaning search (embeddings, [10-team-server.md](10-team-server.md#documents-and-embeddings))
@@ -533,7 +533,7 @@ a launcher like the process one: `docker run -i` carries the same JSON-RPC over 
   processes. Running out of memory affects only that task.
 - **Network**: tasks join `aatmiq_tasks`, an internal Docker network on which the only other
   member is the API (as `aatmiq-api`): no internet, no database, no other services. With
-  *Internet: public internet, through Aatmiq*, `HTTPS_PROXY`/`HTTP_PROXY` point at the API's
+  *Internet: public internet, through ATMIQ*, `HTTPS_PROXY`/`HTTP_PROXY` point at the API's
   egress proxy (port 3128, the browser's; see *Browser*): public addresses only, plus the internal
   sites listed under Browser. The proxy knows the task by a password derived from its token
   (commands see that, never the token), so a task set to *none*, or anything else on the network,
@@ -544,7 +544,7 @@ a launcher like the process one: `docker run -i` carries the same JSON-RPC over 
   `docker rm -f` if the CLI dies); on start the API removes containers left from before a restart
   (label `aatmiq.task`).
 - **What stays as before**: the browser runs in the API (as the task's user, through the same
-  proxy); Aatmiq Code's agent works in the person's IDE workspace (process mode).
+  proxy); ATMIQ Code's agent works in the person's IDE workspace (process mode).
 
 Turning it on with Compose:
 

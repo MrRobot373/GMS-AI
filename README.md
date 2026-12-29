@@ -1,13 +1,13 @@
-# Aatmiq
+# ATMIQ
 
 **Your own AI.** A private, self-hosted AI workplace for organizations: **Chat**, **Work AI** (agent harness) and **Code** (VS Code-based IDE), running on your own servers with open-source models.
 
-*Aatmiq (Sanskrit ātmik, "of the self, one's own"), pronounced AAT-mik.*
+*ATMIQ (Sanskrit ātmik, "of the self, one's own"), pronounced AAT-mik.*
 
 **GEM AI** is this engine with three engineering modules on top: **Learning** (courses written by your models), **Calculators** (tested engineering formulas and tools, also a tool in chat) and **Knowledge** (answers only from a project's documents, with citations). See [docs/15-gem-ai.md](docs/15-gem-ai.md).
 
 - **[User guide](docs/guide/user-guide.md) · [Admin guide](docs/guide/admin-guide.md) · [Hardware sizing](docs/guide/sizing.md)**
-- [Rollout plan and product readiness](docs/11-rollout.md) · [Team server](docs/10-team-server.md) · [Models and Auto](docs/02-models.md) · [Personal data](docs/12-personal-data.md) · [GEM AI modules](docs/15-gem-ai.md) · [GEM AI status and plan](docs/16-status-and-plan.md) · [Screenshots](docs/screenshots/2026-10-16/README.md) · [Releases](docs/13-releases.md) · [Changelog](CHANGELOG.md) · [Master plan](docs/00-master-plan.md) · [Foundation spec](docs/01-foundation.md) · [Connectors setup](docs/09-connectors.md) · [Skill library](docs/08-skills.md) · [Pricing & business](docs/pricing-and-business.md) · [Legal drafts and licenses](legal/README.md) · [Decision log](docs/decisions.md)
+- [Rollout plan and product readiness](docs/11-rollout.md) · [Team server](docs/10-team-server.md) · [Models and Auto](docs/02-models.md) · [Personal data](docs/12-personal-data.md) · [GEM AI modules](docs/15-gem-ai.md) · [GEM AI status and plan](docs/16-status-and-plan.md) · [Releases](docs/13-releases.md) · [Changelog](CHANGELOG.md) · [Master plan](docs/00-master-plan.md) · [Foundation spec](docs/01-foundation.md) · [Connectors setup](docs/09-connectors.md) · [Skill library](docs/08-skills.md) · [Pricing & business](docs/pricing-and-business.md) · [Legal drafts and licenses](legal/README.md) · [Decision log](docs/decisions.md)
 
 ## What works today
 
@@ -44,11 +44,11 @@
 | Directory sync: SCIM provisioning (Okta, Entra ID, OneLogin, JumpCloud) and a read-only LDAP / Active Directory sync on a schedule; people and groups created, updated and deactivated, with a hold-back against mass deactivation ([details](docs/04-single-sign-on.md#directory-sync)) | ✅ |
 | Licensing: Ed25519 license keys verified offline, seats/sections/features/workspace limits, daily check-ins (counts only), grace periods, Admin → License ([details](docs/05-license-server.md)) | ✅ |
 | License server + Super Admin console: customers, issue/change/revoke licenses, check-ins, release channel | ✅ `apps/license-server`, `apps/license-console` |
-| Work AI: agent tasks on the Work AI engine with a live timeline, plan, files, approvals for risky steps, follow-ups, queue, private web search (SearXNG), a browser the agent drives (forms ask first, no private network), MCP connectors, skills, per-task isolation (own Unix user, or optionally its own container with CPU/memory limits and no network beyond Aatmiq's proxy), metering ([details](docs/06-work-ai.md)) | ✅ |
+| Work AI: agent tasks on the Work AI engine with a live timeline, plan, files, approvals for risky steps, follow-ups, queue, private web search (SearXNG), a browser the agent drives (forms ask first, no private network), MCP connectors, skills, per-task isolation (own Unix user, or optionally its own container with CPU/memory limits and no network beyond ATMIQ's proxy), metering ([details](docs/06-work-ai.md)) | ✅ |
 | Connectors: catalog of 11 connectors (Google Drive/Docs/Sheets/Slides, GitHub, Canva, Supabase…), each person signs in to their own account, checked against the real services ([setup](docs/09-connectors.md)) | ✅ |
 | Built-in skill library: 71 skills for software, data, documents, business, and platform work, admins switch each on or off ([list](docs/08-skills.md)) | ✅ |
-| Code: Aatmiq Code (Code-OSS) in the browser, per-person IDE as your own user, terminals, Git (clone, your name on commits), Open VSX extensions, and the Aatmiq panel: a coding agent with approvals and diffs; optionally on its own hostname (`IDE_URL`) so extensions can't act on Aatmiq ([details](docs/07-code.md)) | ✅ |
-| Desktop app: Aatmiq Code in a native window for Windows, macOS and Linux, connected to your server (sign-in as on the web, the IDE's own shortcuts, `aatmiq://` links); packages built by `.github/workflows/desktop.yml` ([details](docs/07-code.md#desktop-app)) | ✅ |
+| Code: ATMIQ Code (Code-OSS) in the browser, per-person IDE as your own user, terminals, Git (clone, your name on commits), Open VSX extensions, and the ATMIQ panel: a coding agent with approvals and diffs; optionally on its own hostname (`IDE_URL`) so extensions can't act on ATMIQ ([details](docs/07-code.md)) | ✅ |
+| Desktop app: ATMIQ Code in a native window for Windows, macOS and Linux, connected to your server (sign-in as on the web, the IDE's own shortcuts, `aatmiq://` links); packages built by `.github/workflows/desktop.yml` ([details](docs/07-code.md#desktop-app)) | ✅ |
 | GEM AI Learning: a topic and a level become a course outline and lessons written by your model, validated before they're stored and kept (versions, progress, bookmarks, notes), with real YouTube videos when a key is set ([details](docs/15-gem-ai.md#learning)) | ✅ |
 | GEM AI Calculators: 202 engineering formula calculators, all verified (each with at least five hand-worked cases; a beta switch hides any added later with fewer), scientific keypad, unit converter, math, science, programmer, finance and date tools, history and favorites; the calculator as a tool in chat ([details](docs/15-gem-ai.md#calculators)) | ✅ |
 | GEM AI Knowledge: questions answered only from one project's documents (and optionally the workspace's general references), citing document, version, page and passage; "not in the documents" when they don't say; 30 denial probes on every push ([details](docs/15-gem-ai.md#knowledge)) | ✅ |
@@ -67,7 +67,7 @@ packages/calculators  GEM AI calculators: formulas, units, expression/symbolic e
 packages/license    License key format, signing/verification, plan presets, grace rules
 packages/ui         Shared design system (buttons, fields, dialogs, charts, theme)
 packages/harness    Work AI agent engine adapter (the Work AI engine), its plugin and risk policy
-apps/code           Aatmiq Code: builds the IDE from a pinned Code-OSS server build + our patches and extensions
+apps/code           ATMIQ Code: builds the IDE from a pinned Code-OSS server build + our patches and extensions
 deploy/             Dockerfiles and docker-compose stack
 docs/               Plans, specs and decisions
 legal/              License agreement, privacy notice, DPA (drafts) and the open-source and model licenses
@@ -86,7 +86,7 @@ pnpm db:migrate                      # reads DATABASE_URL from .env
 pnpm dev                             # API on :4000, web on :3000
 ```
 
-Open http://localhost:3000, click **Sign in**, and the setup wizard creates your organization and owner account. With `ALLOW_MOCK_PROVIDER=true` a built-in **Aatmiq Demo** model is added so chat works without a GPU. Add a real model under **Admin → Models** (for example Ollama at `http://localhost:11434`).
+Open http://localhost:3000, click **Sign in**, and the setup wizard creates your organization and owner account. With `ALLOW_MOCK_PROVIDER=true` a built-in **ATMIQ Demo** model is added so chat works without a GPU. Add a real model under **Admin → Models** (for example Ollama at `http://localhost:11434`).
 
 ### Tests
 
@@ -127,6 +127,6 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile wor
 docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.containers.yml --env-file deploy/.env up -d --build
 ```
 
-The API applies database migrations automatically on start. For invitations and password resets by email, set `SMTP_URL` and `MAIL_FROM` in `deploy/.env` or use Admin → Settings → Email. Uploads (documents, project files, the logo) go to the `files` volume, or to an S3-compatible bucket when `S3_BUCKET` is set (AWS S3, MinIO, Ceph, SeaweedFS, Cloudflare R2…; see `deploy/.env.example`). The API checks it can write, read and delete there before it starts, and `docker compose exec api node dist/copy-files-to-s3.js` moves an existing install's files into the bucket. Work AI task folders and IDE homes always stay on the server's disk. Background jobs (processing uploads, deleting expired temporary chats, the license check-in) run inside the API by default; with `REDIS_URL` set they go through a queue to the `worker` service (`node dist/worker.js`, same image; run several to scale), get retries, and run once however many API copies there are. Admin → Overview shows where they run and whether a worker is alive. Either way, documents left half-processed by a restart are picked up again. Put a TLS reverse proxy (Caddy, Nginx, Traefik) in front of port 3000. For Aatmiq Code, also give the IDE its own hostname (`IDE_URL=https://ide.yourcompany.com`, routed to the same port) so extensions run apart from Aatmiq ([why](docs/07-code.md#security-notes)). The API refuses changes from any origin other than `APP_URL`, so `APP_URL` must be the address people actually use. Set `LICENSE_PUBLIC_KEY` (from your order) in `deploy/.env`; without it the server runs in development mode.
+The API applies database migrations automatically on start. For invitations and password resets by email, set `SMTP_URL` and `MAIL_FROM` in `deploy/.env` or use Admin → Settings → Email. Uploads (documents, project files, the logo) go to the `files` volume, or to an S3-compatible bucket when `S3_BUCKET` is set (AWS S3, MinIO, Ceph, SeaweedFS, Cloudflare R2…; see `deploy/.env.example`). The API checks it can write, read and delete there before it starts, and `docker compose exec api node dist/copy-files-to-s3.js` moves an existing install's files into the bucket. Work AI task folders and IDE homes always stay on the server's disk. Background jobs (processing uploads, deleting expired temporary chats, the license check-in) run inside the API by default; with `REDIS_URL` set they go through a queue to the `worker` service (`node dist/worker.js`, same image; run several to scale), get retries, and run once however many API copies there are. Admin → Overview shows where they run and whether a worker is alive. Either way, documents left half-processed by a restart are picked up again. Put a TLS reverse proxy (Caddy, Nginx, Traefik) in front of port 3000. For ATMIQ Code, also give the IDE its own hostname (`IDE_URL=https://ide.yourcompany.com`, routed to the same port) so extensions run apart from ATMIQ ([why](docs/07-code.md#security-notes)). The API refuses changes from any origin other than `APP_URL`, so `APP_URL` must be the address people actually use. Set `LICENSE_PUBLIC_KEY` (from your order) in `deploy/.env`; without it the server runs in development mode.
 
-The license server and Super Admin console run separately, in Aatmiq's cloud: `deploy/license/docker-compose.yml` (see [docs/05-license-server.md](docs/05-license-server.md)).
+The license server and Super Admin console run separately, in ATMIQ's cloud: `deploy/license/docker-compose.yml` (see [docs/05-license-server.md](docs/05-license-server.md)).

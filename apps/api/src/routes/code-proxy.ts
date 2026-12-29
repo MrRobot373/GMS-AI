@@ -2,14 +2,14 @@
  * /code/ide/* → the signed-in person's own IDE server (HTTP and WebSocket).
  *
  * It sits in front of Fastify (raw Node handlers) so request bodies and upgrades pass through
- * untouched. Every request is checked against the Aatmiq session; Aatmiq's cookies are removed
+ * untouched. Every request is checked against the ATMIQ session; ATMIQ's cookies are removed
  * before forwarding, so nothing running inside the IDE (extensions, terminals) can pick them up.
  *
  * With IDE_URL the IDE lives on its own host and nowhere else:
  *  - opening a workspace returns a one-time ticket (2 minutes) on the IDE host; the IDE host trades
- *    it for its own cookie, tied to the Aatmiq session that asked (signing out ends both);
- *  - the IDE host serves only the IDE: Aatmiq's pages and API answer 404 there, and the browser
- *    never holds an Aatmiq session for it, so an extension can't act on Aatmiq as the person.
+ *    it for its own cookie, tied to the ATMIQ session that asked (signing out ends both);
+ *  - the IDE host serves only the IDE: ATMIQ's pages and API answer 404 there, and the browser
+ *    never holds an ATMIQ session for it, so an extension can't act on ATMIQ as the person.
  */
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { request } from "node:http";
@@ -44,7 +44,7 @@ export function requestHost(req: IncomingMessage): string {
 
 /**
  * The address that opens a folder in the IDE. With IDE_URL it carries a one-time ticket for the
- * IDE host, bound to the Aatmiq session that asked.
+ * IDE host, bound to the ATMIQ session that asked.
  */
 export async function ideOpenUrl(ctx: AppContext, userId: string, sessionId: string, folder: string): Promise<string> {
   const next = `${IDE_BASE_PATH}/?folder=${encodeURIComponent(folder)}`;
@@ -113,7 +113,7 @@ export function createCodeProxy(ctx: AppContext) {
   const onIdeHost = (req: IncomingMessage) => !!ideHost && requestHost(req) === ideHost;
   const cookieValue = (req: IncomingMessage, name: string) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(req.headers.cookie ?? "")?.[1] ?? "";
 
-  /** The person behind an IDE-host cookie, while the Aatmiq session it came from is still valid. */
+  /** The person behind an IDE-host cookie, while the ATMIQ session it came from is still valid. */
   async function ideHostUser(token: string): Promise<SessionUser | null> {
     const actx = await ctx.auth.$context;
     const v = await actx.internalAdapter.findVerificationValue(ideSessionId(sha256(token)));
@@ -164,7 +164,7 @@ export function createCodeProxy(ctx: AppContext) {
     return attrs.join("; ");
   }
 
-  /** IDE host: trade a one-time ticket from Aatmiq for the IDE host's own session. */
+  /** IDE host: trade a one-time ticket from ATMIQ for the IDE host's own session. */
   async function handoff(req: IncomingMessage, res: ServerResponse) {
     const q = new URL(req.url ?? "", "http://x").searchParams;
     const ticket = q.get("ticket") ?? "";
@@ -184,15 +184,15 @@ export function createCodeProxy(ctx: AppContext) {
     res.end();
   }
 
-  /** Shown on the IDE host without a session: the IDE is opened from Aatmiq. */
+  /** Shown on the IDE host without a session: the IDE is opened from ATMIQ. */
   function signInPage(res: ServerResponse, why = "") {
     const back = `${ctx.cfg.appUrl}/app/code`;
     res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Open from Aatmiq</title>` +
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Open from the app</title>` +
         `<body style="font:15px system-ui;background:#0c0c0c;color:#ddd;display:grid;place-items:center;min-height:100vh;margin:0">` +
-        `<div style="max-width:420px;padding:24px;text-align:center"><p>${why} Open your workspace from Aatmiq → Code.</p>` +
-        `<p><a style="color:#22d3ee" href="${back}">Go to Aatmiq Code</a></p></div>`,
+        `<div style="max-width:420px;padding:24px;text-align:center"><p>${why} Open your workspace from the app → Code.</p>` +
+        `<p><a style="color:#22d3ee" href="${back}">Go to Code</a></p></div>`,
     );
   }
 
@@ -285,7 +285,7 @@ export function createCodeProxy(ctx: AppContext) {
   const isIdePath = (url: string | undefined) => !!url && (url === IDE_BASE_PATH || url.startsWith(`${IDE_BASE_PATH}/`) || url.startsWith(`${IDE_BASE_PATH}?`));
 
   /**
-   * Who answers a request: the IDE proxy, Aatmiq (Fastify), or nobody. With IDE_URL, the IDE host
+   * Who answers a request: the IDE proxy, ATMIQ (Fastify), or nobody. With IDE_URL, the IDE host
    * serves only the IDE (and a health check), and the app host no longer serves the IDE.
    */
   function route(req: IncomingMessage): "ide" | "app" | "none" {
@@ -295,7 +295,7 @@ export function createCodeProxy(ctx: AppContext) {
   }
 
   function refuse(req: IncomingMessage, res: ServerResponse) {
-    const text = onIdeHost(req) ? "Not found" : `The editor is at ${ctx.cfg.ideUrl}. Open it from Aatmiq → Code.`;
+    const text = onIdeHost(req) ? "Not found" : `The editor is at ${ctx.cfg.ideUrl}. Open it from the app → Code.`;
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end(text);
   }

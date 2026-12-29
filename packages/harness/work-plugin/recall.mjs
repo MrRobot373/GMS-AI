@@ -1,13 +1,13 @@
 /**
  * task_recall: the agent searches its own task's full record, word for word. Older steps are condensed to keep a long
  * job inside the model's window, but the record is all still stored: this gets an exact command output, path, number,
- * error or sentence back instead of a guess. The search itself is Aatmiq's (apps/api/src/services/work-recall.ts).
+ * error or sentence back instead of a guess. The search itself is ATMIQ's (apps/api/src/services/work-recall.ts).
  * Plain JavaScript on purpose: loaded directly by the harness runtime.
  */
 
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
- * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API
+ * @param {(path: string, init?: object) => Promise<any>} call ATMIQ's internal API
  */
 export function recallTools(defineTool, call) {
   const output = {

@@ -90,7 +90,7 @@ async function run(prompts: string[], events: HarnessEvent[], mutate: (s: Parame
     calculators: true,
     skillsDir: null,
     connectors: [],
-    productName: "Aatmiq",
+    productName: "ATMIQ",
   };
   mutate(spec);
   let turns = 0;

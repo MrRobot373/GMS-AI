@@ -1,4 +1,4 @@
-// Renders the app icon (build/icon.png, 1024px) from the Aatmiq Code icon. electron-builder makes
+// Renders the app icon (build/icon.png, 1024px) from the ATMIQ Code icon. electron-builder makes
 // the Windows .ico and macOS .icns from it. Uses @napi-rs/canvas from apps/code.
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";

@@ -1,7 +1,7 @@
 /**
  * The Work AI engine: one process (`--profile sdk`) per task, driven over stdio JSON-RPC.
  * The process runs in the task's folder with a scrubbed environment; models, approvals and search
- * go back to Aatmiq through the per-task token.
+ * go back to ATMIQ through the per-task token.
  */
 import { JsonRpcLineTransport } from "@deepseek-ai/dsh-sdk-protocol";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -88,7 +88,7 @@ export function shellFailure(text: string): { exitCode: number | null } | null {
 }
 
 /**
- * Translate one Work AI engine session event into Aatmiq's vocabulary (or nothing). `calls` remembers each
+ * Translate one Work AI engine session event into ATMIQ's vocabulary (or nothing). `calls` remembers each
  * call's tool by its id, so a shell command that exits non-zero can be reported as failed.
  */
 export function mapEvent(ev: EngineSessionEvent, calls?: Map<string, string>): HarnessEvent | null {

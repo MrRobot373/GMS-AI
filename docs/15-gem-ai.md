@@ -4,7 +4,7 @@
 > restarted; otherwise the sidebar, admin switches and its settings leave it out, its API refuses, and unfinished lessons
 > wait. The code and every saved course are kept.
 
-GEM AI is the Aatmiq engine (Chat, Work AI and Code, unchanged) with three engineering modules on
+GEM AI is the ATMIQ engine (Chat, Work AI and Code, unchanged) with three engineering modules on
 top. They share one sidebar, one sign-in, one admin console and the same models and token budgets.
 
 | Module | What it does | Where |

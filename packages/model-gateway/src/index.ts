@@ -456,7 +456,7 @@ function mockReply(messages: ChatMessage[]): string {
   }
   return [
     ...note,
-    `This is a reply from the **Aatmiq demo model**. It runs locally and never leaves this server.`,
+    `This is a reply from the **demo model**. It runs locally and never leaves this server.`,
     ``,
     `You said: _"${last.slice(0, 160)}${last.length > 160 ? "…" : ""}"_`,
     ``,
@@ -490,7 +490,7 @@ function mockLearning(sys: string, user: string): string {
     });
     return JSON.stringify({
       title: `${topic} (${level})`,
-      description: `A demo course on ${topic}, written by the Aatmiq demo model. Connect a real model in Admin → Models for real lessons.`,
+      description: `A demo course on ${topic}, written by the demo model. Connect a real model in Admin → Models for real lessons.`,
       prerequisites: level === "basic" ? [] : ["Basic circuit analysis"],
       modules: [mod(1, "Fundamentals"), mod(2, "Analysis"), mod(3, "Practice")],
     });
@@ -503,7 +503,7 @@ function mockLearning(sys: string, user: string): string {
         title: lesson,
         objectives: [`Explain the idea behind ${lesson.toLowerCase()}`, "Apply one formula with units", "Spot a common mistake"],
         prerequisites: ["Ohm's law"],
-        theory: `This demo lesson on ${topic} was written by the Aatmiq demo model, which runs on this server. Connect a real model in Admin → Models to get real teaching material.`,
+        theory: `This demo lesson on ${topic} was written by the demo model, which runs on this server. Connect a real model in Admin → Models to get real teaching material.`,
         explanation: `The explanation of ${lesson} goes here. A real model explains the concept step by step, at the ${level} level, using engineering examples from ${topic}.`,
         equations: [
           {

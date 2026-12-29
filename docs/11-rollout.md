@@ -1,6 +1,6 @@
 # Rollout: three phases, then a product
 
-The plan for taking Aatmiq from the first server to 25 people, and from there to something we
+The plan for taking ATMIQ from the first server to 25 people, and from there to something we
 sell. Each phase ends at a **gate**: a short list that has to be true before the next one starts.
 Dates assume the server is ready in week 0; move them, not the gates.
 
@@ -47,7 +47,7 @@ you did, what happened, what you expected).
 - Invite the three (Admin → Users → **Invite several**). One workspace is fine.
 - Defaults are right for now: approvals *before risky actions*, 8 tasks at once, 2 per person.
 - Each day, try at least one of: a chat about a company document (check the sources), a project
-  with its files and instructions, a Work AI task that produces a file (Word, Excel, a chart), and for whoever codes, Aatmiq Code with the agent panel.
+  with its files and instructions, a Work AI task that produces a file (Word, Excel, a chart), and for whoever codes, ATMIQ Code with the agent panel.
 - Watch **Admin → Health** and **Usage** once a day; Health emails you when something breaks.
 
 **The demo (15 minutes)**, rehearsed twice on the real server:
@@ -59,7 +59,7 @@ you did, what happened, what you expected).
 4. *Work AI*: "From these two sales sheets, make a Word report with a chart and a summary
    table." Show the plan, the approval it asks for, the timeline, and download the file. Then
    "save it to Documents" and find it by asking a question in Chat.
-5. *Code*: open a repository in Aatmiq Code and ask the panel for a small fix; review the diff.
+5. *Code*: open a repository in ATMIQ Code and ask the panel for a small fix; review the diff.
 6. *Admin*: users and groups with token budgets, usage, the audit log, Health.
 
 **Gate to the demo:** five working days without a red check in Health; each demo step done three

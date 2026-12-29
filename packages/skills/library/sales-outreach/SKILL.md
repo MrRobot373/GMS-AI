@@ -33,7 +33,7 @@ from 9 to 4 days within two months.
 Worth a 20-minute call next week to see if that applies to you?
 
 Best,
-Sam · Aatmiq Services
+Sam · ATMIQ Services
 ```
 
 Rules: first line about them (the trigger), one pain, one proof point, one low-friction ask. No

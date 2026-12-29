@@ -1,7 +1,7 @@
-# Aatmiq Privacy Notice
+# ATMIQ Privacy Notice
 
 > **Draft for legal review.** This is [COMPANY]'s notice about the personal data *we* handle. The
-> data inside a customer's Aatmiq installation is the customer's: the customer decides how it's
+> data inside a customer's ATMIQ installation is the customer's: the customer decides how it's
 > used and tells its people (template: [STAFF-NOTICE.md](STAFF-NOTICE.md)). Placeholders are listed
 > in [README.md](README.md).
 
@@ -9,7 +9,7 @@ Effective date: [EFFECTIVE DATE] · Version 0.1 (draft)
 
 ## Who we are
 
-[COMPANY], [COMPANY ADDRESS] (**"we"**), makes Aatmiq, software that organizations run on their own
+[COMPANY], [COMPANY ADDRESS] (**"we"**), makes ATMIQ, software that organizations run on their own
 servers. For the personal data described here we are the data fiduciary (under India's Digital
 Personal Data Protection Act, 2023) or controller (under the GDPR and similar laws).
 
@@ -17,7 +17,7 @@ Questions and requests: [PRIVACY EMAIL]. Grievance officer: [GRIEVANCE OFFICER N
 
 ## The short version
 
-- Aatmiq runs on our customers' servers. **Chats, documents, projects, Work AI tasks, code and
+- ATMIQ runs on our customers' servers. **Chats, documents, projects, Work AI tasks, code and
   the people's accounts stay there.** We don't receive them, can't see them, and don't use them to
   train AI models.
 - Once a day an installation tells our license server **counts** (how many seats are used, how many
@@ -30,16 +30,16 @@ Questions and requests: [PRIVACY EMAIL]. Grievance officer: [GRIEVANCE OFFICER N
 | What | From | Why | Legal basis |
 |---|---|---|---|
 | **Business contact details**: name, work email, phone, job title, company of the people who order, are invoiced or are our contacts at a customer | You, during sales and onboarding | To sell, deliver and invoice licenses, and to contact you about your account, renewals and security notices | Contract; legitimate interests; legal obligations (tax, accounting) |
-| **License check-ins** (see below) | Each Aatmiq installation, about once a day | To check the license is valid and within its seats, deliver changed license terms, warn about expiring or misused keys, plan capacity and support | Contract; legitimate interests |
+| **License check-ins** (see below) | Each ATMIQ installation, about once a day | To check the license is valid and within its seats, deliver changed license terms, warn about expiring or misused keys, plan capacity and support | Contract; legitimate interests |
 | **Request logs of our license server**: the IP address a check-in came from, time, result | Our license server | Security and troubleshooting | Legitimate interests |
 | **Support communications**: your messages and anything you attach (logs, screenshots, configuration, backups) | You | To help with your issue; to improve the product | Contract; legitimate interests |
 | **Website and email** [if applicable: analytics or cookies on [WEBSITE]] | Your browser | [describe, or remove if none] | [consent / legitimate interests] |
 
 **What a license check-in contains**, exactly: the license key, a random identifier of the
-installation (made on the customer's server, not linked to a person), the Aatmiq version, the
+installation (made on the customer's server, not linked to a person), the ATMIQ version, the
 number of seats in use, the number of input and output tokens and requests per section (Chat, Work
 AI, Code) since the previous check-in, the number of workspaces, the Node.js version and the
-server's uptime. Customers who can't allow this connection can run Aatmiq without internet access
+server's uptime. Customers who can't allow this connection can run ATMIQ without internet access
 by agreement with us; check-ins are then off.
 
 Support files may contain personal data from the customer's installation (for example names or
@@ -49,12 +49,12 @@ handle such data for you, we do so as your processor under the Data Processing A
 
 ## What we don't collect
 
-Aatmiq doesn't send us usage analytics, telemetry or crash reports, and the editor (Aatmiq Code)
+ATMIQ doesn't send us usage analytics, telemetry or crash reports, and the editor (ATMIQ Code)
 has telemetry switched off. A customer's server does connect to some other services, directly and
 not through us, when the customer uses them:
 
 - Hugging Face, the Ollama library and container registries, to download models and updates;
-- Open VSX (open-vsx.org), when someone installs an extension in Aatmiq Code;
+- Open VSX (open-vsx.org), when someone installs an extension in ATMIQ Code;
 - search engines, through the private search service in the installation, when Work AI searches
   the web (without the person's identity);
 - the web search provider the customer chooses for chat and lessons, when someone switches on
@@ -111,12 +111,12 @@ complain to your data protection authority. Write to [PRIVACY EMAIL]; we answer 
 
 Where we rely on consent, you can withdraw it at any time.
 
-For data inside your employer's Aatmiq installation, ask your employer (or use **Settings → Your
+For data inside your employer's ATMIQ installation, ask your employer (or use **Settings → Your
 data** to download yours): we don't hold it.
 
 ## Children
 
-Aatmiq is for organizations and isn't meant for children; we don't knowingly collect children's
+ATMIQ is for organizations and isn't meant for children; we don't knowingly collect children's
 data.
 
 ## Changes

@@ -1,6 +1,6 @@
-# Aatmiq: the admin guide
+# ATMIQ: the admin guide
 
-For the people who run Aatmiq for their organization. The **admin console** is under your name →
+For the people who run ATMIQ for their organization. The **admin console** is under your name →
 **Admin console** (org admins and owners). The technical details are in the team server guide
 ([10-team-server.md](../10-team-server.md)); this guide is the day-to-day.
 

@@ -1,6 +1,6 @@
 # Interface languages
 
-Aatmiq's interface is in **English** and **Hindi (हिन्दी)**. Each person picks theirs in
+ATMIQ's interface is in **English** and **Hindi (हिन्दी)**. Each person picks theirs in
 **Settings → Appearance → Language**; people who haven't picked get the organization's default,
 which admins set in **Admin → Settings → Language**. Chat answers come in the language people
 write in, whichever the interface is.
@@ -15,7 +15,7 @@ page. Dates and counts follow the language too ("5 मिनट पहले", "
 
 The **admin console** too: every page under Admin (users, groups, workspaces, models and Auto,
 token requests, usage, audit log, health, settings, sign-in providers, Work AI, connectors and the
-connector catalog, email, license), for admins who use Aatmiq in Hindi.
+connector catalog, email, license), for admins who use ATMIQ in Hindi.
 
 And **what the server says**: error messages, notifications, emails (in the recipient's language:
 theirs, else the organization's default), health checks and alerts, license notices, and Auto's
@@ -26,7 +26,7 @@ Still in English:
 - **The Code editor** (VS Code's own interface; its official language packs don't include Hindi).
 - What the agent and the model write, the audit log's event names, and messages from other
   services passed on as they are (a model server's or an identity provider's own error).
-- Names: Aatmiq, Work AI and Aatmiq Code stay as they are.
+- Names: ATMIQ, Work AI and ATMIQ Code stay as they are.
 
 ## How it works
 

@@ -1,12 +1,12 @@
 /**
- * calculators_search and calculators_run: tested engineering formulas, run by Aatmiq.
+ * calculators_search and calculators_run: tested engineering formulas, run by ATMIQ.
  * The agent names a calculator and its inputs; the number comes back from the calculator code.
  * Plain JavaScript on purpose: loaded directly by the harness runtime.
  */
 
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
- * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API
+ * @param {(path: string, init?: object) => Promise<any>} call ATMIQ's internal API
  */
 export function calculatorTools(defineTool, call) {
   const output = {

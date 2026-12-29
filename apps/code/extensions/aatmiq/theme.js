@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Aatmiq Code follows the browser's light or dark mode (Aatmiq Light / Aatmiq Dark): detection
+ * ATMIQ Code follows the browser's light or dark mode (ATMIQ Light / ATMIQ Dark): detection
  * (`window.autoDetectColorScheme`) is on in the defaults (apps/code/settings.json). While it's on,
  * choosing a theme sets the one for the current mode, never `workbench.colorTheme`, so a
  * `workbench.colorTheme` of the person's own was chosen before detection was the default: it

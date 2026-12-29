@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts what the Work AI browser test needs, runs it, then stops it.
-#   fake model + MCP + SearXNG server :11500, Aatmiq API :4000 (fresh database), web :3300
+#   fake model + MCP + SearXNG server :11500, ATMIQ API :4000 (fresh database), web :3300
 # Needs: Postgres on localhost and the web app built (pnpm --filter @aatmiq/web build).
 # API_IMAGE=<tag> runs the API from its Docker image instead of the source tree.
 # IDE_URL=http://ide.localhost:3300 serves the IDE from its own host (code.mjs checks it).

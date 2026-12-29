@@ -176,7 +176,7 @@ d("Health and alerts", () => {
     expect((await notifications())[0]!.title).toMatch(/^Fixed: Models/);
   }, 60_000);
 
-  it("admins can turn the emails off (they still see alerts in Aatmiq), and send a test", async () => {
+  it("admins can turn the emails off (they still see alerts in ATMIQ), and send a test", async () => {
     expect((await call(owner, "PUT", "/api/admin/health/settings", { email: false })).json).toEqual({ email: false });
     expect((await health()).settings).toMatchObject({ email: false, mailConfigured: true });
     modelUp = false;

@@ -21,5 +21,5 @@
     "@types/node": "^22.18.0",
     "vitest": "^3.2.4"
   },
-  "description": "Aatmiq's built-in skill library: SKILL.md folders (with helper scripts) that Work AI and the Aatmiq panel can load."
+  "description": "ATMIQ's built-in skill library: SKILL.md folders (with helper scripts) that Work AI and the ATMIQ panel can load."
 }

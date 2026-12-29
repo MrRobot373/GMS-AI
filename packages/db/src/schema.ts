@@ -1,5 +1,5 @@
 /**
- * Aatmiq database schema (P0). See docs/01-foundation.md §12.
+ * ATMIQ database schema (P0). See docs/01-foundation.md §12.
  * One organization per install; content is scoped to workspaces.
  */
 import { sql } from "drizzle-orm";
@@ -97,7 +97,7 @@ export const organization = pgTable("organization", {
   scimSettings: jsonb("scim_settings").$type<ScimSettingsStored>(),
   /** LDAP / Active Directory sync (the bind password is encrypted). */
   ldapSettings: jsonb("ldap_settings").$type<LdapSettingsStored>(),
-  /** Aatmiq's own SAML signing key and certificate, for single logout (made when first needed). */
+  /** ATMIQ's own SAML signing key and certificate, for single logout (made when first needed). */
   samlSigning: jsonb("saml_signing").$type<{ keyEnc: string; cert: string }>(),
   /** GEM AI modules (Learning, Calculators, Knowledge): which are on, and their settings. */
   gemSettings: jsonb("gem_settings").$type<Partial<GemSettingsStored>>(),
@@ -124,7 +124,7 @@ export const user = pgTable("user", {
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
   /** Two-step sign-in with an authenticator app (Better Auth two-factor plugin). */
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-  /** Who keeps this account up to date: "scim" or "ldap" (null: Aatmiq). */
+  /** Who keeps this account up to date: "scim" or "ldap" (null: ATMIQ). */
   directory: text("directory"),
   /** This person's storage space in MB, set by an admin; null: the organization's default (docs/24-storage.md). */
   storageLimitMb: integer("storage_limit_mb"),
@@ -533,7 +533,7 @@ export const ssoConnection = pgTable("sso_connection", {
 });
 
 /**
- * A session that started with SAML: who the identity provider signed in, so signing out of Aatmiq
+ * A session that started with SAML: who the identity provider signed in, so signing out of ATMIQ
  * can sign them out there too, and the provider's logout can end this session (single logout).
  */
 export const ssoSession = pgTable(
@@ -952,7 +952,7 @@ export interface EmailSettingsStored {
   security: "tls" | "starttls" | "none";
   username: string | null;
   passwordEnc: string | null;
-  /** Sender address, e.g. "Aatmiq <ai@acme.com>". */
+  /** Sender address, e.g. "ATMIQ <ai@acme.com>". */
   from: string;
 }
 
@@ -1049,7 +1049,7 @@ export const workTask = pgTable(
     projectId: text("project_id").references((): AnyPgColumn => project.id, { onDelete: "set null" }),
     /** Readable (not changeable) by everyone with access to its project. */
     sharedToProject: boolean("shared_to_project").notNull().default(false),
-    /** Set when the agent works in a Code workspace (Aatmiq panel) instead of its own task folder. */
+    /** Set when the agent works in a Code workspace (ATMIQ panel) instead of its own task folder. */
     codeWorkspaceId: text("code_workspace_id").references((): AnyPgColumn => codeWorkspace.id, { onDelete: "cascade" }),
     /** A folder on the server the task works in directly (no private copy); set from the folders an admin allowed. */
     workFolder: text("work_folder"),
@@ -1233,7 +1233,7 @@ export const connectorAccount = pgTable(
   (t) => [uniqueIndex("connector_account_user_idx").on(t.connectorId, t.userId)],
 );
 
-/* ───────────── Code (Aatmiq IDE) ───────────── */
+/* ───────────── Code (ATMIQ IDE) ───────────── */
 
 export const codeWorkspaceStatusEnum = pgEnum("code_workspace_status", ["ready", "cloning", "failed"]);
 
@@ -1246,7 +1246,7 @@ export const codeUser = pgTable("code_user", {
   createdAt: createdAt(),
 });
 
-/** A folder of code a person works on in Aatmiq Code (empty or cloned from Git). Private to its owner. */
+/** A folder of code a person works on in ATMIQ Code (empty or cloned from Git). Private to its owner. */
 export const codeWorkspace = pgTable(
   "code_workspace",
   {

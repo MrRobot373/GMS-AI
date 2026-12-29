@@ -6,7 +6,7 @@ export function reviewDenial(reason: string): string;
 export interface Confine {
   /** The task's own folders: the working folder first, then the task's own folder (runtime, skills, project copy). */
   roots: string[];
-  /** Aatmiq's own data and the server's folder: never, whatever the approvals. */
+  /** ATMIQ's own data and the server's folder: never, whatever the approvals. */
   protected: string[];
   /** System and program folders a command may name without asking. */
   system: string[];

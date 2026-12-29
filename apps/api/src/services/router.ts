@@ -329,7 +329,7 @@ export function withAuto(models: AvailableModel[], settings: RoutingSettingsValu
     id: AUTO_MODEL_ID,
     displayName: "Auto",
     modelKey: AUTO_MODEL_ID,
-    providerName: "Aatmiq",
+    providerName: "Built in",
     providerType: "auto",
     contextLength: Math.max(...tiered.map((m) => m.contextLength ?? 0)) || null,
     vision: tiered.some((m) => m.vision),

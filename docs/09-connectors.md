@@ -1,7 +1,7 @@
 # Connectors: setup and verification
 
 Connectors let Work AI use people's apps (Google Drive, GitHub, Canva…) through
-their official remote MCP servers. How they work inside Aatmiq (catalog, per-person sign-in,
+their official remote MCP servers. How they work inside ATMIQ (catalog, per-person sign-in,
 the proxy that keeps tokens away from the agent, approvals) is in [06-work-ai.md](06-work-ai.md).
 This page covers what an admin sets up at each service, and what has been checked against the
 real services.
@@ -10,8 +10,8 @@ real services.
 
 | Kind | Examples | What the admin does |
 |---|---|---|
-| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Vercel, Netlify, Cloudflare, Supabase (5) | Nothing. Add it from the catalog; each person clicks **Connect**. |
-| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, GitHub (5) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
+| **Automatic** (OAuth, ATMIQ registers itself) | Canva, Vercel, Netlify, Cloudflare, Supabase (5) | Nothing. Add it from the catalog; each person clicks **Connect**. |
+| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, GitHub (5) | Create an OAuth app at the service once, with ATMIQ's redirect URI, and paste its client ID and secret. |
 | **Shared token** or **open** | GitHub (token) (1); open servers only as custom servers | Paste a token, or nothing. |
 
 The **redirect URI** for every OAuth app is `APP_URL/api/connectors/oauth/callback`, for example
@@ -30,7 +30,7 @@ button. `APP_URL` must be the address people actually use, over HTTPS.
    - **External** only if people outside your Workspace (or personal @gmail.com accounts) must
      connect. See "Google verification" below.
 3. Create an OAuth client of type **Web application** with the redirect URI above.
-4. In Aatmiq, add Google Drive (and the others) from the catalog and paste the client ID and secret.
+4. In ATMIQ, add Google Drive (and the others) from the catalog and paste the client ID and secret.
 
 **GitHub.** Settings → Developer settings → OAuth Apps → New OAuth App. Use the redirect URI as
 the *Authorization callback URL*. Paste the client ID and a client secret. (For a shared bot
@@ -38,8 +38,8 @@ account instead, use **GitHub (token)** with a fine-grained personal access toke
 
 ## Google verification
 
-Because Aatmiq is self-hosted, **each organization uses its own Google OAuth app**; there is no
-shared Aatmiq app for Google to verify.
+Because ATMIQ is self-hosted, **each organization uses its own Google OAuth app**; there is no
+shared ATMIQ app for Google to verify.
 
 - **Internal** consent screen (Workspace organizations): no verification, no security assessment,
   no 100-user cap. Use this whenever you can.
@@ -55,10 +55,10 @@ shared Aatmiq app for Google to verify.
 
 ## Checked against the real services
 
-`tests/connectors/check.mts` runs Aatmiq's own connector code against every catalog entry:
+`tests/connectors/check.mts` runs ATMIQ's own connector code against every catalog entry:
 
 - **Open servers:** connect, list tools and call one read-only tool.
-- **OAuth servers:** the discovery Aatmiq runs when an admin adds the connector (protected-resource
+- **OAuth servers:** the discovery ATMIQ runs when an admin adds the connector (protected-resource
   metadata, then authorization-server metadata), and whether a client can be obtained: a
   registration endpoint (or client metadata documents) for *automatic* entries, the expected sign-in
   server (Google, GitHub) for *admin* entries.
@@ -71,7 +71,7 @@ cd apps/api && NODE_USE_ENV_PROXY=1 npx tsx ../../tests/connectors/check.mts
 ```
 
 The catalog was cut to 14 entries on 23 December 2026 and to 11 on 29 December 2026 (Figma, which refuses to register
-Aatmiq, Slack and Zoom); the result below is for the earlier, larger catalog.
+ATMIQ, Slack and Zoom); the result below is for the earlier, larger catalog.
 
 **Result on 2026-10-07: 44/44 passed.** GitLab was added later the same day and passes (signs in
 at gitlab.com, registers itself). On that rerun, Netlify's MCP host reset connections from our test
@@ -94,7 +94,7 @@ organization's own OAuth app), so do it once per service you turn on:
    "Connected".
 3. Start a task that reads something ("List my open GitHub issues", "Summarize the latest
    file in my Drive") and one that changes something; the change should ask for approval first.
-4. Disconnect, and check the service's "connected apps" page shows Aatmiq's access removed.
+4. Disconnect, and check the service's "connected apps" page shows ATMIQ's access removed.
 
 The same flow runs end to end in the automated tests against a fake OAuth MCP server
 (`apps/api/src/work.test.ts`, `tests/e2e/work.mjs`): discovery, registration, PKCE, token

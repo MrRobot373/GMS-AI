@@ -1,6 +1,6 @@
 # A team on one GPU server
 
-How to run Aatmiq for a team of about 25 people on one server with one 48 GB NVIDIA GPU (RTX A6000,
+How to run ATMIQ for a team of about 25 people on one server with one 48 GB NVIDIA GPU (RTX A6000,
 RTX 6000 Ada, L40S): the models, HTTPS and nightly backups, with one command.
 
 ## What you need
@@ -14,7 +14,7 @@ RTX 6000 Ada, L40S): the models, HTTPS and nightly backups, with one command.
 | System | Ubuntu 22.04 or 24.04 with the NVIDIA driver, Docker Engine with Compose, and the NVIDIA Container Toolkit | |
 | Address | a name for the server in your network (`aatmiq.yourcompany.lan`) or a public domain | |
 
-Memory adds up as (measured, see *Capacity*): about 2 GB for Aatmiq and its database, about
+Memory adds up as (measured, see *Capacity*): about 2 GB for ATMIQ and its database, about
 350 MB for each person with the Code editor open, about 150 MB for each agent task kept ready (plus
 whatever its commands use), and the operating system. 25 people with the editor open and 16 tasks
 ready come to about 13 GB. Check yours with `free -h` and `nproc`.
@@ -110,7 +110,7 @@ model, meaning: a question finds the passage that answers it even in other words
 model here is **EmbeddingGemma 2** (Google, Apache-2.0), its text part (`embeddinggemma-2:270m`,
 378 MB) on Ollama:
 
-- It's trained with short task instructions, which Aatmiq adds: `task: search result | query: …`
+- It's trained with short task instructions, which ATMIQ adds: `task: search result | query: …`
   before questions and `title: <document name> | text: …` before passages (Admin → Models → *Task
   prefixes*, filled in automatically for EmbeddingGemma).
 - Ollama runs EmbeddingGemma 2 with its MLX engine on the GPU. That needs an NVIDIA driver with
@@ -123,7 +123,7 @@ model here is **EmbeddingGemma 2** (Google, Apache-2.0), its text part (`embeddi
 - Check it works: `deploy/team.sh exec api curl -s http://embeddings:11434/api/embed -d
   '{"model":"embeddinggemma-2:270m","input":"hello"}' | head -c 120` prints numbers.
 
-Models are registered in Aatmiq at first setup. After that, change them in **Admin → Models**.
+Models are registered in ATMIQ at first setup. After that, change them in **Admin → Models**.
 
 ## Install
 
@@ -133,9 +133,9 @@ Models are registered in Aatmiq at first setup. After that, change them in **Adm
    nvidia-smi
    docker run --rm --gpus all ubuntu nvidia-smi
    ```
-2. **Get Aatmiq and configure it.**
+2. **Get ATMIQ and configure it.**
    ```bash
-   git clone <your Aatmiq repository> aatmiq && cd aatmiq
+   git clone <your ATMIQ repository> aatmiq && cd aatmiq
    cp deploy/.env.example deploy/.env
    ```
    In `deploy/.env` set at least:
@@ -155,7 +155,7 @@ Models are registered in Aatmiq at first setup. After that, change them in **Adm
    deploy/team.sh up -d --build
    deploy/team.sh logs -f vllm ollama-chat embeddings   # the first start downloads about 30 GB
    ```
-   Aatmiq itself is up in a minute or two. The models are ready when their logs say the server
+   ATMIQ itself is up in a minute or two. The models are ready when their logs say the server
    started, and `deploy/team.sh ps` shows both as *healthy* (the small one starts after the main).
 4. **Set up.** Open `https://aatmiq.yourcompany.lan`, create the owner account, and the models are
    already there. Then in **Admin**:
@@ -201,14 +201,14 @@ What keeps people's work apart, and away from the server's own services:
 
 - **Work AI tasks run in containers** (`team.sh` adds `docker-compose.containers.yml`): each task
   gets only its own folder, a read-only system, CPU and memory limits (Admin → Work AI →
-  Containers) and a network with nothing on it but Aatmiq. The internet, when allowed, goes through
-  Aatmiq's filtering proxy, which refuses private and internal addresses. The API needs the Docker
+  Containers) and a network with nothing on it but ATMIQ. The internet, when allowed, goes through
+  ATMIQ's filtering proxy, which refuses private and internal addresses. The API needs the Docker
   socket for this, which is root on the server: keep the server itself locked down.
   `WORK_CONTAINERS=off` in `.env` runs tasks as plain processes instead (each as its own Unix user,
   files confined), with the firewall below as their only network fence.
 - **A firewall for task and IDE users.** Each person's IDE (and, without containers, each task)
   runs in the API container as its own Unix user. The API image's entrypoint walls off private
-  networks for those users (`deploy/api/firewall.sh`): they reach Aatmiq and the public internet
+  networks for those users (`deploy/api/firewall.sh`): they reach ATMIQ and the public internet
   (`npm install`, `git clone` from GitHub) but not the database, the model servers, Valkey, your
   office network or cloud metadata. It needs the `NET_ADMIN` capability, which
   `docker-compose.yml` gives the API; if it's missing, the API logs a warning at start. To let
@@ -229,12 +229,12 @@ newest `BACKUP_KEEP` (14) are kept. The models aren't backed up (they download a
 ```bash
 deploy/team.sh exec backup /scripts/backup.sh                 # a backup now
 ls /mnt/backup/aatmiq                                         # what there is
-deploy/team.sh stop api web                                   # restore: stop Aatmiq…
+deploy/team.sh stop api web                                   # restore: stop ATMIQ…
 deploy/team.sh run --rm backup /scripts/restore.sh aatmiq-20261008-023000 --yes
 deploy/team.sh up -d                                          # …and start it again
 ```
 
-Restore refuses while Aatmiq is running. Test a restore once, on a spare machine if you can.
+Restore refuses while ATMIQ is running. Test a restore once, on a spare machine if you can.
 
 **What a backup holds, and what it doesn't.**
 - The database holds everything people made: chats, projects and their brains, courses with each person's progress,
@@ -276,7 +276,7 @@ deploy/team.sh up -d
 
 | Step | What it does |
 |---|---|
-| `save` | Pulls every image the stack uses (Aatmiq's from the registry, or builds them from the source when `AATMIQ_IMAGE_PREFIX` isn't set), saves them in one file, downloads the models (Hugging Face for vLLM, the Ollama library for the rest) into folders shaped like the Compose volumes, copies the deploy folder (never `deploy/.env`: it holds the secrets), and writes checksums |
+| `save` | Pulls every image the stack uses (ATMIQ's from the registry, or builds them from the source when `AATMIQ_IMAGE_PREFIX` isn't set), saves them in one file, downloads the models (Hugging Face for vLLM, the Ollama library for the rest) into folders shaped like the Compose volumes, copies the deploy folder (never `deploy/.env`: it holds the secrets), and writes checksums |
 | `load` | Checks every file against the checksums (and stops if one is damaged), loads the images, fills the model volumes, and sets `HF_HUB_OFFLINE=1` and `LICENSE_SERVER_URL=` (no check-ins) in `deploy/.env` |
 
 Without internet the license works from its key alone (it never needs to reach us); web search for
@@ -290,7 +290,7 @@ server (asked for its models), Work AI's queue, background jobs, the last backup
 backup service records itself), the network fence for tasks and IDEs, the license and email. Each
 problem says what to do. When something breaks (a model server stops answering, the disk drops
 under 10 GB or 15%, a backup fails or is over 36 hours old, tasks wait over 15 minutes for a slot)
-every admin gets a notification in Aatmiq and, with email set up, an email; a reminder each day
+every admin gets a notification in ATMIQ and, with email set up, an email; a reminder each day
 while it lasts; and a note when it's fixed. *Also email admins* turns the emails off; *Send a test
 alert* checks the way there. `HEALTH_CHECK_MINUTES` changes the interval (0: no automatic checks).
 
@@ -308,7 +308,7 @@ From the server itself:
 Measured with `tests/load/run-team.sh` (25 people for 5 minutes, each chatting, starting agent
 tasks or opening pages every 5–15 seconds, 5 with the Code editor open in a real browser), with
 the model replaced by a stand-in paced like a GPU (0.4 s to the first word, then 40 words a
-second), so the numbers are Aatmiq's own, on a smaller machine than this guide asks for (4 cores,
+second), so the numbers are ATMIQ's own, on a smaller machine than this guide asks for (4 cores,
 16 GB):
 
 | 25 people, 5 minutes | Typical (p50) | Worst 5% (p95) | Worst |
@@ -340,7 +340,7 @@ word after that; under 50 ms reads faster than people do). If they're worse, low
 
 ## Limits
 
-- One server: Aatmiq isn't set up to spread over several machines. That matters at a few hundred
+- One server: ATMIQ isn't set up to spread over several machines. That matters at a few hundred
   people, not at 25.
 - Reviewed internally (dependencies, an authorization sweep of every route, isolation and the
   network fence; see [11-rollout.md](11-rollout.md#phase-4-ready-to-sell-weeks-912)), but not yet

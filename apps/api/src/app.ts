@@ -192,11 +192,11 @@ export async function buildApp(
 
   app.get("/api/health", async () => ({ ok: true }));
 
-  // Changes only from Aatmiq's own pages: a browser always sends Origin with cross-site writes, so
+  // Changes only from ATMIQ's own pages: a browser always sends Origin with cross-site writes, so
   // another site (or the IDE's host, with IDE_URL) can't make them with the person's cookies.
   // Calls without Origin (servers, the agent runtime, scripts with tokens) are unaffected.
   const APP_ORIGIN = new URL(cfg.appUrl).origin;
-  const allowedOrigins = new Set([APP_ORIGIN, "http://127.0.0.1:3000", "http://localhost:3000", "http://100.98.185.26:3000"]);
+  const allowedOrigins = new Set([APP_ORIGIN, "http://127.0.0.1:3000", "http://localhost:3000", ...(cfg.trustedOrigins ?? [])]);
   app.addHook("onRequest", async (req) => {
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return;
     const path = req.url.split("?")[0]!;

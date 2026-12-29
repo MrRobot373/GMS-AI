@@ -6,7 +6,7 @@ import "@fontsource/newsreader/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Aatmiq licensing", template: "%s · Aatmiq licensing" },
+  title: { default: "ATMIQ licensing", template: "%s · ATMIQ licensing" },
   robots: { index: false, follow: false },
 };
 

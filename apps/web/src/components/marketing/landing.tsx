@@ -28,7 +28,7 @@ import { Art, type ArtName } from "@/components/art/art";
 import { Logo, LogoMark } from "@/components/ui/logo";
 import { HeroVisual } from "./hero-visual";
 
-const CONTACT = "mailto:hello@aatmiq.com?subject=Aatmiq%20demo";
+const CONTACT = "mailto:hello@aatmiq.com?subject=ATMIQ%20demo";
 
 function Section({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
   return (
@@ -48,7 +48,7 @@ export function Landing() {
       {/* Nav */}
       <header className="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" aria-label="Aatmiq home">
+          <Link href="/" aria-label="ATMIQ home">
             <Logo />
           </Link>
           <nav className="hidden items-center gap-7 text-sm text-fg-muted md:flex">
@@ -89,7 +89,7 @@ export function Landing() {
           <span className="block text-fg-subtle italic">Nowhere else.</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl animate-rise text-[16px] leading-relaxed text-fg-muted [animation-delay:120ms]">
-          Aatmiq gives your whole company a chat assistant, autonomous AI agents and a full code editor in one
+          ATMIQ gives your whole company a chat assistant, autonomous AI agents and a full code editor in one
           workspace you own. It runs open-source models on your infrastructure, so your data never goes to a third-party AI.
         </p>
         <div className="mt-9 flex animate-rise flex-wrap items-center justify-center gap-3 [animation-delay:180ms]">
@@ -149,7 +149,7 @@ export function Landing() {
             <Eyebrow>Privacy by architecture</Eyebrow>
             <h2 className="font-serif text-[36px] leading-tight tracking-[-0.02em] sm:text-[44px]">Nothing leaves your building.</h2>
             <p className="mt-4 leading-relaxed text-fg-muted">
-              Cloud AI tools send your prompts, code and documents to someone else&apos;s servers. Aatmiq installs on
+              Cloud AI tools send your prompts, code and documents to someone else&apos;s servers. ATMIQ installs on
               your hardware or private cloud and runs open-source models there, so your data stays inside your network.
             </p>
             <ul className="mt-7 space-y-3 text-[15px]">
@@ -211,7 +211,7 @@ export function Landing() {
           <ol className="space-y-3">
             {[
               { i: <Server />, t: "Install on your server", d: "One command on any Linux machine or private cloud. Docker-based, with updates and backups built in." },
-              { i: <Cpu />, t: "Connect your models", d: "Point Aatmiq at Ollama, vLLM or a private endpoint. We can run the model servers for you if you prefer." },
+              { i: <Cpu />, t: "Connect your models", d: "Point ATMIQ at Ollama, vLLM or a private endpoint. We can run the model servers for you if you prefer." },
               { i: <Users />, t: "Invite your team", d: "Create workspaces, set budgets and send invites. People sign in with their work account." },
             ].map((s, idx) => (
               <li key={s.t} className="flex gap-4 rounded-2xl border border-border bg-surface p-5">
@@ -238,7 +238,7 @@ export function Landing() {
         <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Plan name="Chat" desc="A private assistant for everyone." items={["Chat + document Q&A", "Up to 3 workspaces", "Google / Microsoft sign-in", "Token budgets and audit log"]} />
           <Plan name="Work" desc="Agents that get things done." items={["Everything in Chat", "Work AI agents", "Connectors and web search", "Up to 10 workspaces"]} />
-          <Plan name="Complete" desc="Chat, agents and code." items={["Everything in Work", "Aatmiq Code IDE", "Desktop and browser", "Unlimited workspaces"]} featured />
+          <Plan name="Complete" desc="Chat, agents and code." items={["Everything in Work", "ATMIQ Code IDE", "Desktop and browser", "Unlimited workspaces"]} featured />
           <Plan name="Enterprise" desc="For larger organizations." items={["Everything in Complete", "SAML and OIDC single sign-on", "SCIM and LDAP directory sync", "Managed model hosting", "SLA and dedicated support"]} />
         </div>
       </Section>
@@ -250,7 +250,7 @@ export function Landing() {
           <LogoMark className="relative mx-auto mb-6 size-10" />
           <h2 className="relative font-serif text-[36px] leading-tight tracking-[-0.02em] sm:text-[48px]">Give your team AI they can trust.</h2>
           <p className="relative mx-auto mt-4 max-w-xl text-fg-muted">
-            See Aatmiq running on real hardware, with your own documents, in a 30-minute demo.
+            See ATMIQ running on real hardware, with your own documents, in a 30-minute demo.
           </p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild variant="primary" size="lg">
@@ -267,7 +267,7 @@ export function Landing() {
           <div className="flex items-center gap-3">
             <LogoMark className="size-5" />
             <span>
-              Aatmiq, <span className="italic">ātmik</span>: &ldquo;one&apos;s own&rdquo;.
+              ATMIQ, <span className="italic">ātmik</span>: &ldquo;one&apos;s own&rdquo;.
             </span>
           </div>
           <div className="flex gap-6">
@@ -332,7 +332,7 @@ function PrivacyDiagram() {
       <div className="grid grid-cols-2 gap-3 rounded-xl border border-dashed border-border-strong p-4">
         {[
           { i: <Users />, t: "Employees", d: "Browser & desktop" },
-          { i: <LogoMark className="size-4" />, t: "Aatmiq", d: "Web, API, agents" },
+          { i: <LogoMark className="size-4" />, t: "ATMIQ", d: "Web, API, agents" },
           { i: <Cpu />, t: "Models", d: "Ollama / vLLM" },
           { i: <FileText />, t: "Your data", d: "Postgres + files" },
           { i: <Plug />, t: "Connectors", d: "Drive, GitHub, Canva" },
@@ -350,7 +350,7 @@ function PrivacyDiagram() {
       <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-[12.5px]">
         <ShieldCheck className="size-4 shrink-0 text-fg-muted" />
         <span className="text-fg-muted">
-          Only license status and seat counts reach Aatmiq. <span className="text-fg">No prompts, files or code.</span>
+          Only license status and seat counts reach ATMIQ. <span className="text-fg">No prompts, files or code.</span>
         </span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-[11.5px] text-fg-subtle">

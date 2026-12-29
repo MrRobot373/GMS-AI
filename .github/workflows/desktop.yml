@@ -1,4 +1,4 @@
-# Aatmiq Code desktop packages (apps/desktop) for Windows, macOS and Linux.
+# ATMIQ Code desktop packages (apps/desktop) for Windows, macOS and Linux.
 # Runs by hand (Actions → Desktop → Run workflow), for a release tag like v1.0.0 (the packages are
 # then attached to that GitHub release too) or a desktop-only tag like desktop-v0.1.0; the packages
 # are attached to the run. Signing: set CSC_LINK/CSC_KEY_PASSWORD (Windows, macOS) and
@@ -79,7 +79,7 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           awk -v v="$V" '$0 ~ "^## "v" — " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
           # The release workflow may have made it first.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Aatmiq $V" --notes-file notes.md \
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "ATMIQ $V" --notes-file notes.md \
             $(case "$V" in *-*) echo --prerelease ;; esac) || gh release view "$GITHUB_REF_NAME" >/dev/null
           gh release upload "$GITHUB_REF_NAME" packages/* --clobber
 

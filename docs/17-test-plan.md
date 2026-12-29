@@ -139,7 +139,7 @@ Behaviour checks on any of the above:
 
 ## 6. Code
 
-Run in a Code workspace through the Aatmiq panel inside the IDE (Auto).
+Run in a Code workspace through the ATMIQ panel inside the IDE (Auto).
 
 | # | Prompt | Pass condition |
 |---|---|---|
@@ -155,7 +155,7 @@ UI checks:
 |---|---|---|
 | 6.1 | Open a Code task on the web app (Work AI → the task) | Files tab lists the workspace files; "Open in Code" link; the footer says it works in your Code workspace (not "Runs in a private folder"). |
 | 6.2 | Sidebar task list | Code tasks are listed, marked "Code · workspace". |
-| 6.3 | Open the IDE with the browser in light mode (first time) | Aatmiq Light theme; in dark mode, Aatmiq Dark. |
+| 6.3 | Open the IDE with the browser in light mode (first time) | ATMIQ Light theme; in dark mode, ATMIQ Dark. |
 | 6.4 | A failed command in the panel | "exit code N" / "Not run: …" labels. |
 | 6.5 | Deliverables | Helper or debug scripts are in scratch/, not mixed with the deliverables. |
 

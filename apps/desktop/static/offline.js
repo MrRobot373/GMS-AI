@@ -1,4 +1,4 @@
-// Shown when the server can't be reached. The app only lets "Try again" go to the Aatmiq server.
+// Shown when the server can't be reached. The app only lets "Try again" go to the ATMIQ server.
 const q = new URLSearchParams(location.search);
 const url = q.get("url") || "";
 let host = "";

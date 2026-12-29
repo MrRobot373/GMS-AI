@@ -1,6 +1,6 @@
 # The 10-minute demo
 
-For whoever shows Aatmiq to a prospective customer. It follows one story, an engineering team's
+For whoever shows ATMIQ to a prospective customer. It follows one story, an engineering team's
 working day, and ends in the admin console, where the buyer's IT people want to look.
 
 ## Before the demo

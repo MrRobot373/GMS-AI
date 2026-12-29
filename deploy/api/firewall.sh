@@ -1,6 +1,6 @@
 #!/bin/sh
 # Network rules for the Unix users that run Work AI tasks and people's IDEs (ids from 100000; the
-# API itself runs as root and isn't affected). They can reach this machine's own services (Aatmiq's
+# API itself runs as root and isn't affected). They can reach this machine's own services (ATMIQ's
 # API, its filtering proxy, their own dev servers) and the public internet, but nothing private or
 # internal: not the database, Valkey, the model servers, the office network or cloud metadata.
 # USER_ALLOWED_NETWORKS lets them reach chosen internal networks anyway (e.g. an internal GitLab:
@@ -35,7 +35,7 @@ rules() { # $1: iptables or ip6tables, $2: the private ranges, $3: "4" or "6"
   [ "${MODE:-on}" = off ] && return 0
 
   $t -N "$CHAIN"
-  # This machine itself (Aatmiq's API, its proxy, Docker's DNS, the person's own dev servers).
+  # This machine itself (ATMIQ's API, its proxy, Docker's DNS, the person's own dev servers).
   $t -A "$CHAIN" -o lo -j RETURN
   for net in $ALLOWED; do
     case "$net" in

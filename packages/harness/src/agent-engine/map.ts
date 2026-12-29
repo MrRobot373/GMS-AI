@@ -1,5 +1,5 @@
 /**
- * The Agent AI engine's server events as Aatmiq's engine-neutral events (Agent AI). Pure, so the mapping is tested without
+ * The Agent AI engine's server events as ATMIQ's engine-neutral events (Agent AI). Pure, so the mapping is tested without
  * starting anything. Tool names and arguments get Work AI's (filePath → file_path, todowrite → todo_write…) so the task
  * page, its file list and the approval rules treat every engine alike.
  */
@@ -21,7 +21,7 @@ const NAMES: Record<string, string> = {
   list: "ls",
 };
 
-/** Work AI's name for an Agent AI engine tool: Aatmiq's own lose their aatmiq_ prefix, a connector's become mcp__<name>__<tool>. */
+/** Work AI's name for an Agent AI engine tool: ATMIQ's own lose their aatmiq_ prefix, a connector's become mcp__<name>__<tool>. */
 export function toolName(name: string, connectors: string[] = []): string {
   if (NAMES[name]) return NAMES[name]!;
   if (name.startsWith("aatmiq_")) return name.slice("aatmiq_".length);
@@ -175,8 +175,8 @@ export function mapAgentEvent(ev: AgentEngineEvent, st: AgentEngineState): Harne
 }
 
 /**
- * The Agent AI engine's own tools that Aatmiq's replace. Its config can't turn them off: `tools: { webfetch: false }` is ignored
- * and its `"*": "ask"` rule is applied last, over `webfetch: "deny"` (version 1.19), so the request reaches Aatmiq.
+ * The Agent AI engine's own tools that ATMIQ's replace. Its config can't turn them off: `tools: { webfetch: false }` is ignored
+ * and its `"*": "ask"` rule is applied last, over `webfetch: "deny"` (version 1.19), so the request reaches ATMIQ.
  */
 const REPLACED: Record<string, string> = {
   webfetch: "Use aatmiq_web_fetch to read a web page.",
@@ -228,7 +228,7 @@ export function permissionCall(p: Record<string, any>, workdir: string, connecto
   const patterns: string[] = Array.isArray(p.patterns) ? p.patterns : p.pattern ? [].concat(p.pattern) : [];
   if (kind === "bash") return { name: "bash", args: { command: String(meta.command ?? patterns.join(" ")) }, outside: false, loop: false };
   if (kind === "external_directory") {
-    // The folder it wants (the Agent AI engine gives a glob like "E:\data\*"): so Aatmiq's own data can be refused outright.
+    // The folder it wants (the Agent AI engine gives a glob like "E:\data\*"): so ATMIQ's own data can be refused outright.
     const dir = String(meta.filepath ?? meta.filePath ?? meta.parentDir ?? patterns[0] ?? "").replace(/[\\/]?\*+$/, "");
     return { name: "read", args: dir ? { path: dir } : {}, outside: true, loop: false };
   }

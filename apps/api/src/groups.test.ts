@@ -153,7 +153,7 @@ d("Groups", () => {
     expect(g.used).toBeGreaterThan(0);
     expect(g.members.map((m: { email: string }) => m.email).sort()).toEqual(["maya@acme.test", "ravi@acme.test"]);
     expect(g.members.every((m: { used: number }) => m.used > 0)).toBe(true);
-    expect(g.models.map((m: { displayName: string }) => m.displayName)).toEqual(["Aatmiq Demo", "Big Model"]);
+    expect(g.models.map((m: { displayName: string }) => m.displayName)).toEqual(["ATMIQ Demo", "Big Model"]);
     const mine = (await call(maya, "GET", "/api/me/groups")).json;
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ name: "Engineering", quota: { scope: { kind: "group" }, result: { allowed: false } } });

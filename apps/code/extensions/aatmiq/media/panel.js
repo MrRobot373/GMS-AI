@@ -1,4 +1,4 @@
-// Aatmiq panel webview: renders the task timeline and sends actions to the extension.
+// ATMIQ panel webview: renders the task timeline and sends actions to the extension.
 (function () {
   const vscode = acquireVsCodeApi();
   const app = document.getElementById("app");
@@ -176,7 +176,7 @@
   function render() {
     const focused = document.activeElement && document.activeElement.id === "input";
     if (!state.workspace) {
-      app.innerHTML = `<div class="empty">${state.error ? `<p class="err">${esc(state.error)}</p>` : ""}<p>${esc(state.reason || "Connecting to Aatmiq…")}</p></div>`;
+      app.innerHTML = `<div class="empty">${state.error ? `<p class="err">${esc(state.error)}</p>` : ""}<p>${esc(state.reason || "Connecting to ATMIQ…")}</p></div>`;
       return;
     }
     const { items, status } = timeline();

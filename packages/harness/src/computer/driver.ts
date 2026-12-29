@@ -1,5 +1,5 @@
 /**
- * Computer AI's hands and eyes (docs/23-computer-ai.md): screenshots, mouse and keyboard on the machine Aatmiq runs on.
+ * Computer AI's hands and eyes (docs/23-computer-ai.md): screenshots, mouse and keyboard on the machine ATMIQ runs on.
  * - Windows: a small helper compiled once with the C# compiler Windows already has (nothing to install).
  * - Linux: an X11 display (DISPLAY) with xdotool and ImageMagick's import.
  *

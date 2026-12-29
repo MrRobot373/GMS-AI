@@ -1,5 +1,5 @@
 /**
- * Aatmiq license keys: Ed25519-signed JWTs issued by the license server and verified offline
+ * ATMIQ license keys: Ed25519-signed JWTs issued by the license server and verified offline
  * by every deployment. They carry only commercial terms, never customer content.
  */
 import { exportPKCS8, exportSPKI, generateKeyPair, importPKCS8, importSPKI, jwtVerify, SignJWT, type CryptoKey } from "jose";
@@ -16,7 +16,7 @@ export const FEATURES = {
   oidc: "Custom single sign-on and directory sync (OpenID Connect, SAML, SCIM, LDAP)",
   audit_export: "Audit log export",
   connectors: "Connectors for Work AI",
-  managed_models: "Aatmiq-managed models",
+  managed_models: "Managed models",
 } as const;
 export type Feature = keyof typeof FEATURES;
 
@@ -105,8 +105,8 @@ export async function verifyLicense(token: string, publicKey: CryptoKey): Promis
     }));
   } catch (e) {
     const code = (e as { code?: string }).code ?? "";
-    if (code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED") throw new LicenseError("This license key wasn't issued by Aatmiq.", "signature");
-    if (code === "ERR_JWT_CLAIM_VALIDATION_FAILED") throw new LicenseError("This license key wasn't issued by Aatmiq.", "issuer");
+    if (code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED") throw new LicenseError("This license key isn't valid for this product.", "signature");
+    if (code === "ERR_JWT_CLAIM_VALIDATION_FAILED") throw new LicenseError("This license key isn't valid for this product.", "issuer");
     throw new LicenseError("That doesn't look like a valid license key.", "malformed");
   }
   const p = payload as Partial<LicenseClaims>;
@@ -183,9 +183,9 @@ export function evaluateLicense(input: {
   if (!c) {
     if (input.invalid) return { state: "invalid", canUse: false, canAdmin: true, message: "The license key isn't valid. Enter a new key in Admin → License.", daysLeft: null };
     if (!input.required) return { state: "development", canUse: true, canAdmin: true, message: null, daysLeft: null };
-    return { state: "missing", canUse: false, canAdmin: true, message: "Enter your license key in Admin → License to start using Aatmiq.", daysLeft: null };
+    return { state: "missing", canUse: false, canAdmin: true, message: "Enter your license key in Admin → License to get started.", daysLeft: null };
   }
-  if (input.revoked) return { state: "revoked", canUse: false, canAdmin: true, message: "This license was revoked. Contact Aatmiq to restore access.", daysLeft: null };
+  if (input.revoked) return { state: "revoked", canUse: false, canAdmin: true, message: "This license was revoked. Contact your supplier to restore access.", daysLeft: null };
 
   const exp = c.exp * 1000;
   if (now >= exp) {
@@ -198,8 +198,8 @@ export function evaluateLicense(input: {
         canAdmin: true,
         message:
           daysLeft === 1
-            ? "The license expired. Aatmiq stops working in 1 day unless it is renewed."
-            : `The license expired. Aatmiq stops working in ${daysLeft} days unless it is renewed.`,
+            ? "The license expired. This server stops working in 1 day unless it is renewed."
+            : `The license expired. This server stops working in ${daysLeft} days unless it is renewed.`,
         daysLeft,
       };
     }
@@ -214,7 +214,7 @@ export function evaluateLicense(input: {
       state: "admin_locked",
       canUse: true,
       canAdmin: false,
-      message: "This server hasn't reached the Aatmiq license server for over 30 days. Admin changes are paused until it checks in.",
+      message: "This server hasn't reached the license server for over 30 days. Admin changes are paused until it checks in.",
       daysLeft: daysToExpiry,
     };
   if (overdueDays > CHECK_IN_WARN_DAYS)
@@ -222,7 +222,7 @@ export function evaluateLicense(input: {
       state: "check_in_overdue",
       canUse: true,
       canAdmin: true,
-      message: `This server hasn't reached the Aatmiq license server for ${Math.floor(overdueDays)} days. Allow outbound HTTPS to it to avoid interruptions.`,
+      message: `This server hasn't reached the license server for ${Math.floor(overdueDays)} days. Allow outbound HTTPS to it to avoid interruptions.`,
       daysLeft: daysToExpiry,
     };
   return {

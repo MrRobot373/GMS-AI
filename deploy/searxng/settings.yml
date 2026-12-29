@@ -1,8 +1,8 @@
-# SearXNG for Aatmiq's private web search (compose profile "search").
+# SearXNG for ATMIQ's private web search (compose profile "search").
 # Work AI asks for JSON results; nothing here is exposed outside the Docker network.
 use_default_settings: true
 general:
-  instance_name: "Aatmiq search"
+  instance_name: "ATMIQ search"
   enable_metrics: false
 server:
   # Replaced at start from SEARXNG_SECRET (see docker-compose.yml).

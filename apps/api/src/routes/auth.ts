@@ -156,13 +156,13 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext) {
   /** First-run setup: org + owner + default workspace (+ demo model in dev). */
   app.post("/api/setup", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
     const body = parse(setupSchema, req.body);
-    if (await getOrg(db)) throw conflict("Aatmiq is already set up on this server.");
+    if (await getOrg(db)) throw conflict("This server is already set up.");
     // With a public key configured, a genuine license is needed to set up.
     const claims = ctx.license.required
       ? body.licenseKey
         ? await ctx.license.verifyOrThrow(body.licenseKey)
         : (() => {
-            throw badRequest("Enter your license key to set up Aatmiq.");
+            throw badRequest("Enter your license key to set up this server.");
           })()
       : null;
 
@@ -234,15 +234,15 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext) {
     if (cfg.allowMockProvider) {
       const [p] = await db
         .insert(modelProvider)
-        .values({ name: "Aatmiq Demo", type: "mock", health: { ok: true, latencyMs: 0, checkedAt: new Date().toISOString() } })
+        .values({ name: "ATMIQ Demo", type: "mock", health: { ok: true, latencyMs: 0, checkedAt: new Date().toISOString() } })
         .returning();
       const [m] = await db
         .insert(model)
-        .values({ providerId: p!.id, modelKey: "aatmiq-demo", displayName: "Aatmiq Demo", contextLength: 32768 })
+        .values({ providerId: p!.id, modelKey: "aatmiq-demo", displayName: "ATMIQ Demo", contextLength: 32768 })
         .returning();
       const [e] = await db
         .insert(model)
-        .values({ providerId: p!.id, modelKey: "aatmiq-embed", displayName: "Aatmiq Demo Embeddings", kind: "embedding", sections: [] })
+        .values({ providerId: p!.id, modelKey: "aatmiq-embed", displayName: "ATMIQ Demo Embeddings", kind: "embedding", sections: [] })
         .returning();
       await db.insert(workspaceModel).values({ workspaceId: ws!.id, modelId: m!.id });
       await db.update(workspace).set({ defaultModelId: m!.id, embeddingModelId: e!.id }).where(eq(workspace.id, ws!.id));

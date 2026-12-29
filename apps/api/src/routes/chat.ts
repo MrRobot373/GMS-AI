@@ -833,7 +833,7 @@ The person attached pictures (${pictures.map((p) => p.name).join(", ")}), but th
     const maxCalls = MAX_CALLS_PER_ROUND;
     // Every request is kept inside the model's window: a long chat drops its oldest turns, large tool results are shortened.
     const window = m.contextLength ?? DEFAULT_CHAT_WINDOW;
-    const extraBody = contextRequest(provider, m.contextLength);
+    const extraBody = contextRequest(provider, m.contextLength, ctx.cfg.ollamaContextHosts);
     const fit = (ms: ChatMessage[]) => fitToWindow(ms, window, answerRoom(window)).messages;
     for (let round = 0; round <= maxRounds && !error && !abort.signal.aborted; round++) {
       let roundText = "";

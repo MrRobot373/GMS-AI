@@ -1,5 +1,5 @@
 /**
- * A small client for a running Aatmiq server: sign in, run a Work AI / Super AI task to its end (approving what it
+ * A small client for a running ATMIQ server: sign in, run a Work AI / Super AI task to its end (approving what it
  * asks for), save its events and files, and ask a model a question through the platform's own chat (the judge).
  * Plain Node 22, nothing to install; settings come from the environment so no secret is written anywhere:
  *   AATMIQ_EMAIL, AATMIQ_PASSWORD, AATMIQ_URL (default http://localhost:4000), AATMIQ_ORIGIN (default http://localhost:3000)

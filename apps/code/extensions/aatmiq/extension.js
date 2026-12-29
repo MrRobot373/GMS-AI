@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * Aatmiq panel: the organization's coding agent inside Aatmiq Code.
+ * ATMIQ panel: the organization's coding agent inside ATMIQ Code.
  *
  * Runs in the IDE's extension host (on the server, as the person's own user). It talks to the
- * Aatmiq API with the IDE's per-person token (AATMIQ_CONTROL_URL / AATMIQ_CODE_TOKEN): the agent
- * itself is Aatmiq's Work AI engine, working in this workspace folder.
+ * ATMIQ API with the IDE's per-person token (AATMIQ_CONTROL_URL / AATMIQ_CODE_TOKEN): the agent
+ * itself is ATMIQ's Work AI engine, working in this workspace folder.
  */
 const vscode = require("vscode");
 const { execFile } = require("node:child_process");
@@ -16,14 +16,14 @@ const CONTROL = (process.env.AATMIQ_CONTROL_URL || "").replace(/\/$/, "");
 const TOKEN = process.env.AATMIQ_CODE_TOKEN || "";
 
 async function api(method, p, body) {
-  if (!CONTROL || !TOKEN) throw new Error("The Aatmiq panel works in Aatmiq Code opened from Aatmiq.");
+  if (!CONTROL || !TOKEN) throw new Error("The ATMIQ panel works in ATMIQ Code opened from ATMIQ.");
   const res = await fetch(`${CONTROL}${p}`, {
     method,
     headers: { authorization: `Bearer ${TOKEN}`, ...(body ? { "content-type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Aatmiq answered ${res.status}`);
+  if (!res.ok) throw new Error(data.error || `ATMIQ answered ${res.status}`);
   return data;
 }
 
@@ -87,7 +87,7 @@ class AgentView {
         if (!this.folder) return this.post({ type: "context", workspace: null, reason: "Open a folder to work with the agent." });
         const c = await api("GET", `/context?folder=${encodeURIComponent(this.folder)}`);
         this.workspace = c.workspace;
-        this.post({ type: "context", ...c, reason: c.workspace ? null : "This folder isn't an Aatmiq Code workspace. Open it from Code in Aatmiq." });
+        this.post({ type: "context", ...c, reason: c.workspace ? null : "This folder isn't an ATMIQ Code workspace. Open it from Code in ATMIQ." });
         if (!c.workspace) return;
         const tasks = await this.refreshTasks();
         if (this.taskId) await this.select(this.taskId);

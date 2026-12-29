@@ -12,7 +12,7 @@ export interface Config {
   storageDir: string;
   /** Uploads go to this S3-compatible bucket instead of storageDir (set S3_BUCKET). */
   s3?: S3Config | null;
-  /** Aatmiq's license public key. When set, a valid license is required. */
+  /** ATMIQ's license public key. When set, a valid license is required. */
   licensePublicKey?: string | null;
   /** Where check-ins go. Empty turns check-ins off (air-gapped installs). */
   licenseServerUrl?: string | null;
@@ -43,9 +43,9 @@ export interface Config {
   trustProxyHops?: number;
   /** Minutes between health checks that alert admins (Admin → Health); 0 or unset: none. */
   healthIntervalMinutes?: number;
-  /** Aatmiq Code homes (one per person). */
+  /** ATMIQ Code homes (one per person). */
   /**
-   * Aatmiq Code (the IDE section) is hidden unless CODE_ENABLED=true: no menu, no admin switches, its API refuses.
+   * ATMIQ Code (the IDE section) is hidden unless CODE_ENABLED=true: no menu, no admin switches, its API refuses.
    * The code stays so it can be turned back on. false hides it; left out (tests that build a Config) it shows.
    */
   codeEnabled?: boolean;
@@ -54,17 +54,21 @@ export interface Config {
    * unfinished lessons wait. The code and the courses stay. false hides it; left out (tests) it shows.
    */
   learningEnabled?: boolean;
+  /** Other addresses people open the app at, besides APP_URL (TRUSTED_ORIGINS, comma-separated): their changes are accepted too. */
+  trustedOrigins?: string[];
+  /** Hosts of OpenAI-compatible model servers with Ollama behind them (OLLAMA_CONTEXT_HOSTS): sent the model's context size. */
+  ollamaContextHosts?: string[];
   codeDir?: string;
   /**
    * Serve the IDE from its own address (https://ide.acme.com), apart from APP_URL, so extensions
-   * can never act on Aatmiq as the person. Empty: the IDE is under APP_URL/code/ide.
+   * can never act on ATMIQ as the person. Empty: the IDE is under APP_URL/code/ide.
    */
   ideUrl?: string | null;
   /** Minutes an IDE without open windows keeps running. */
   codeIdleMinutes?: number;
   /** Outgoing mail server (smtp://user:pass@host:587 or smtps://…:465). Overrides Admin → Settings → Email. */
   smtpUrl?: string | null;
-  /** Sender for SMTP_URL, e.g. "Aatmiq <ai@acme.com>". */
+  /** Sender for SMTP_URL, e.g. "ATMIQ <ai@acme.com>". */
   mailFrom?: string | null;
   /** Redis/Valkey for the job queue; background jobs then run in the worker process. */
   redisUrl?: string | null;
@@ -99,6 +103,9 @@ export interface Config {
   webSearch?: { provider: WebProvider | null; url: string | null; key: string | null };
 }
 
+/** A comma-separated setting as a list. */
+const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const secret = env.APP_SECRET ?? "";
   if (secret.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
@@ -126,6 +133,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     healthIntervalMinutes: Math.max(0, Number(env.HEALTH_CHECK_MINUTES ?? 5) || 0),
     codeEnabled: env.CODE_ENABLED === "true",
     learningEnabled: env.LEARNING_ENABLED === "true",
+    trustedOrigins: list(env.TRUSTED_ORIGINS).map((u) => {
+      if (!/^https?:\/\//.test(u) || !URL.canParse(u)) throw new Error(`TRUSTED_ORIGINS: "${u}" isn't an address like https://ai.acme.com`);
+      return new URL(u).origin;
+    }),
+    ollamaContextHosts: list(env.OLLAMA_CONTEXT_HOSTS).map((h) => h.toLowerCase()),
     codeDir: env.CODE_DIR ?? ".data/code",
     codeIdleMinutes: Number(env.CODE_IDLE_MINUTES ?? 30),
     ideUrl: loadIdeUrl(env.IDE_URL, env.APP_URL ?? "http://localhost:3000"),

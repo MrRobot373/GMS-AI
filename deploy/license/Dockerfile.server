@@ -1,4 +1,4 @@
-# Aatmiq license server (our cloud): license signing, check-ins, Super Admin API.
+# ATMIQ license server (our cloud): license signing, check-ins, Super Admin API.
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /repo

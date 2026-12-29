@@ -1,6 +1,6 @@
 # Images: where they go, and the prompts
 
-Aatmiq's screens are clean but use the same icon tile for every empty state. The 404 page was
+ATMIQ's screens are clean but use the same icon tile for every empty state. The 404 page was
 Next.js's default, and the landing page was only text and boxes. That's what made it feel generated.
 This file lists every place an image helps, every place it would hurt (and why), one art direction
 for all of them, and a ready prompt for each image.
@@ -86,7 +86,7 @@ No words, letters, numbers or logos; no people, faces or hands; no photographs, 
 
 ✅ an image (ID in section 4) · ➖ no image, and why
 
-### Public website (Aatmiq's own; customers can turn it off with `SHOW_MARKETING=false`)
+### Public website (ATMIQ's own; customers can turn it off with `SHOW_MARKETING=false`)
 
 | Page / section | Decision |
 |---|---|

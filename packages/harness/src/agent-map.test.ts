@@ -1,4 +1,4 @@
-/** Agent AI events as Aatmiq's (src/agent-engine/map.ts). */
+/** Agent AI events as ATMIQ's (src/agent-engine/map.ts). */
 import { describe, expect, it } from "vitest";
 import { mapAgentEvent, newAgentState, permissionCall, permissionInput, questionsOf, toolName } from "./agent-engine/map";
 

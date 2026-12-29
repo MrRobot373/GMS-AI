@@ -1,5 +1,5 @@
 /**
- * Keeping a task where it belongs (plans/agent-test/results.md, findings 1, 2, 4, 5, 10, 12): on Windows nothing confined
+ * Keeping a task where it belongs (docs/plans/agent-test/results.md, findings 1, 2, 4, 5, 10, 12): on Windows nothing confined
  * a command, every engine read other tasks' folders, chat uploads and the server's own files, PowerShell deleted files
  * without asking, Agent AI's questions were thrown away and Super AI's approvals didn't say what they were for.
  */
@@ -81,7 +81,7 @@ describe("where a task may go", () => {
     confine = { roots: [join(base, "app/.data/work/t1/files"), join(base, "app/.data/work/t1")], protected: [join(base, "app")], system: [join(base, "programs")] };
   });
 
-  it("file tools: the task's own folders freely; Aatmiq's data never; elsewhere after asking", () => {
+  it("file tools: the task's own folders freely; ATMIQ's data never; elsewhere after asking", () => {
     expect(checkPlace({ name: "read", args: { file_path: "notes.md" } }, confine)).toBeNull();
     expect(checkPlace({ name: "read", args: { file_path: join(base, "app/.data/work/t1/runtime/skills/x/SKILL.md") } }, confine)).toBeNull();
     for (const file_path of [join(base, "app", ".env"), join(base, "app/.data/work/t2/files/quote.html"), join(base, "app/.data/chat/c1/inputs/note.txt")])
@@ -126,7 +126,7 @@ describe("where a task may go", () => {
     expect(checkPlace({ name: "read", args: { file_path: "/etc/passwd" } }, undefined)).toBeNull();
   });
 
-  it("Super AI checks every call before Claude Code decides: refuses Aatmiq's data, sends risky ones to the person", async () => {
+  it("Super AI checks every call before Claude Code decides: refuses ATMIQ's data, sends risky ones to the person", async () => {
     const hook = preToolUse({ confine }, risky);
     expect(await hook({ tool_name: "Read", tool_input: { file_path: join(base, "app", ".env") } })).toEqual({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: PROTECTED_DENIAL } });
     expect(await hook({ tool_name: "PowerShell", tool_input: { command: "Remove-Item a.tmp" } })).toMatchObject({ hookSpecificOutput: { permissionDecision: "ask", permissionDecisionReason: "Deletes files" } });
@@ -134,7 +134,7 @@ describe("where a task may go", () => {
     expect(await hook({ tool_name: "Bash", tool_input: { command: "ls -la" } })).toEqual({});
   });
 
-  it("Agent AI's request to read another folder carries the folder, so Aatmiq's data is refused outright", () => {
+  it("Agent AI's request to read another folder carries the folder, so ATMIQ's data is refused outright", () => {
     const call = permissionCall({ permission: "external_directory", patterns: [`${join(base, "app")}/*`] }, confine.roots[0]!);
     expect(call.outside).toBe(true);
     expect(checkPlace({ name: call.name, args: call.args }, confine)).toMatchObject({ deny: PROTECTED_DENIAL });
@@ -162,7 +162,7 @@ describe("Super AI's shell on Windows", () => {
 });
 
 describe("Agent AI's tools", () => {
-  const spec = { productName: "Aatmiq", controlUrl: "http://127.0.0.1:4000/api/internal/work", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [] } as unknown as TaskSpec;
+  const spec = { productName: "ATMIQ", controlUrl: "http://127.0.0.1:4000/api/internal/work", model: { key: "m", name: "M", contextWindow: 65_536 }, connectors: [] } as unknown as TaskSpec;
   it("keeps its question tool (the person answers on a card) and none of the Agent AI engine's own web tools", () => {
     const cfg = agentEngineConfig(spec, {}) as { tools: Record<string, boolean>; permission: Record<string, string> };
     expect(cfg.tools).toMatchObject({ webfetch: false, websearch: false, codesearch: false });
@@ -170,13 +170,13 @@ describe("Agent AI's tools", () => {
     expect(cfg.permission.question).toBe("allow");
     expect(permissionCall({ permission: "question", patterns: ["*"] }, "/w").refused).toBeUndefined();
   });
-  it("refuses the Agent AI engine's own web tools when it asks anyway (its config can't turn them off), pointing at Aatmiq's", () => {
+  it("refuses the Agent AI engine's own web tools when it asks anyway (its config can't turn them off), pointing at ATMIQ's", () => {
     const fetch = permissionCall({ permission: "webfetch", patterns: ["https://x.test"], metadata: { url: "https://x.test" } }, "/w");
     expect(fetch.refused).toMatch(/aatmiq_web_fetch/);
     expect(permissionCall({ permission: "websearch", patterns: ["*"] }, "/w").refused).toMatch(/aatmiq_web_search/);
     expect(permissionCall({ permission: "bash", metadata: { command: "ls" } }, "/w").refused).toBeUndefined();
   });
-  it("is told Aatmiq's tools by the names the Agent AI engine gives them (a model server that holds calls to a grammar fails on web_search)", () => {
+  it("is told ATMIQ's tools by the names the Agent AI engine gives them (a model server that holds calls to a grammar fails on web_search)", () => {
     expect(agentToolNames("Use web_search, then web_fetch; browser_open and documents_search; calculators_run.")).toBe(
       "Use aatmiq_web_search, then aatmiq_web_fetch; aatmiq_browser_open and aatmiq_documents_search; aatmiq_calculators_run.",
     );

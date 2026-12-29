@@ -1,7 +1,7 @@
 /**
  * Email, password reset, email confirmation and two-step sign-in (and requiring it) in the browser.
  * Usage: E2E_SCRIPT=tests/e2e/account.mjs tests/e2e/run-work.sh   (fresh database, no SMTP_URL)
- * Starts its own test mail server; the admin points Aatmiq at it from Admin → Settings → Email.
+ * Starts its own test mail server; the admin points ATMIQ at it from Admin → Settings → Email.
  */
 import { chromium } from "playwright-core";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -56,7 +56,7 @@ async function signIn(page, email, password) {
 
 /* ═════════════ Owner sets up email ═════════════ */
 const { page: owner } = await newUser("owner");
-await step("Setup", "Owner sets up Aatmiq", owner, async () => {
+await step("Setup", "Owner sets up ATMIQ", owner, async () => {
   await owner.goto(`${APP}/login`);
   const r = await owner.request.post(`${APP}/api/setup`, { data: { orgName: "Acme Labs", name: "Asha Owner", email: "owner@acme.test", password: "correct-horse-battery" }, headers: { origin: APP } });
   expect(r.ok(), `setup ${r.status()}`);

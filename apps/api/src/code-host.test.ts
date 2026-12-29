@@ -1,6 +1,6 @@
 /**
  * The IDE on its own host (IDE_URL): one-time handoff, the IDE host serving only the IDE, sessions
- * tied to Aatmiq's, and Aatmiq refusing writes from other origins.
+ * tied to ATMIQ's, and ATMIQ refusing writes from other origins.
  * Needs the IDE build (pnpm --filter @aatmiq/code build) and TEST_DATABASE_URL.
  */
 import { createDb, sql, type DB } from "@aatmiq/db";
@@ -104,7 +104,7 @@ d("the IDE on its own host", () => {
     await close?.();
   }, 60_000);
 
-  it("Aatmiq no longer serves the IDE; the IDE host serves nothing else", async () => {
+  it("ATMIQ no longer serves the IDE; the IDE host serves nothing else", async () => {
     const moved = await hit("/code/ide/", { cookie: appCookie });
     expect(moved.status).toBe(404);
     expect(moved.body).toContain("The editor is at http://ide.test");
@@ -119,10 +119,10 @@ d("the IDE on its own host", () => {
     expect(viaWeb).toBe(404);
   });
 
-  it("an Aatmiq session doesn't open the IDE on its host; a one-time ticket does", async () => {
+  it("an ATMIQ session doesn't open the IDE on its host; a one-time ticket does", async () => {
     const page = await hit("/code/ide/", { host: "ide.test", cookie: appCookie, accept: "text/html" });
     expect(page.status).toBe(401);
-    expect(page.body).toContain("Open your workspace from Aatmiq");
+    expect(page.body).toContain("Open your workspace from the app");
 
     const link = await openUrl();
     expect(link.startsWith("http://ide.test/code/ide/__aatmiq/session?ticket=")).toBe(true);
@@ -141,19 +141,19 @@ d("the IDE on its own host", () => {
     const ideCookie = set.split(";")[0]!;
     const ide = await hit(String(r.headers.location), { host: "ide.test", cookie: ideCookie });
     expect(ide.status).toBe(200);
-    expect(ide.body).toContain('apple-mobile-web-app-title" content="Aatmiq Code"');
-    // The IDE host's cookie means nothing to Aatmiq.
+    expect(ide.body).toContain('apple-mobile-web-app-title" content="ATMIQ Code"');
+    // The IDE host's cookie means nothing to ATMIQ.
     expect((await hit("/api/me", { cookie: ideCookie })).status).toBe(401);
 
     // WebSockets: only from the IDE host itself.
     const ws = "/code/ide/?reconnectionToken=t1&reconnection=false&skipWebSocketFrames=false";
     expect((await hit(ws, { host: "ide.test", cookie: ideCookie, origin: IDE_URL, ws: true })).status).toBe(101);
     expect((await hit(ws, { host: "ide.test", cookie: ideCookie, origin: APP_URL, ws: true })).status).toBe(403);
-    // On Aatmiq's own host the IDE's connections are dropped outright.
+    // On ATMIQ's own host the IDE's connections are dropped outright.
     expect((await hit(ws, { cookie: appCookie, origin: APP_URL, ws: true }).catch(() => ({ status: 0 }))).status).toBe(0);
   }, 60_000);
 
-  it("signing out of Aatmiq ends the IDE host's session too", async () => {
+  it("signing out of ATMIQ ends the IDE host's session too", async () => {
     const r = await hit((await openUrl()).slice(IDE_URL.length), { host: "ide.test" });
     const ideCookie = String(r.headers["set-cookie"]).split(";")[0]!;
     expect((await hit("/code/ide/", { host: "ide.test", cookie: ideCookie })).status).toBe(200);
@@ -163,7 +163,7 @@ d("the IDE on its own host", () => {
     expect((await hit("/code/ide/", { host: "ide.test", cookie: ideCookie })).status).toBe(401);
   }, 60_000);
 
-  it("Aatmiq refuses changes from other origins, the IDE host included", async () => {
+  it("ATMIQ refuses changes from other origins, the IDE host included", async () => {
     const signIn = await hit("/api/auth/sign-in/email", { method: "POST", origin: APP_URL, body: JSON.stringify({ email: "owner@acme.test", password: "correct-horse-battery" }) });
     const cookie = String(signIn.headers["set-cookie"]).split(";")[0]!;
     const body = JSON.stringify({ name: "x" });

@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthShell, FormError, usePublicStatus } from "@/components/auth-shell";
@@ -23,7 +24,7 @@ export default function SetupPage() {
   async function checkKey(): Promise<boolean> {
     if (!form.licenseKey.trim()) {
       setPreview(null);
-      if (status?.licenseRequired) setError("Enter the license key from your Aatmiq order.");
+      if (status?.licenseRequired) setError("Enter the license key from your order.");
       return !status?.licenseRequired;
     }
     try {
@@ -68,7 +69,7 @@ export default function SetupPage() {
   return (
     <AuthShell
       art="auth-setup"
-      title={step === 0 ? "Welcome to Aatmiq" : "Create the owner account"}
+      title={step === 0 ? `Welcome to ${status?.org.productName ?? PRODUCT_NAME}` : "Create the owner account"}
       subtitle={step === 0 ? "Let's set up your organization's private AI workspace." : "You'll be the owner and first admin."}
     >
       <div className="mb-6 flex justify-center gap-1.5">
@@ -103,7 +104,7 @@ export default function SetupPage() {
               </div>
             </Field>
             {status?.licenseRequired && (
-              <Field label="License key" hint="Paste the key from your Aatmiq order. It's checked on this server; nothing is sent.">
+              <Field label="License key" hint="Paste the key from your order. It's checked on this server; nothing is sent.">
                 <Textarea
                   value={form.licenseKey}
                   onChange={(e) => {

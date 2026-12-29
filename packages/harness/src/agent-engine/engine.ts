@@ -2,10 +2,10 @@
  * Agent AI's engine (MIT; see legal/THIRD-PARTY.md). One `serve --pure` process of it per task,
  * driven over its HTTP API: a session, prompts, and its event stream.
  *
- * Like Super AI, it brings its own prompts and tools (bash, read, write, edit, grep…), and Aatmiq adds the rest:
- * - the model is the task's, through Aatmiq's gateway (the same endpoint Work AI uses), so admins' models, context
+ * Like Super AI, it brings its own prompts and tools (bash, read, write, edit, grep…), and ATMIQ adds the rest:
+ * - the model is the task's, through ATMIQ's gateway (the same endpoint Work AI uses), so admins' models, context
  *   sizes, quotas and usage apply;
- * - Aatmiq's tools (web search and reading, browser, documents, calculators, recall) come from agent-plugin/mcp.mjs, and
+ * - ATMIQ's tools (web search and reading, browser, documents, calculators, recall) come from agent-plugin/mcp.mjs, and
  *   the task's connectors are the Agent AI engine's own remote MCP servers;
  * - every action asks first, and Work AI's approval rules decide: safe ones are answered at once, risky ones go to
  *   the person, as in the other engines;
@@ -87,7 +87,7 @@ export function agentEngineConfig(spec: TaskSpec, mcpEnv: Record<string, string>
     share: "disabled",
     lsp: false,
     formatter: false,
-    // No git snapshots around each step (they are for the Agent AI engine's own undo, which Aatmiq doesn't use): inside a git
+    // No git snapshots around each step (they are for the Agent AI engine's own undo, which ATMIQ doesn't use): inside a git
     // repository they cover the whole repository, and a step waited minutes for them.
     snapshot: false,
     provider: {
@@ -108,7 +108,7 @@ export function agentEngineConfig(spec: TaskSpec, mcpEnv: Record<string, string>
     },
     model: `${PROVIDER}/${MODEL}`,
     small_model: `${PROVIDER}/${MODEL}`,
-    // Everything asks, and Aatmiq's rules answer (see the engine). Its own web tools would bypass the organization's
+    // Everything asks, and ATMIQ's rules answer (see the engine). Its own web tools would bypass the organization's
     // private search; web_search and web_fetch replace them. Its question tool stays: the question is shown to the
     // person as a card with its options, and their answer goes back to the agent.
     permission: { "*": "ask", webfetch: "deny", websearch: "deny", codesearch: "deny", question: "allow" },
@@ -125,7 +125,7 @@ function cacheDir(spec: TaskSpec) {
   return join(tmpdir(), `aatmiq-task-${basename(dirname(spec.homeDir))}`);
 }
 
-/** Aatmiq's tool names as the Agent AI engine lists them (aatmiq_web_search), in text written for the other engines. */
+/** ATMIQ's tool names as the Agent AI engine lists them (aatmiq_web_search), in text written for the other engines. */
 export const agentToolNames = (text: string): string =>
   text.replace(/(?<![\w-])(web_search|web_fetch|web_image|browser_[a-z_]+|documents_[a-z_]+|calculators_[a-z_]+|task_recall)\b/g, "aatmiq_$1");
 
@@ -247,7 +247,7 @@ export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
       const policy = { approvals: spec.approvals, askForNetwork: spec.askForNetwork, connectors: spec.connectors.map((c) => ({ name: c.name, approveTools: c.approveTools })) };
       const abort = new AbortController();
 
-      /** Ask a person in Aatmiq (a refusal, an expiry or a failure all mean no). */
+      /** Ask a person in ATMIQ (a refusal, an expiry or a failure all mean no). */
       const control = async (path: string, init: RequestInit = {}) => {
         const res = await fetch(`${spec.controlUrl}${path}`, { ...init, signal: abort.signal, headers: { authorization: `Bearer ${spec.token}`, "content-type": "application/json" } });
         const body = (await res.json().catch(() => ({}))) as Record<string, any>;
@@ -303,7 +303,7 @@ export function createAgentEngine(opts: { bin?: string } = {}): HarnessEngine {
           for (let i = 0; i < 10 && !permissionInput(p, st); i++) await new Promise((r) => setTimeout(r, 100));
           call.args = permissionInput(p, st) ?? {};
         }
-        // Aatmiq's own data is never reachable, whatever anyone approves; elsewhere outside the folder the person decides.
+        // ATMIQ's own data is never reachable, whatever anyone approves; elsewhere outside the folder the person decides.
         const place = checkPlace({ name: call.name, args: call.args }, spec.confine);
         let reason = place && "ask" in place ? place.ask : call.outside ? "Works outside the task's folder" : call.loop ? "The agent is repeating the same step" : classifyRisk({ name: call.name, args: call.args }, policy);
         // Deleting what this task itself made since it started needs no one; the rest of the command is judged as usual.

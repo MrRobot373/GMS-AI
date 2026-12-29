@@ -1,6 +1,6 @@
 /**
  * Licensing + single sign-on, across the three apps (started by run-licensing.sh):
- *   Super Admin console :3100 → issues a key → a licensed Aatmiq :3200 sets up with it, checks in,
+ *   Super Admin console :3100 → issues a key → a licensed ATMIQ :3200 sets up with it, checks in,
  *   enforces seats, follows term changes and revocation; then SSO through a mock OpenID provider :11600
  *   and a mock SAML identity provider :11700.
  */
@@ -303,12 +303,12 @@ await step("SSO", "An invited person signs in with SAML", owner, async () => {
   await landOn(sia, /localhost:3200\/app\/chat/);
   const who = (await apiAs(sia, "GET", "/api/me")).json.user;
   expect(who.email === "sia.verma@globex.test" && who.name === "Sia Verma", `signed in as ${who.email} (${who.name})`);
-  // Later, from the provider's app tile (it remembers her): Aatmiq starts the sign-in again and she's in.
+  // Later, from the provider's app tile (it remembers her): ATMIQ starts the sign-in again and she's in.
   await sia.context().clearCookies({ domain: "localhost" }).catch(() => {});
   await sia.goto(`${SAML_IDP}/start?acs=${encodeURIComponent(samlAcs)}&audience=${encodeURIComponent(samlEntity)}&email=sia.verma%40globex.test`, { waitUntil: "commit" });
   await landOn(sia, /localhost:3200\/app\//);
   expect((await apiAs(sia, "GET", "/api/me")).json.user.email === "sia.verma@globex.test", "the app tile signs her in");
-  // Signing out of Aatmiq signs her out at the provider too (single logout), which sends her back.
+  // Signing out of ATMIQ signs her out at the provider too (single logout), which sends her back.
   await sia.goto(`${APP}/app/chat`);
   await sia.locator("aside button", { hasText: "Sia Verma" }).click();
   await sia.getByRole("menuitem", { name: "Sign out" }).click();

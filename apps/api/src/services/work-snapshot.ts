@@ -33,7 +33,7 @@ function git(repo: Repo, args: string[], opts: { input?: string } = {}): Promise
   return new Promise((resolve) => {
     const child = spawn(
       "git",
-      ["--git-dir", repo.gitDir, "--work-tree", repo.folder, "-c", "user.name=Aatmiq", "-c", "user.email=aatmiq@localhost", "-c", "core.autocrlf=false", "-c", "core.quotepath=off", "-c", "core.fsmonitor=false", "-c", "gc.auto=0", ...args],
+      ["--git-dir", repo.gitDir, "--work-tree", repo.folder, "-c", "user.name=ATMIQ", "-c", "user.email=aatmiq@localhost", "-c", "core.autocrlf=false", "-c", "core.quotepath=off", "-c", "core.fsmonitor=false", "-c", "gc.auto=0", ...args],
       { env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_OPTIONAL_LOCKS: "0" }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
     );
     let out = "";

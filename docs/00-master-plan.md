@@ -1,6 +1,6 @@
-# Aatmiq — Master Plan
+# ATMIQ — Master Plan
 
-> **Aatmiq** (from Sanskrit *ātmik*, "of the self, one's own"): **your own AI.** Pronounced *AAT-mik*.
+> **ATMIQ** (from Sanskrit *ātmik*, "of the self, one's own"): **your own AI.** Pronounced *AAT-mik*.
 
 > A private, self-hosted AI workplace for small and mid-size organizations:
 > **Chat**, **Work AI** (agent harness) and **Code** (VS Code–based IDE) in one product,
@@ -12,7 +12,7 @@ Status: **P0–P3 built** (Foundation, Chat, Work AI, Code in the browser and on
 
 ## 1. Product vision
 
-| Problem | Aatmiq answer |
+| Problem | ATMIQ answer |
 |---|---|
 | Claude Code, Codex, Cursor, ChatGPT etc. send prompts, code and documents to a vendor cloud. | Everything runs on the org's server. Models are open source (Ollama / vLLM) or a provider the org chooses. |
 | Orgs buy 3–5 separate AI tools (chat, agents, coding) with separate admin, billing and data policies. | One product, one login, one admin portal, one usage/quota system. |
@@ -24,7 +24,7 @@ Status: **P0–P3 built** (Foundation, Chat, Work AI, Code in the browser and on
 
 ## 2. Market scan (what we learn from each)
 
-| Product | Category | What to borrow | Gap Aatmiq fills |
+| Product | Category | What to borrow | Gap ATMIQ fills |
 |---|---|---|---|
 | ChatGPT / Claude.ai (Team/Enterprise) | Chat + docs | Clean chat UX, projects/folders, file upload, model picker | Cloud-only; data leaves the org |
 | Claude Code / Claude Cowork / OpenAI Codex | Agent harness | Task → plan → tool calls → diffs, approvals, skills, MCP connectors | Closed models, cloud-hosted |
@@ -74,20 +74,20 @@ Plain assistant. **No tool calling.**
 
 ### 4.3 Section 2 — Work AI (agent harness, "Cowork")
 The user assigns a task and the agent carries it out.
-- Engine: the Work AI engine wrapped by `packages/harness`. Each task runs as its own Unix user with commands confined to its folder (D25), or in its own container with CPU/memory limits and no network beyond Aatmiq's proxy (container mode, P2.1, D32). See [06-work-ai.md](06-work-ai.md).
+- Engine: the Work AI engine wrapped by `packages/harness`. Each task runs as its own Unix user with commands confined to its folder (D25), or in its own container with CPU/memory limits and no network beyond ATMIQ's proxy (container mode, P2.1, D32). See [06-work-ai.md](06-work-ai.md).
 - Tools: file system, shell, code execution, web search (self-hosted SearXNG, so searches stay private), browser, skills.
 - Connectors (via MCP): Slack, Gmail, Google Drive, Google Calendar, GitHub, GitLab, Jira, Notion, Confluence… The admin enables them; each user signs in to their own accounts.
 - Task UI: plan → live steps timeline → tool calls with inputs/outputs → approvals for risky actions → final result/artifacts.
 - Background tasks, scheduled tasks, task history, and a skills library (org-shared plus personal).
 
-### 4.4 Section 3 — Code (Aatmiq IDE)
-- **Fork of Code-OSS** (the MIT-licensed VS Code source), rebranded to Aatmiq.
+### 4.4 Section 3 — Code (ATMIQ IDE)
+- **Fork of Code-OSS** (the MIT-licensed VS Code source), rebranded to ATMIQ.
 - Two builds from one fork:
   - **Desktop app** (Electron) for Win/macOS/Linux; connects to the org server (`apps/desktop`, D34).
-  - **Web IDE** (the browser version served from the org server, like code-server) that opens inside the Aatmiq web app.
+  - **Web IDE** (the browser version served from the org server, like code-server) that opens inside the ATMIQ web app.
 - Workspaces live in the user's container, so the terminal, run/debug, git and extensions all work there. It is fully usable without AI.
 - Extensions come from **Open VSX** plus an optional private org registry. Microsoft's Marketplace is not permitted for forks.
-- **Aatmiq panel** built into the right-side (secondary) sidebar, collapsible: chat, agent task, live activity feed, inline diffs with accept/reject, checkpoints/undo. It reuses the Work AI engine, so the agent edits files directly in the workspace.
+- **ATMIQ panel** built into the right-side (secondary) sidebar, collapsible: chat, agent task, live activity feed, inline diffs with accept/reject, checkpoints/undo. It reuses the Work AI engine, so the agent edits files directly in the workspace.
 
 ### 4.5 Org Admin portal
 Users and groups, invitations, roles, SSO config, model providers, model access, token quotas, usage analytics, connectors, audit log, branding, data retention, license status.
@@ -100,7 +100,7 @@ Customers/orgs, licenses (seats, tier, features, expiry, branding defaults), upd
 ## 5. Architecture
 
 ```
-                        ┌──────────────── Aatmiq License Server (our cloud) ───────────────┐
+                        ┌──────────────── ATMIQ License Server (our cloud) ───────────────┐
                         │ Super Admin console · license signing · update channel · heartbeats│
                         └──────────────▲─────────────────────────────────────────────────────┘
                                        │ license + aggregate counts only (no content)
@@ -156,7 +156,7 @@ Customers/orgs, licenses (seats, tier, features, expiry, branding defaults), upd
 ## 7. Repository layout (planned)
 
 ```
-Monolith-AI/          # repo name (historical); product = Aatmiq
+Monolith-AI/          # repo name (historical); product = ATMIQ
 ├─ apps/
 │  ├─ web/              # Next.js: login, chat, work AI, admin portal, settings
 │  ├─ api/              # Fastify API + realtime
@@ -213,7 +213,7 @@ The IDE fork lives in a **separate repo** (`aatmiq-ide`) because Code-OSS is hug
 - Dark mode first, with light mode included. Typefaces: Inter (UI), Newsreader serif (greetings, page titles, marketing headlines), Geist Mono (code). All self-hosted, so air-gapped installs work.
 - Minimal, dense-but-calm layouts inspired by Claude.ai, ChatGPT, Linear and VS Code.
 - Micro-animations: 120–200 ms ease-out for hover/press, panel slide, streaming caret, skeletons. Respects `prefers-reduced-motion`.
-- The IDE fork ships a matching "Aatmiq Dark" theme, with the accent injected from org branding.
+- The IDE fork ships a matching "ATMIQ Dark" theme, with the accent injected from org branding.
 
 ---
 
@@ -224,7 +224,7 @@ The IDE fork lives in a **separate repo** (`aatmiq-ide`) because Code-OSS is hug
 | **P0 Foundation** ✅ | Monorepo, design system, auth (email/pw with password reset, email confirmation and two-step sign-in that admins can require, email via SMTP, Google/Microsoft/OIDC SSO), orgs/roles, admin portal (users, providers, models, grants, quotas, usage), model gateway, license client, Docker Compose | Installable, admin-manageable shell |
 | **P1 Chat** ✅ | Chat UI, streaming, folders/rename/search, document upload and retrieval with citations | **First sellable version** |
 | **P2 Work AI** ✅ | The Work AI engine adapter, sandboxing (per-task user + Landlock; container per task in P2.1 ✅), tools, SearXNG, MCP connectors, approvals, task UI, skills, schedules ([details](06-work-ai.md)) | Cowork-class agent |
-| **P3 Code** ✅ | Code-OSS build with our patch set, branding, Open VSX, web IDE in Aatmiq, Aatmiq panel wired to the harness, desktop app for Windows/macOS/Linux ([details](07-code.md)) | Cursor-class IDE |
+| **P3 Code** ✅ | Code-OSS build with our patch set, branding, Open VSX, web IDE in ATMIQ, ATMIQ panel wired to the harness, desktop app for Windows/macOS/Linux ([details](07-code.md)) | Cursor-class IDE |
 | **P4 Enterprise** | SAML/OIDC, audit exports, retention policies, Helm/K8s, offline licenses, backups, SOC2-style docs | Mid-size readiness |
 | **Parallel** | Marketing site + Super Admin license server (license server + console ✅) | Sales and customer management |
 

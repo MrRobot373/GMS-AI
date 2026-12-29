@@ -48,20 +48,20 @@ docker build -f deploy/Dockerfile.api -t aatmiq-api . && API_IMAGE=aatmiq-api te
 ## Code
 
 `code.mjs` (15 checks) runs on the same stack as Work AI and needs the IDE build
-(`pnpm --filter @aatmiq/code build`): workspaces, the IDE inside Aatmiq, terminal identity, the
-Aatmiq panel (file creation, approval-gated delete, opening files, diffs), cloning from a local HTTP
+(`pnpm --filter @aatmiq/code build`): workspaces, the IDE inside ATMIQ, terminal identity, the
+ATMIQ panel (file creation, approval-gated delete, opening files, diffs), cloning from a local HTTP
 Git server, and access rules.
 
 ```bash
 E2E_SCRIPT=$PWD/tests/e2e/code.mjs tests/e2e/run-work.sh
-# the IDE on its own host (adds a check that it can't reach Aatmiq, and a fresh link per new tab):
+# the IDE on its own host (adds a check that it can't reach ATMIQ, and a fresh link per new tab):
 IDE_URL=http://ide.localhost:3300 E2E_SCRIPT=$PWD/tests/e2e/code.mjs tests/e2e/run-work.sh
 ```
 
 ## Accounts: email, password reset, email confirmation, two-step sign-in
 
 `account.mjs` (20 checks) runs on the same stack. It starts its own test mail server and points
-Aatmiq at it from Admin → Settings → Email, then checks: a test email, emailed invitations,
+ATMIQ at it from Admin → Settings → Email, then checks: a test email, emailed invitations,
 forgot password with the emailed link (once only), setting up two-step sign-in (QR, wrong and right
 codes, backup codes), signing in with a code and with a backup code, the admin turning it off,
 admin reset links and changing the password (also at phone width), confirming an email address
@@ -114,7 +114,7 @@ E2E_SCRIPT=$PWD/tests/e2e/desktop.mjs LOG_DIR=$PWD/tests/e2e/results-desktop tes
 ## Team server: backups and HTTPS
 
 `run-backup.sh` checks `deploy/docker-compose.backup.yml` on the Compose stack: the nightly service
-and its time zone, what a backup holds, retention, restore refusing without `--yes` or while Aatmiq
+and its time zone, what a backup holds, retention, restore refusing without `--yes` or while ATMIQ
 runs, and a restore bringing back a deleted project with its file (11 checks). `run-https.sh`
 checks `deploy/docker-compose.https.yml`: Caddy's certificate, the redirect from http, plain HTTP
 not published, HSTS, Secure cookies and a chat answer streaming through the proxy (7 checks). Both
@@ -131,7 +131,7 @@ task), then `TO_IMAGE` starts on the same database and files and must keep and s
 `aatmiq-api:dev` and `aatmiq-web:dev`, on :3999) and the fake model on the host, then
 `containers.mjs` checks from inside real task containers: the task's own user, CPU and memory
 limits (cgroup v1 or v2), only its own folder, a read-only system; the network (an allowed internal
-host through Aatmiq's proxy, the database refused, nothing direct, and *Internet: none* refused even
+host through ATMIQ's proxy, the database refused, nothing direct, and *Internet: none* refused even
 with the proxy set by hand); new limits for the next task; clean-up on stop and after an API
 restart. `KEEP=1` leaves the stack running.
 
@@ -154,7 +154,7 @@ E2E_SCRIPT=$PWD/tests/e2e/screens-license.mjs tests/e2e/run-licensing.sh
 ## Licensing and single sign-on
 
 `run-licensing.sh` starts the license server (:4100), the Super Admin console (:3100), a mock
-OpenID provider (:11600) and a **licensed** Aatmiq (API :4000, web :3200, fresh databases),
+OpenID provider (:11600) and a **licensed** ATMIQ (API :4000, web :3200, fresh databases),
 then runs `licensing.mjs` (18 checks): issuing a key in the console, setup with that key,
 check-ins, seat limits, term changes and revocation reaching the deployment, OIDC sign-in
 (invited, not invited, cancelled, invite link) and "require SSO".

@@ -1,8 +1,8 @@
 /**
  * What the desktop app's windows may do, kept free of Electron so it can be tested on its own.
  *
- * Windows show the organization's Aatmiq server and nothing else: its own pages, its IDE host
- * (IDE_URL) and, during single sign-on, the identity providers it uses. Links from Aatmiq to
+ * Windows show the organization's ATMIQ server and nothing else: its own pages, its IDE host
+ * (IDE_URL) and, during single sign-on, the identity providers it uses. Links from ATMIQ to
  * anywhere else open in the person's browser. Remote pages never get Node or any app API.
  */
 
@@ -11,16 +11,16 @@ export interface ServerInfo {
   product: "aatmiq";
   /** The organization's product name (branding), for window titles. */
   name: string;
-  /** Where Aatmiq's pages live (APP_URL's origin). */
+  /** Where ATMIQ's pages live (APP_URL's origin). */
   appOrigin: string;
-  /** Aatmiq Code's own host, when IDE_URL is set. */
+  /** ATMIQ Code's own host, when IDE_URL is set. */
   ideOrigin: string | null;
   /** Identity providers the sign-in page sends people to (Google, Microsoft, OpenID Connect). */
   signInOrigins: string[];
 }
 
 export interface Origins {
-  /** Aatmiq itself: its pages and its IDE host. */
+  /** ATMIQ itself: its pages and its IDE host. */
   app: string[];
   /** Sign-in providers. */
   signIn: string[];
@@ -38,7 +38,7 @@ export const originsOf = (info: ServerInfo): Origins => ({
  */
 export function normalizeServer(input: string): string {
   let raw = input.trim();
-  if (!raw) throw new Error("Enter your organization's Aatmiq address.");
+  if (!raw) throw new Error("Enter your organization's ATMIQ address.");
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = `https://${raw}`;
   let u: URL;
   try {
@@ -64,7 +64,7 @@ export function isLocalHost(host: string): boolean {
 /** Checks the answer from /api/public/desktop and that it describes the server that was asked. */
 export function parseServerInfo(server: string, body: unknown): ServerInfo {
   const b = body as Partial<ServerInfo> | null;
-  if (!b || b.product !== "aatmiq" || typeof b.appOrigin !== "string") throw new Error("That address isn't an Aatmiq server (or it's an older version without desktop support).");
+  if (!b || b.product !== "aatmiq" || typeof b.appOrigin !== "string") throw new Error("That address isn't an ATMIQ server (or it's an older version without desktop support).");
   const origin = (s: unknown) => {
     try {
       const u = new URL(String(s));
@@ -77,8 +77,8 @@ export function parseServerInfo(server: string, body: unknown): ServerInfo {
   if (!appOrigin) throw new Error("The server sent an address the app can't use.");
   return {
     product: "aatmiq",
-    name: typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 60) : "Aatmiq",
-    // People may reach the server at another name than APP_URL (an internal alias); both are Aatmiq.
+    name: typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 60) : "ATMIQ",
+    // People may reach the server at another name than APP_URL (an internal alias); both are ATMIQ.
     appOrigin: appOrigin === server ? server : appOrigin,
     ideOrigin: b.ideOrigin ? origin(b.ideOrigin) : null,
     // https, or plain http on this machine or a private network (a test identity provider).
@@ -101,10 +101,10 @@ const originOf = (url: string): string | null => {
 
 /**
  * Where a window may go. `from` is the page it's on (empty for a new window's first load).
- *  - Aatmiq and its sign-in providers: in the app.
- *  - Elsewhere, from an Aatmiq page (or a new window): the person's browser (http, https, mailto).
- *  - Elsewhere over https, from a page that isn't Aatmiq's: in the app. A window only gets off
- *    Aatmiq through a sign-in provider, and providers hand over to each other on the way back
+ *  - ATMIQ and its sign-in providers: in the app.
+ *  - Elsewhere, from an ATMIQ page (or a new window): the person's browser (http, https, mailto).
+ *  - Elsewhere over https, from a page that isn't ATMIQ's: in the app. A window only gets off
+ *    ATMIQ through a sign-in provider, and providers hand over to each other on the way back
  *    (Microsoft to a company's own login page, Google to its account chooser).
  *  - Anything else (file:, javascript:, custom schemes): nowhere.
  */
@@ -119,7 +119,7 @@ export function decideNavigation(from: string, to: string, o: Origins): Decision
 }
 
 /**
- * A window an Aatmiq page opens. Besides decideNavigation's rules, an Aatmiq page may open a blank
+ * A window an ATMIQ page opens. Besides decideNavigation's rules, an ATMIQ page may open a blank
  * window and point it somewhere once it knows where (the Code page does this for a fresh IDE link,
  * so the window isn't blocked as a pop-up); that later navigation is checked like any other.
  */

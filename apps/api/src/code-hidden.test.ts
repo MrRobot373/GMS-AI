@@ -1,5 +1,5 @@
 /**
- * Aatmiq Code is hidden unless the server sets CODE_ENABLED=true: /api/me leaves it out of every section list (so the
+ * ATMIQ Code is hidden unless the server sets CODE_ENABLED=true: /api/me leaves it out of every section list (so the
  * sidebar and admin switches don't show it) and its API refuses, as if no license included it. The code stays.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

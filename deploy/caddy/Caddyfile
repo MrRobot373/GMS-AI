@@ -1,5 +1,5 @@
-# Aatmiq behind HTTPS (deploy/docker-compose.https.yml). DOMAIN is Aatmiq's address; IDE_DOMAIN,
-# when set, is Aatmiq Code's own address (IDE_URL). CADDY_TLS picks the certificate:
+# ATMIQ behind HTTPS (deploy/docker-compose.https.yml). DOMAIN is ATMIQ's address; IDE_DOMAIN,
+# when set, is ATMIQ Code's own address (IDE_URL). CADDY_TLS picks the certificate:
 #   internal                              Caddy's own certificate authority (an office network;
 #                                         install its root certificate on the team's computers)
 #   you@company.com                       Let's Encrypt (public DNS, ports 80 and 443 reachable)

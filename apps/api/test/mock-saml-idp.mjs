@@ -43,7 +43,7 @@ export async function startMockSamlIdp({ port = 0, host = "localhost" } = {}) {
   let entityId = "";
   let ssoUrl = "";
   let sloUrl = "";
-  /** Aatmiq's single logout address, from its entity ID (…/sso/<id>/metadata → …/sso/<id>/slo). */
+  /** ATMIQ's single logout address, from its entity ID (…/sso/<id>/metadata → …/sso/<id>/slo). */
   const spSlo = (spEntityId) => String(spEntityId).replace(/\/metadata$/, "/slo");
   const state = { logins: 0, lastRequest: null, lastLogout: null, spCert: null };
   const SIG_ALG = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256";

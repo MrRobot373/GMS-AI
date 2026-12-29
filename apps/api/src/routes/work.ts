@@ -241,7 +241,7 @@ export async function workRoutes(app: FastifyInstance, ctx: AppContext) {
     if (b.engine === "computer") {
       if (!COMPUTER_AI_OFFERED) throw badRequest(msg("Computer AI is no longer offered. Use Work AI or Agent AI."));
       if (!(await getWorkSettings(db)).computerAi) throw badRequest(msg("Computer AI is turned off. An admin can turn it on under Admin → Work AI."));
-      if (!isOrgAdmin(u.orgRole)) throw forbidden(msg("Only admins can use Computer AI: it controls the computer Aatmiq runs on."));
+      if (!isOrgAdmin(u.orgRole)) throw forbidden(msg("Only admins can use Computer AI: it controls the computer this server runs on."));
       if (work.mode === "container" || !(await computerAvailable())) throw badRequest(msg("Computer AI can't control this machine: it needs Windows, or a Linux desktop with xdotool."));
       if (b.folder) throw badRequest(msg("Computer AI works on the screen, not in a folder."));
     }

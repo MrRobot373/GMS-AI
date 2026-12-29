@@ -124,7 +124,7 @@ await step("Setup", "Completing setup signs the owner in", owner, async () => {
 await step("Setup", "Setup page is closed after setup", pub, async () => {
   await pub.goto(`${BASE}/setup`);
   await pub.waitForURL("**/login");
-  await pub.getByRole("heading", { name: "Sign in to Aatmiq" }).waitFor();
+  await pub.getByRole("heading", { name: "Sign in to ATMIQ" }).waitFor();
 });
 
 /* ═════════════ C. Chat basics (demo model) ═════════════ */
@@ -153,7 +153,7 @@ await step("Chat", "Shift+Enter inserts a newline instead of sending", owner, as
 await step("Chat", "Copy button copies the reply", owner, async () => {
   await owner.locator('button[aria-label="Copy"]').last().click();
   const clip = await owner.evaluate(() => navigator.clipboard.readText());
-  expect(clip.includes("Aatmiq demo model"), "clipboard empty");
+  expect(clip.includes("ATMIQ demo model"), "clipboard empty");
 });
 await step("Chat", "Code block copy button works", owner, async () => {
   await owner.locator("button:has-text('Copy')").last().click();
@@ -230,7 +230,7 @@ await step("Chat", "Work AI and Code open", owner, async () => {
   await owner.click("aside a:has-text('Work AI')");
   await owner.getByText(/What should I work on/).waitFor();
   await owner.click("aside a:has-text('Code')");
-  await owner.getByText(/Aatmiq Code is a full VS Code/).waitFor();
+  await owner.getByText(/ATMIQ Code is a full VS Code/).waitFor();
 });
 
 /* ═════════════ D. Models & providers ═════════════ */

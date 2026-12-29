@@ -1,11 +1,11 @@
 /**
  * Working in a folder (docs/06-work-ai.md, "Working in a folder"): a Work AI or Super AI task can work directly in a
- * folder on the machine Aatmiq runs on instead of in a private copy. Safety rules, all checked here:
+ * folder on the machine ATMIQ runs on instead of in a private copy. Safety rules, all checked here:
  * - only folders inside the roots an admin allowed (Admin → Work AI, or WORK_FOLDERS), so a typed path can't reach the
- *   system, other people's files or Aatmiq's own data;
+ *   system, other people's files or ATMIQ's own data;
  * - links are resolved first (a link inside an allowed folder that leads outside it is refused);
  * - the folder must exist and be a directory (it is never created for the person);
- * - Aatmiq's own folders (task folders, uploads, chat and Code homes) and anything containing them are refused;
+ * - ATMIQ's own folders (task folders, uploads, chat and Code homes) and anything containing them are refused;
  * - two tasks can't work in the same folder (or one inside another) at once.
  */
 import { and, eq, inArray, isNotNull, workTask, type DB } from "@aatmiq/db";
@@ -25,7 +25,7 @@ export function isInside(parent: string, child: string): boolean {
 export interface FolderRules {
   /** Admin's list plus WORK_FOLDERS. */
   roots: string[];
-  /** Aatmiq's own folders: never a task's folder, and nothing that contains one. */
+  /** ATMIQ's own folders: never a task's folder, and nothing that contains one. */
   forbidden: string[];
 }
 
@@ -53,19 +53,19 @@ export async function resolveWorkFolder(input: string, rules: FolderRules): Prom
   const roots = await realRoots(rules.roots);
   if (!roots.length) return { ok: false, error: msg("Working in a folder isn't set up: an admin lists the folders people may use in Admin → Work AI.") };
   const folder = await real(path.resolve(typed));
-  if (!folder) return { ok: false, error: msg("That folder doesn't exist on the server. Check the path (it must be a folder on the machine Aatmiq runs on).") };
+  if (!folder) return { ok: false, error: msg("That folder doesn't exist on the server. Check the path (it must be a folder on the machine this server runs on).") };
   const s = await stat(folder).catch(() => null);
   if (!s?.isDirectory()) return { ok: false, error: msg("That path isn't a folder.") };
   if (!roots.some((r) => isInside(r, folder))) return { ok: false, error: msg("That folder isn't one of the folders you may work in. Ask an admin to allow it (Admin → Work AI).") };
   for (const f of rules.forbidden) {
     const rf = (await real(f)) ?? path.resolve(f);
-    if (isInside(rf, folder) || isInside(folder, rf)) return { ok: false, error: msg("That folder holds Aatmiq's own data and can't be used.") };
+    if (isInside(rf, folder) || isInside(folder, rf)) return { ok: false, error: msg("That folder holds this server's own data and can't be used.") };
   }
   if (path.parse(folder).root === folder) return { ok: false, error: msg("Pick a folder, not a whole drive.") };
   try {
     await access(folder, constants.R_OK | constants.W_OK);
   } catch {
-    return { ok: false, error: msg("Aatmiq can't read and write that folder. Check its permissions.") };
+    return { ok: false, error: msg("This server can't read and write that folder. Check its permissions.") };
   }
   return { ok: true, path: folder };
 }

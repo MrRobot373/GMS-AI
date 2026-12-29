@@ -1,6 +1,6 @@
 /**
  * Working in a folder (services/work-folder.ts, routes/work.ts): a task can work directly in a folder on the server.
- * The rules without a server (allowed roots, links, Aatmiq's own folders, nesting), then against a real Postgres with a
+ * The rules without a server (allowed roots, links, ATMIQ's own folders, nesting), then against a real Postgres with a
  * stub engine that records the working folder it was given: the task runs in the folder (no private copy), its files
  * are the folder's, uploads are refused, a folder outside the allowed list or one another task is using is refused.
  */
@@ -35,7 +35,7 @@ describe("which folders a task may use", () => {
   it("accepts a folder inside an allowed root, and the root itself", async () => {
     expect(await resolveWorkFolder(join(allowed, "adas"), rules)).toEqual({ ok: true, path: join(allowed, "adas") });
     expect(await resolveWorkFolder(join(allowed, "adas", "docs") + "/", rules)).toMatchObject({ ok: true });
-    // The root itself, when it holds none of Aatmiq's own folders.
+    // The root itself, when it holds none of ATMIQ's own folders.
     expect(await resolveWorkFolder(allowed, { roots: [allowed], forbidden: [] })).toMatchObject({ ok: true });
   });
 
@@ -49,7 +49,7 @@ describe("which folders a task may use", () => {
     expect(await no(join(allowed, "..", "elsewhere"))).toMatch(/isn't one of the folders/);
     // A link inside an allowed folder that leads out is followed first.
     expect(await no(join(allowed, "link-out"))).toMatch(/isn't one of the folders/);
-    // Aatmiq's own data, even inside an allowed root, and anything that contains it.
+    // ATMIQ's own data, even inside an allowed root, and anything that contains it.
     expect(await no(join(allowed, ".data", "work"))).toMatch(/own data/);
     expect(await no(allowed)).not.toBe("");
     // No roots: the feature is off.

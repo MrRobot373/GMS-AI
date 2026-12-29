@@ -39,7 +39,7 @@ out=$(run --cap-add NET_ADMIN)
 has "$out" "firewall=on" "the entrypoint sets up the firewall"
 has "$out" "task-private=refused" "a task user can't reach a private service (the database, Valkey…)"
 has "$out" "task-metadata=refused" "…nor cloud metadata"
-has "$out" "task-loopback=open" "…but reaches services on this machine (Aatmiq, its own dev server)"
+has "$out" "task-loopback=open" "…but reaches services on this machine (ATMIQ, its own dev server)"
 has "$out" "root-private=open" "the API (root) still reaches its database"
 has "$out" "system-user-private=open" "system users below id 100000 are left alone"
 

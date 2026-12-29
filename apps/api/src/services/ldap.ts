@@ -1,11 +1,11 @@
 /**
- * LDAP / Active Directory sync: on a schedule (and on demand), Aatmiq reads the directory's people
+ * LDAP / Active Directory sync: on a schedule (and on demand), ATMIQ reads the directory's people
  * and, optionally, its groups, and brings its accounts in line: new people get an account (a seat)
  * in the chosen workspace, renamed people are renamed, disabled or removed people are deactivated,
- * and people who come back are reactivated. Groups become Aatmiq groups with the same members, so
+ * and people who come back are reactivated. Groups become ATMIQ groups with the same members, so
  * admins give them models and budgets in Admin → Groups. People sign in with single sign-on.
  *
- * Read-only: Aatmiq never writes to the directory. A sync that would deactivate more than half of
+ * Read-only: ATMIQ never writes to the directory. A sync that would deactivate more than half of
  * the people it manages stops before deactivating anyone (a wrong filter shouldn't lock everyone
  * out); an admin can run it once anyway.
  */
@@ -195,7 +195,7 @@ export async function syncLdap(ctx: AppContext, s: LdapSettingsStored, opts: { a
     if (leavers.length && leavers.length > Math.max(5, active / 2) && !opts.allowMass) result.heldBack = leavers.length;
     else for (const u of leavers) if ((await updatePerson(ctx, "ldap", u, { active: false })).deactivated) result.deactivated++;
 
-    // Groups: an Aatmiq group per directory group, with the members Aatmiq knows.
+    // Groups: an ATMIQ group per directory group, with the members ATMIQ knows.
     if (s.groupBase) {
       const kept = new Set<string>();
       for (const g of groups) {

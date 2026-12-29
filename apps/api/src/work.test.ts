@@ -159,7 +159,7 @@ function fakeModel(body: { messages: { role: string; content: unknown }[]; tools
   ]);
 }
 
-/** Public pages the agent's web_fetch reads (through Aatmiq, never from the runtime). */
+/** Public pages the agent's web_fetch reads (through ATMIQ, never from the runtime). */
 const pageReads: string[] = [];
 const pagesFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const u = new URL(String(input instanceof Request ? input.url : input));
@@ -518,7 +518,7 @@ d("Work AI", () => {
     expect(result.text).toContain("7.5 | 90.4 | 92.6");
     expect(result.text).not.toContain("Menu");
     expect(pageReads).toEqual(["/ie-classes"]);
-    // Aatmiq's own addresses (and any private one) are never read for the agent.
+    // ATMIQ's own addresses (and any private one) are never read for the agent.
     const r2 = await call("POST", "/api/work/tasks", { workspaceId, prompt: `use web_fetch {"url":"${apiUrl}/api/health"}` });
     const t2 = await waitStatus(r2.json.id, "completed", "failed");
     const refused = t2.events.find((e) => e.kind === "tool_result")!.data;
@@ -1078,7 +1078,7 @@ d("Work AI", () => {
     await call("POST", `/api/work/approvals/${pending[0].id}`, { decision: "approve" });
     const done = await waitStatus(t.json.id, "completed", "failed");
     expect(done.task.error).toBeNull();
-    // Through Aatmiq's MCP proxy: the runtime never had the header, the server still got it.
+    // Through ATMIQ's MCP proxy: the runtime never had the header, the server still got it.
     expect(mcpCalls.at(-1)).toMatchObject({ name: "create_note", arguments: { text: "buy milk" }, auth: "Bearer notes-secret" });
     expect(done.events.find((e) => e.kind === "tool_result")?.data.text).toContain("Saved note: buy milk");
     await call("PATCH", `/api/admin/connectors/${c.json.id}`, { enabled: false });

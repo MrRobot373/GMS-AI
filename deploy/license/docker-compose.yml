@@ -1,4 +1,4 @@
-# Aatmiq licensing (runs in OUR cloud, not at customers).
+# ATMIQ licensing (runs in OUR cloud, not at customers).
 #   cp deploy/license/.env.example deploy/license/.env   (then edit it)
 #   docker compose -f deploy/license/docker-compose.yml --env-file deploy/license/.env up -d
 # Expose two hostnames through your TLS proxy:

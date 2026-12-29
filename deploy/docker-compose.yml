@@ -1,4 +1,4 @@
-# Aatmiq: self-hosted stack.
+# ATMIQ: self-hosted stack.
 #   cp deploy/.env.example deploy/.env   (then edit it)
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 # Optional local models: add `--profile ollama`. Private web search for Work AI: add `--profile search`
@@ -15,11 +15,14 @@ x-app-env: &app-env
   APP_SECRET: ${APP_SECRET:?set APP_SECRET}
   ALLOW_MOCK_PROVIDER: ${ALLOW_MOCK_PROVIDER:-false}
   OCR_ENABLED: ${OCR_ENABLED:-true}
-  # Aatmiq Code (the IDE section) is hidden unless this is "true". Its files stay in the image.
+  # ATMIQ Code (the IDE section) is hidden unless this is "true". Its files stay in the image.
   CODE_ENABLED: ${CODE_ENABLED:-false}
   # Learning (courses) is hidden unless this is "true". Its code and saved courses are kept.
   LEARNING_ENABLED: ${LEARNING_ENABLED:-false}
-  # Aatmiq's license public key (from your order email). Without it the server runs in development mode.
+  # Other addresses people open the app at, and model servers with Ollama behind them (docs/10-team-server.md).
+  TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+  OLLAMA_CONTEXT_HOSTS: ${OLLAMA_CONTEXT_HOSTS:-}
+  # ATMIQ's license public key (from your order email). Without it the server runs in development mode.
   LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
   # Daily check-ins (counts only). Set empty for air-gapped installs.
   LICENSE_SERVER_URL: ${LICENSE_SERVER_URL-https://license.aatmiq.com}
@@ -110,7 +113,7 @@ services:
       api: { condition: service_healthy }
     environment:
       SHOW_MARKETING: "false"
-      # With IDE_URL, Aatmiq's pages aren't served on the IDE's host.
+      # With IDE_URL, ATMIQ's pages aren't served on the IDE's host.
       IDE_URL: ${IDE_URL:-}
     ports:
       - "${HTTP_PORT:-3000}:3000"

@@ -38,3 +38,6 @@ design/generated/
 New folder.zip
 hiring-academy/
 eval-rerun/
+
+# Results of the live chat test (apps/api/test/live-chat.test.ts)
+live-chat-results.json

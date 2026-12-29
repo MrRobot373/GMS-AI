@@ -3,11 +3,11 @@
  * Claude Code agent loop as a subprocess, behind the same HarnessEngine contract as the Work AI engine.
  *
  * Plain on purpose: Claude Code's own system prompt, its own tools (shell, read, write, edit,
- * search, todos, subagents), its own context condensing, the skill library, and Aatmiq's private web
+ * search, todos, subagents), its own context condensing, the skill library, and ATMIQ's private web
  * search and page reading. None of Work AI's additions (checklist, reviewer, stages, audit, edit
  * repair) are here, so the two engines can be compared like for like.
  *
- * The models are Aatmiq's: Claude Code is pointed at the internal gateway's Anthropic-format
+ * The models are ATMIQ's: Claude Code is pointed at the internal gateway's Anthropic-format
  * endpoint (apps/api routes/work-anthropic.ts), which answers from the task's own model, with its
  * quota and metering. Nothing here talks to Anthropic.
  */
@@ -136,7 +136,7 @@ export function claudeSettings(spec: TaskSpec): Record<string, string> {
 
 /**
  * Any other Claude Code setting, from the server's environment: AATMIQ_CLAUDE_ENV='{"ENABLE_TOOL_SEARCH":"false"}'.
- * So tuning Claude Code needs no change here; what connects it to Aatmiq (the gateway, the token, the home and
+ * So tuning Claude Code needs no change here; what connects it to ATMIQ (the gateway, the token, the home and
  * config folders) can't be overridden.
  */
 export function extraSettings(raw = process.env.AATMIQ_CLAUDE_ENV): Record<string, string> {
@@ -196,7 +196,7 @@ export function approvalDetail(args: Record<string, unknown> | undefined): Recor
 
 type Policy = Parameters<typeof classifyRisk>[1];
 /**
- * Claude Code's PreToolUse hook: Aatmiq's own data is refused, and a call Aatmiq's rules would ask about is sent on to
+ * Claude Code's PreToolUse hook: ATMIQ's own data is refused, and a call ATMIQ's rules would ask about is sent on to
  * canUseTool (which asks the person), even where Claude Code would have let it through on its own.
  */
 export function preToolUse(spec: Pick<TaskSpec, "confine">, policy: Policy) {
@@ -310,12 +310,12 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
           headers: { authorization: `Bearer ${spec.token}`, "content-type": "application/json" },
         });
         const body = (await res.json().catch(() => ({}))) as Record<string, any>;
-        if (!res.ok) throw new Error(String(body.error ?? `Aatmiq answered ${res.status}`));
+        if (!res.ok) throw new Error(String(body.error ?? `The server answered ${res.status}`));
         return body;
       };
       const policy = { approvals: spec.approvals, askForNetwork: spec.askForNetwork, connectors: spec.connectors.map((c) => ({ name: c.name, approveTools: c.approveTools })) };
 
-      // Aatmiq's own tools, in-process: private web search and page reading, and Work AI's browser, documents and
+      // ATMIQ's own tools, in-process: private web search and page reading, and Work AI's browser, documents and
       // calculators (the same definitions as Work AI's, work-plugin/).
       const { z } = requireHarness("zod") as { z: typeof import("zod").z };
       const text = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -346,7 +346,7 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
       for (const t of workAiTools(spec, call))
         tools.push(sdk.tool(t.name, t.description, zodShape(z, t.parameters), (a, extra) => runPluginTool(t, a as Record<string, unknown>, extra?.signal)));
 
-      /** Ask a person in Aatmiq and wait for the decision (a refusal, an expiry or a failure all mean no). */
+      /** Ask a person in ATMIQ and wait for the decision (a refusal, an expiry or a failure all mean no). */
       const ask = async (call: { name: string; args?: Record<string, unknown> }, reason: string, signal: AbortSignal): Promise<"yes" | "no" | "unavailable"> => {
         try {
           const { id } = await api("/approvals", { method: "POST", body: JSON.stringify({ callId: null, toolName: call.name, reason, detail: approvalDetail(call.args) }) }, signal);
@@ -368,7 +368,7 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
         if (name === "AskUserQuestion")
           return { behavior: "deny" as const, message: "There is no dialog to answer in here. Put your question in your reply and stop: the person's answer arrives as the next message." };
         const target = typeof input.file_path === "string" ? input.file_path : typeof input.notebook_path === "string" ? input.notebook_path : null;
-        // Aatmiq's own data is never reachable; anywhere else outside the task's folders, the person decides.
+        // ATMIQ's own data is never reachable; anywhere else outside the task's folders, the person decides.
         const place = checkPlace({ name: mapped, args: input }, spec.confine);
         if (place && "deny" in place) return { behavior: "deny" as const, message: place.deny };
         // Claude Code asks before it changes anything outside its folder, and so do we (the person decides).
@@ -399,14 +399,14 @@ export function createClaudeEngine(opts: { loadSdk?: () => Promise<ClaudeSdk> } 
         permissionMode: "default",
         canUseTool,
         // Claude Code doesn't consult canUseTool about calls it thinks are safe (reads anywhere, commands it sees as read
-        // only). This runs before every call: Aatmiq's own data is refused, and whatever Aatmiq's rules would ask about
+        // only). This runs before every call: ATMIQ's own data is refused, and whatever ATMIQ's rules would ask about
         // goes on to canUseTool, and so to the person.
         hooks: { PreToolUse: [{ hooks: [preToolUse(spec, policy)] }] },
         // Only what can't work here: Anthropic-hosted search, and a fetch that would bypass the private one (our web_search
         // and web_fetch replace them); scheduling that needs a session that outlives the task's idle time; and the
         // code-review reporter, which has no screen to report to. Everything else of Claude Code is on.
         disallowedTools: ["WebSearch", "WebFetch", "ScheduleWakeup", "CronCreate", "CronDelete", "CronList", "ReportFindings"],
-        // Aatmiq's tools are always listed (never behind Claude Code's tool search: a model can't use a browser it
+        // ATMIQ's tools are always listed (never behind Claude Code's tool search: a model can't use a browser it
         // doesn't know it has), and the task's connectors are Claude Code's own MCP servers. Every call of either goes
         // through canUseTool, so the approval rules are Work AI's.
         mcpServers: {

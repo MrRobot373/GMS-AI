@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aatmiq for a team on one GPU server (docs/10-team-server.md): the stack with the GPU models,
+# ATMIQ for a team on one GPU server (docs/10-team-server.md): the stack with the GPU models,
 # HTTPS and nightly backups, using deploy/.env. Any docker compose command works:
 #   deploy/team.sh up -d --build        start (or update) everything
 #   deploy/team.sh ps                   what's running
@@ -55,10 +55,10 @@ case "$lineup" in
     ;;
 esac
 
-# Thinking on for every request (VLLM_THINKING=true): Aatmiq leaves the switch to vLLM.
+# Thinking on for every request (VLLM_THINKING=true): ATMIQ leaves the switch to vLLM.
 [ "$(env_value VLLM_THINKING)" = true ] && default MAIN_THINKING fixed
 
-# Each Work AI task in its own container (no network but Aatmiq's, limits, a read-only system),
+# Each Work AI task in its own container (no network but ATMIQ's, limits, a read-only system),
 # unless WORK_CONTAINERS=off in .env.
 containers=(-f "$DIR/docker-compose.containers.yml")
 grep -qE '^WORK_CONTAINERS=\s*off\s*$' "$DIR/.env" && containers=()

@@ -1,5 +1,5 @@
 /**
- * Approvals that repeat, and pictures a model server can't read (plans/agent-test/results.md, findings 3, 6, 10).
+ * Approvals that repeat, and pictures a model server can't read (docs/plans/agent-test/results.md, findings 3, 6, 10).
  * Super AI asked fifteen and twenty-six times for the same `pip install`; Work AI's charts reached the model as WebP,
  * which the model server couldn't load, and the whole task failed.
  */

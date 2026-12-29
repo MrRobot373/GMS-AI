@@ -1,8 +1,8 @@
 # Template: privacy notice for your staff
 
-> **For our customers.** Your organization decides how Aatmiq is used, so it's your job to tell your
+> **For our customers.** Your organization decides how ATMIQ is used, so it's your job to tell your
 > people what happens with their data (in India, a notice under the DPDP Act; in the EU, an
-> information notice under the GDPR). This template describes what Aatmiq actually stores and who
+> information notice under the GDPR). This template describes what ATMIQ actually stores and who
 > can see it. Replace the [BRACKETS], delete what doesn't apply, and have it checked by whoever
 > handles privacy or employment law for you. It's a starting point, not legal advice.
 >
@@ -10,17 +10,17 @@
 
 ---
 
-# How [ORGANIZATION] uses Aatmiq, and your data
+# How [ORGANIZATION] uses ATMIQ, and your data
 
 Effective date: [DATE]
 
-[ORGANIZATION] gives you **Aatmiq**, an AI assistant for chat, documents, projects, tasks (Work AI)
-and coding (Aatmiq Code). This notice explains what it stores about you, who can see it, and your
+[ORGANIZATION] gives you **ATMIQ**, an AI assistant for chat, documents, projects, tasks (Work AI)
+and coding (ATMIQ Code). This notice explains what it stores about you, who can see it, and your
 rights.
 
 ## It runs on our own servers
 
-Aatmiq runs on servers [ORGANIZATION] controls ([in our office / data center / our cloud account]).
+ATMIQ runs on servers [ORGANIZATION] controls ([in our office / data center / our cloud account]).
 The AI models run there too. What you type, upload or create stays on those servers: it isn't sent
 to an AI company, and it isn't used to train AI models.
 [If you connect an external model service: "Some models are provided by [SERVICE]; when you choose
@@ -31,9 +31,9 @@ to [PROVIDER: Ollama / Brave / Tavily / Serper], without your identity, under it
 own search service (SearXNG), delete this: the search words stay on our servers.]
 
 [ORGANIZATION] is responsible for this data (the "data fiduciary" or "controller"). The company
-that makes Aatmiq doesn't receive it.
+that makes ATMIQ doesn't receive it.
 
-## What Aatmiq stores about you
+## What ATMIQ stores about you
 
 | What | Examples |
 |---|---|
@@ -45,21 +45,21 @@ that makes Aatmiq doesn't receive it.
 
 ## Who can see what
 
-- **Your chats are private.** Nobody else sees them in Aatmiq unless you share one to a project.
+- **Your chats are private.** Nobody else sees them in ATMIQ unless you share one to a project.
   Temporary chats aren't kept at all after 24 hours.
 - **Documents** are private unless you share them with your workspace or add them to a project.
   **Projects** are seen by the people they're shared with. **Work AI tasks** are private unless you
   share them to a project.
 - **Admins** can see your account details, how much you use, sign-ins and the activity log. They
   can't open your private chats in the app.
-- **For legal and privacy requests**, an organization admin can download everything Aatmiq stores
+- **For legal and privacy requests**, an organization admin can download everything ATMIQ stores
   about a person, or erase a person and their data. [ORGANIZATION] does this only [when you ask, when
   the law requires it, or for an investigation under our [POLICY NAME]], and it is recorded in the
   activity log.
 - **People who run the servers** ([our IT team / name]) can technically access the stored data, as
   with other company systems, and are bound by [POLICY / confidentiality obligations].
 - [Only if "prompt logging" is switched on in Admin → Settings: "Chat conversations are recorded for
-  compliance: [describe who reviews them and when]. Aatmiq shows a notice in the chat when this is on."]
+  compliance: [describe who reviews them and when]. ATMIQ shows a notice in the chat when this is on."]
 
 ## What the AI does with your work
 
@@ -79,7 +79,7 @@ that makes Aatmiq doesn't receive it.
 
 - Your content is kept until you delete it [or: chats are deleted automatically after [N] days
   without activity (Admin → Settings → Data & privacy)].
-- When you delete something, it's removed from Aatmiq right away. Copies in the nightly backups are
+- When you delete something, it's removed from ATMIQ right away. Copies in the nightly backups are
   overwritten after [14] days.
 - When you leave, [ORGANIZATION] [deactivates your account / erases your account and the content
   you made, after moving shared projects to a colleague] [within [N] days].
@@ -95,7 +95,7 @@ legitimate interests and the performance of your employment contract; adjust for
 ## Your rights
 
 - **See and download your data:** Settings → Your data → *Download my data* gives you a ZIP of
-  everything Aatmiq stores about you.
+  everything ATMIQ stores about you.
 - **Correct it:** change your profile in Settings; ask an admin for the rest.
 - **Delete it:** delete chats, documents and tasks yourself; ask [CONTACT] to erase your account.
 - Questions, requests or complaints: [PRIVACY CONTACT / GRIEVANCE OFFICER, email]. [India: you can
@@ -104,4 +104,4 @@ legitimate interests and the performance of your employment contract; adjust for
 
 ## Changes
 
-We'll tell you about material changes to this notice [by email / in Aatmiq].
+We'll tell you about material changes to this notice [by email / in ATMIQ].

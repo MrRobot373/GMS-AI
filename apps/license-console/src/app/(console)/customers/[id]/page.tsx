@@ -310,7 +310,7 @@ function LicenseDialog({ customerId, license, onClose, onSaved }: { customerId: 
           <Field label="Models">
             <Select value={form.modelMode} onChange={(e) => setForm((f) => ({ ...f, modelMode: e.target.value as "self" | "managed" }))}>
               <option value="self">Managed by customer</option>
-              <option value="managed">Managed by Aatmiq</option>
+              <option value="managed">Managed by ATMIQ</option>
             </Select>
           </Field>
         </div>

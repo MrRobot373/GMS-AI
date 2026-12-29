@@ -216,7 +216,7 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
               headers: { "content-type": "application/json" },
               // num_ctx asks Ollama (through LiteLLM) for this model's window. The server default is 16K,
               // which fills up on a normal Work AI turn and the reply stops mid-sentence.
-              body: JSON.stringify({ ...body, model: m.modelKey, ...contextRequest(provider, m.contextLength), ...(body.stream ? { stream_options: { include_usage: true } } : {}), ...thinking }),
+              body: JSON.stringify({ ...body, model: m.modelKey, ...contextRequest(provider, m.contextLength, ctx.cfg.ollamaContextHosts), ...(body.stream ? { stream_options: { include_usage: true } } : {}), ...thinking }),
               signal: AbortSignal.any([abort.signal, attemptAbort.signal]),
             });
           } finally {
@@ -441,7 +441,7 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
 
   /* ───────────── Web pages (the agent's web_fetch) ───────────── */
 
-  // Aatmiq reads the page, not the runtime: public addresses only (every redirect checked), size and
+  // ATMIQ reads the page, not the runtime: public addresses only (every redirect checked), size and
   // time capped, and a task container without internet gets none here either.
   const fetchSchema = z.object({ url: z.string().trim().min(1).max(4000), offset: z.number().int().min(0).max(10_000_000).default(0) });
   app.post(`${BASE}/fetch`, internal, async (req, reply) => {
@@ -527,7 +527,7 @@ export async function workInternalRoutes(app: FastifyInstance, ctx: AppContext) 
     if (s.size > MAX_UPLOAD_BYTES) throw new HttpError(413, tooLargeMessage(), "too_large");
     if (s.size === 0) throw badRequest("The file is empty.");
     const file = basename(full);
-    // A chosen name keeps the file's extension, so Aatmiq knows how to read it.
+    // A chosen name keeps the file's extension, so ATMIQ knows how to read it.
     let name = (b.name ?? file).replace(/[\\/]/g, "_").slice(0, 200);
     if (b.name && !isSupported(name)) name = `${name}.${file.split(".").pop()}`.slice(0, 200);
     if (!isSupported(name)) throw new HttpError(415, `This file type can't be a document. Documents can be ${SUPPORTED_HINT}.`, "unsupported");

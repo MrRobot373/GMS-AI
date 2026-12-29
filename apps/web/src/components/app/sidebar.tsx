@@ -429,7 +429,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
                   >
                     <StatusIcon status={task.status} className="size-3" />
                     <span className="min-w-0 flex-1 truncate">{task.title}</span>
-                    {/* Started in Aatmiq Code: it works in that Code workspace. */}
+                    {/* Started in ATMIQ Code: it works in that Code workspace. */}
                     {task.codeWorkspaceId && (
                       <span className="flex shrink-0 items-center gap-1 text-[11px] text-fg-subtle" title={task.codeWorkspaceName ?? undefined} data-testid="task-code-mark">
                         <Code2 className="size-3" />

@@ -34,7 +34,7 @@ function findEngineBin() {
 }
 
 const binPath = findEngineBin();
-// Run as the Work AI engine CLI itself: Aatmiq's plugin finds the Work AI engine's own packages (its tools, and with them the browser)
+// Run as the Work AI engine CLI itself: ATMIQ's plugin finds the Work AI engine's own packages (its tools, and with them the browser)
 // next to process.argv[1], and from this wrapper's folder pnpm doesn't let them be found.
 process.argv[1] = binPath;
 const { runCli } = await import(pathToFileURL(binPath).href);

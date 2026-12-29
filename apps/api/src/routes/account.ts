@@ -15,10 +15,10 @@ import { badRequest, forbidden, HttpError, notFound } from "../errors";
 import type { MailServer } from "../services/mail";
 import { exportPerson } from "../services/personal-data";
 
-/** "Chrome on Windows", "Aatmiq Code on macOS"… from a browser's user agent. */
+/** "Chrome on Windows", "ATMIQ Code on macOS"… from a browser's user agent. */
 export function describeDevice(ua: string | null): string {
   if (!ua) return "Unknown device";
-  const app = /Electron\//.test(ua) ? "Aatmiq Code"
+  const app = /Electron\//.test(ua) ? "ATMIQ Code"
     : /Edg\//.test(ua) ? "Edge"
     : /OPR\//.test(ua) ? "Opera"
     : /Firefox\//.test(ua) ? "Firefox"
@@ -76,7 +76,7 @@ export async function accountRoutes(app: FastifyInstance, ctx: AppContext) {
   /* ───────────── Signed-in devices ───────────── */
 
   /** Where the person is signed in (never the session tokens themselves). */
-  /** Everything Aatmiq holds about you, as a ZIP (docs/12-personal-data.md). */
+  /** Everything ATMIQ holds about you, as a ZIP (docs/12-personal-data.md). */
   app.get("/api/me/export", async (req, reply) => {
     const u = await requireUser(ctx, req);
     const { stream, fileName } = await exportPerson(ctx, u.id);

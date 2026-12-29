@@ -65,7 +65,7 @@ async function call(
 
 const d = url ? describe : describe.skip;
 
-d("Aatmiq API", () => {
+d("ATMIQ API", () => {
   const owner = jar();
   const member = jar();
   let workspaceId = "";
@@ -146,7 +146,7 @@ d("Aatmiq API", () => {
 
   it("streams a chat reply and meters usage", async () => {
     const models = await call(member, "GET", `/api/workspaces/${workspaceId}/models`);
-    expect(models.json[0].displayName).toBe("Aatmiq Demo");
+    expect(models.json[0].displayName).toBe("ATMIQ Demo");
 
     const c = await call(member, "POST", "/api/chats", { workspaceId });
     chatId = c.json.id;

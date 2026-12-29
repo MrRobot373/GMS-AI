@@ -88,7 +88,7 @@ export async function connectorRoutes(app: FastifyInstance, ctx: AppContext) {
     return {
       ...rest,
       headerNames,
-      // A registered (dynamic) client is Aatmiq's own; only an admin-entered one is shown as such.
+      // A registered (dynamic) client is ATMIQ's own; only an admin-entered one is shown as such.
       oauthClientId: oauthMeta?.client === "dynamic" || oauthMeta?.client === "metadata" ? null : c.oauthClientId,
       hasClientSecret: !!oauthClientSecretEnc && oauthMeta?.client !== "dynamic",
       oauthClient: oauthMeta?.client ?? null,
@@ -254,7 +254,7 @@ export async function connectorRoutes(app: FastifyInstance, ctx: AppContext) {
     }
     if (st.exp < Date.now() || !req.query.state || req.query.state !== st.state) return back(st.returnTo, { connector_error: "Your sign-in took too long. Please try again." });
     const u = await requireUser(ctx, req).catch(() => null);
-    if (!u || u.id !== st.userId) return back(st.returnTo, { connector_error: "Sign in to Aatmiq as the same person, then connect again." });
+    if (!u || u.id !== st.userId) return back(st.returnTo, { connector_error: "Sign in as the same person, then connect again." });
     const [c] = await db.select().from(connector).where(eq(connector.id, st.connectorId));
     if (!c) return back(st.returnTo, { connector_error: "That connector was removed." });
     if (req.query.error) return back(st.returnTo, { connector_error: req.query.error_description || `${c.displayName} didn't connect (${req.query.error}).` });

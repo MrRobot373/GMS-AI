@@ -53,5 +53,5 @@ writeFileSync(desktopPath, `${JSON.stringify(desktop, null, 2)}\n`);
 writeFileSync(changelogPath, changelog.replace(header, `## ${version} — ${today}`));
 git("add", "VERSION", "apps/desktop/package.json", "CHANGELOG.md");
 git("commit", "-m", `Release ${version}`);
-git("tag", "-a", `v${version}`, "-m", `Aatmiq ${version}`);
+git("tag", "-a", `v${version}`, "-m", `ATMIQ ${version}`);
 console.log(`\nTagged v${version}. Publish it with:\n  git push origin HEAD v${version}`);

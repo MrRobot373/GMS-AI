@@ -27,7 +27,7 @@
 #  - Main model: Qwen3.6-35B-A3B in 4 bits. A mixture of experts (about 3B of its 35B parameters
 #    work per token, so it's fast) with mostly linear attention: a token of conversation costs
 #    about 20 KB of GPU memory, so its 68% of the GPU holds several hundred thousand tokens shared
-#    by everyone working at that moment. "Thinking" is off by default; Aatmiq turns it on per
+#    by everyone working at that moment. "Thinking" is off by default; ATMIQ turns it on per
 #    request for hard ones (VLLM_THINKING=true turns it on for every request instead).
 #  - Other models: VLLM_MODEL / VLLM_SMALL_MODEL (a Hugging Face repo vLLM supports), their names,
 #    memory shares and, for their tool-call format, VLLM_TOOL_PARSER (see vLLM's tool calling docs).

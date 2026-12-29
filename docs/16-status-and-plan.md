@@ -131,7 +131,7 @@ These are product calls, not code work. Each one changes what the release blocke
 | D3 | The model-assisted chat calculator path (P0 #9) | Keep it (it can swap two inputs of the same kind), fix it with a cross-check, or turn it off for December and keep the rules path | Off for December. The rules path handled every live question. |
 | D4 | SCIM, LDAP and SAML single logout (§16 says not in this release) | Keep them as Enterprise-only, or hide them | Keep; they're built and tested. Say so in the release notes. |
 | D5 | Release version | Fold GEM AI into 1.0.0, or ship 1.0.0 and then 1.1.0 | One 1.0.0 that includes GEM AI. |
-| D6 | Name on screen | Keep "Aatmiq" as the default product name with GEM AI set per installation, or make "GEM AI" the default and replace the ~17 remaining hard-coded strings | GEM AI as the default in GMS-AI. |
+| D6 | Name on screen | Keep "ATMIQ" as the default product name with GEM AI set per installation, or make "GEM AI" the default and replace the ~17 remaining hard-coded strings | GEM AI as the default in GMS-AI. |
 | D7 | Knowledge scope (KNW-26) | Single questions per project (built), or follow-up questions with context | Single questions for December. |
 
 ## Release blockers (P0)
@@ -320,5 +320,5 @@ If something slips, drop P2 items first, then KNW-24 and the extra ranking work.
 - **Knowledge.** 4 of 4 checks passed, but **keyword-only**, because Ollama Cloud has no embedding model. The overtemperature question cited only one document. The second relevant file did not share the question's words. The unanswerable and injection-style questions returned "not found" without calling a model.
 - **Work AI.** The first run failed because WORK_DIR sat under 0700 parent folders that the per-task Unix user could not enter. Moving it to `/srv/gem-live/work` (0755) fixed it, and nothing in the product detects this yet (WRK-10). One run "completed" with an empty answer. That bug was fixed on 17 Oct: the model is asked again, then the task fails clearly. Later runs wrote correct files, including a task inside a project.
 - **Code.** The IDE builds and opens. The panel agent wrote and ran `rc.py` (τ = 1 ms, f_c ≈ 159.15 Hz).
-- **Branding.** The chat composer and settings hint were fixed. The tab title and about 17 strings still say Aatmiq.
-- **Since the test.** `tests/e2e/live-smoke.mjs` ran 22/22 against the real models and is committed. The full API suite passed 294, and CI passed on the fix commits (run 39035614408 on `9c61ae2`). Screenshots of 85 pages in light and dark are in `docs/screenshots/2026-10-16`. They are all 1440 px wide, so the phone layout is still unchecked.
+- **Branding.** The chat composer and settings hint were fixed. The tab title and about 17 strings still say ATMIQ.
+- **Since the test.** `tests/e2e/live-smoke.mjs` ran 22/22 against the real models and is committed. The full API suite passed 294, and CI passed on the fix commits (run 39035614408 on `9c61ae2`). Screenshots of 85 pages in light and dark were in `docs/screenshots/2026-10-16` (removed 29 Dec 2026, still in the git history). They are all 1440 px wide, so the phone layout is still unchecked.

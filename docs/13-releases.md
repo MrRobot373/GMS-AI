@@ -1,6 +1,6 @@
 # Releases
 
-Aatmiq is released as versions (`1.0.0`, `1.1.0`, `1.1.1`…, [semantic versioning](https://semver.org)):
+ATMIQ is released as versions (`1.0.0`, `1.1.0`, `1.1.1`…, [semantic versioning](https://semver.org)):
 the Docker images in the GitHub container registry, the deploy folder, the desktop packages and the
 notes in [CHANGELOG.md](../CHANGELOG.md). Admins see the running version at the bottom of
 Admin → Overview.

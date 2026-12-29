@@ -32,7 +32,7 @@ export default function LoginPage() {
       <div className="w-full max-w-[380px] animate-rise">
         <div className="mb-6 flex items-center justify-center gap-2">
           <LogoMark className="size-6" />
-          <span className="text-[15px] text-fg">Aatmiq licensing</span>
+          <span className="text-[15px] text-fg">ATMIQ licensing</span>
         </div>
         <div className="rounded-2xl border border-border bg-bg p-6 shadow-soft">
           <h1 className="font-serif text-[26px] leading-tight tracking-[-0.02em]">Super Admin</h1>

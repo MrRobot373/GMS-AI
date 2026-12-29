@@ -1,5 +1,5 @@
 /**
- * Runs the real Work AI engine runtime against a fake Aatmiq control server:
+ * Runs the real Work AI engine runtime against a fake ATMIQ control server:
  * a scripted OpenAI-compatible model, the approval endpoint and web search.
  */
 import { existsSync } from "node:fs";
@@ -106,7 +106,7 @@ beforeAll(async () => {
     if (url === "/browser") {
       const b = JSON.parse(raw) as { action: string; ref?: number; confirmSubmit?: boolean };
       browserCalls.push(b);
-      // Element 2 is a submit button: held until confirmed, like Aatmiq's browser.
+      // Element 2 is a submit button: held until confirmed, like ATMIQ's browser.
       if (b.action === "click" && b.ref === 2 && !b.confirmSubmit) return json(422, { error: "[2] submits a form. If that's what the task needs, call browser_click again with confirm_submit: true." });
       if (b.action === "screenshot") return json(200, { file: "screenshots/shop.png", url: "https://shop.example/", title: "Shop" });
       return json(200, { url: "https://shop.example/", title: "Shop", text: '[1] textbox "Search"\n[2] button "Order"', truncated: false, downloads: [] });
@@ -123,7 +123,7 @@ beforeAll(async () => {
       const b = JSON.parse(raw) as { url: string; offset: number };
       fetchCalls.push(b);
       if (b.url.includes("private")) return json(422, { error: `${b.url} couldn't be read: 10.0.0.5 is a private address.` });
-      // A long page in two parts, as Aatmiq's /fetch gives it.
+      // A long page in two parts, as ATMIQ's /fetch gives it.
       const total = 30_000;
       const text = b.offset === 0 ? "## Efficiency classes\nIE3 | 7.5 kW | 90.4 %" : "IE4 | 7.5 kW | 92.6 %";
       return json(200, { url: b.url, status: 200, title: "IEC 60034-30-1", kind: "html", text, offset: b.offset, next: b.offset === 0 ? 20_000 : null, total, cut: false });
@@ -154,7 +154,7 @@ async function spec(): Promise<TaskSpec> {
     webSearch: true,
     skillsDir: null,
     connectors: [],
-    productName: "Aatmiq",
+    productName: "ATMIQ",
   };
 }
 
@@ -570,7 +570,7 @@ linuxOnly("container mode", () => {
     expect(() => containerArgs({ ...opts, volume: { name: "v", root: "/srv" } }, { cli: "c", argv: [], cwd: spec.workdir, env: {}, spec })).toThrow("isn't inside the volume root");
   });
 
-  it("internet only through Aatmiq's proxy with a credential from the task's token (Aatmiq itself direct), or none", () => {
+  it("internet only through ATMIQ's proxy with a credential from the task's token (ATMIQ itself direct), or none", () => {
     const e = containerEnv(opts, env, spec);
     const cred = egressToken("secret-token-value");
     expect(cred).toMatch(/^[0-9a-f]{64}$/);
@@ -585,7 +585,7 @@ linuxOnly("container mode", () => {
 });
 
 describe("patch", () => {
-  it("routes models through Aatmiq and switches off third-party clouds", async () => {
+  it("routes models through ATMIQ and switches off third-party clouds", async () => {
     const y = buildPatch(await spec());
     expect(y).toContain("baseURL: http://127.0.0.1");
     expect(y).toContain("apiKeyEnv: AATMIQ_TOKEN");
@@ -593,7 +593,7 @@ describe("patch", () => {
     expect(y).toMatch(/- id: web-search-deepseek\n {2}disabled: true/);
     expect(y).toContain("searchProvider: aatmiq");
     expect(y).not.toContain("task-secret-token");
-    // web_search stays the Work AI engine's; web_fetch is Aatmiq's own.
+    // web_search stays the Work AI engine's; web_fetch is ATMIQ's own.
     expect(y).toMatch(/- id: tool-web\n {2}name: "@deepseek-ai\/dsh-tool-web"\n {2}config:\n {4}fetch: false/);
   });
   it("tells the agent to state only what it read, keep scratch work apart and close with a summary", async () => {
@@ -653,7 +653,7 @@ describe("context window", () => {
     const withBrowser = parse(buildPatch({ ...(await spec()), browser: true })) as any[];
     expect(withBrowser.find((r) => r.id === "system-prompt").config.personaPrefix).toContain("open it with browser_open by its path in your folder");
   });
-  it("reports condensed history to Aatmiq with the summary the agent goes on from", () => {
+  it("reports condensed history to ATMIQ with the summary the agent goes on from", () => {
     const summary = { type: "compaction/summary", data: { compactionId: "c1", summary: [{ type: "text", text: "## Primary Request\n- Build Ridge Riders" }], shadowedSeqs: [4, 5, 6], shadowedTokenCount: 9120 } };
     expect(mapEvent(summary)).toEqual({ type: "compacted", summary: "## Primary Request\n- Build Ridge Riders", steps: 3, tokens: 9120 });
     // Start and end markers carry nothing to show.
@@ -823,7 +823,7 @@ linuxOnly("the Work AI engine", () => {
     expect(events.filter((e) => e.type === "assistant").some((e) => (e as { text: string }).text.startsWith("Result: from-the-subagent"))).toBe(false);
   }, 90_000);
 
-  it("browses through Aatmiq: page views, a held form submission, approval, screenshot", async () => {
+  it("browses through ATMIQ: page views, a held form submission, approval, screenshot", async () => {
     approvalAnswer = "approved";
     approvals.length = 0;
     const steps = [
@@ -855,7 +855,7 @@ linuxOnly("the Work AI engine", () => {
     expect(r.isError).toBe(true);
   }, 60_000);
 
-  it("works with the organization's documents through Aatmiq: search, read in parts, save", async () => {
+  it("works with the organization's documents through ATMIQ: search, read in parts, save", async () => {
     documentCalls.length = 0;
     const steps = [
       ["documents_search", { query: "hotel cap", limit: 3 }],
@@ -878,7 +878,7 @@ linuxOnly("the Work AI engine", () => {
     expect(seenAuth).toContain("Bearer task-secret-token");
   }, 60_000);
 
-  it("searches the web through Aatmiq", async () => {
+  it("searches the web through ATMIQ", async () => {
     const { events } = await runTurn("search: travel policy flights");
     expect(searches).toContain("travel policy flights");
     const result = events.find((e) => e.type === "tool_result") as { text: string };
@@ -888,7 +888,7 @@ linuxOnly("the Work AI engine", () => {
     expect(result.text).not.toContain("Cite the relevant URLs above");
   }, 60_000);
 
-  it("reads web pages through Aatmiq: main text in parts; a page that can't be read is an error", async () => {
+  it("reads web pages through ATMIQ: main text in parts; a page that can't be read is an error", async () => {
     fetchCalls.length = 0;
     const script = [
       ["web_fetch", { url: "https://iec.example/60034-30-1" }],
@@ -908,7 +908,7 @@ linuxOnly("the Work AI engine", () => {
     expect(results[0]!.text).toContain("offset 20000");
     expect(results[1]!.text).toContain("IE4 | 7.5 kW | 92.6 %");
     expect(results[2]!.text).toContain("10.0.0.5 is a private address");
-    // One web_fetch (Aatmiq's), and the agent is told how to use what it reads.
+    // One web_fetch (ATMIQ's), and the agent is told how to use what it reads.
     expect(modelTools.filter((t) => t === "web_fetch")).toHaveLength(1);
     expect(modelTools).toContain("web_search");
     expect(modelSystem).toContain(WEB_GUIDANCE);

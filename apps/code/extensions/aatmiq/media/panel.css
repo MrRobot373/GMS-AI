@@ -1,4 +1,4 @@
-/* Aatmiq panel. Colors come from the editor theme (Aatmiq Dark/Light by default). */
+/* ATMIQ panel. Colors come from the editor theme (ATMIQ Dark/Light by default). */
 :root {
   --fg: var(--vscode-foreground);
   --muted: var(--vscode-descriptionForeground);

@@ -1,6 +1,6 @@
 # Agent AI
 
-Agent AI is a third engine for tasks, next to **Work AI** (the Work AI engine, with Aatmiq's checklist, reviewer and
+Agent AI is a third engine for tasks, next to **Work AI** (the Work AI engine, with ATMIQ's checklist, reviewer and
 extra checks) and **Super AI** (the Claude Code agent loop, docs/20-super-ai.md). It runs
 the Agent AI engine, an open-source agent (MIT license; see [legal/THIRD-PARTY.md](../legal/THIRD-PARTY.md)), on the same models.
 
@@ -11,7 +11,7 @@ same job.
 
 - **Fast and light.** The Agent AI engine's own prompt is short and it doesn't plan, review or re-check unless told to. On the
   same task and model it finished in 15–30 seconds where Work AI took about 2 minutes.
-- **Plain tasks.** Like Super AI, none of Work AI's checklist, stages or independent reviewer. Aatmiq still sends it back
+- **Plain tasks.** Like Super AI, none of Work AI's checklist, stages or independent reviewer. ATMIQ still sends it back
   once when it says it's done without a file the request named (`report.md`, `sales.xlsx`…), or when it stopped mid-way.
 - **Best for** quick jobs and coding; **Work AI** remains the better choice for reports and documents that must be right.
 
@@ -20,16 +20,16 @@ same job.
 | | |
 |---|---|
 | Program | The Agent AI engine's server (`serve --pure`) per task, on 127.0.0.1 with a random password, as the task's own Unix user |
-| Model | the task's model through Aatmiq's gateway (`/llm/v1`), with the model's context size: admins' models, quotas and usage apply |
+| Model | the task's model through ATMIQ's gateway (`/llm/v1`), with the model's context size: admins' models, quotas and usage apply |
 | Its own tools | bash, read, write, edit, glob, grep, list, todo list, sub-agents (task), skills |
-| Aatmiq's tools | web_search, web_fetch, web_image, browser_*, documents_*, calculators_*, task_recall, from `packages/harness/agent-plugin/mcp.mjs` (an MCP server over stdio) |
+| ATMIQ's tools | web_search, web_fetch, web_image, browser_*, documents_*, calculators_*, task_recall, from `packages/harness/agent-plugin/mcp.mjs` (an MCP server over stdio) |
 | Connectors | The task's connectors as the Agent AI engine's remote MCP servers |
 | Approvals | every action asks; Work AI's rules answer at once for safe ones and send risky ones to the person (deleting, installing, network, connector tools marked for approval, anything outside the task's folder) |
 | Off | The Agent AI engine's own web search and fetch (they would bypass the organization's search), plugins from npm (`--pure`), update checks, sharing, language servers |
 | Skills | The person's skill library, where the Agent AI engine looks for skills |
 | Folders | works in a folder like the other engines (with snapshot and undo) |
 
-Nothing leaves the server on its own: the model and tools are Aatmiq's, and the Agent AI engine is started without plugins and
+Nothing leaves the server on its own: the model and tools are ATMIQ's, and the Agent AI engine is started without plugins and
 without proxy settings.
 
 ## Questions and tool names
@@ -39,7 +39,7 @@ shows a card: the question, its options to pick (several when it allows), and a 
 answer goes back to the agent as the tool's result. "Let the agent decide", an expired question or a reviewer's task
 answers "choose what fits best and say what you chose", since a dismissed question ends the Agent AI engine's turn with no reply.
 The tool can't be switched off anyway: `tools: { question: false }` is ignored in version 1.19, and its command-line
-client, which its server runs as, always has it. Aatmiq's tools reach the Agent AI engine as `aatmiq_web_search`, `aatmiq_browser_open`…; the brief uses those names, since
+client, which its server runs as, always has it. ATMIQ's tools reach the Agent AI engine as `aatmiq_web_search`, `aatmiq_browser_open`…; the brief uses those names, since
 a model told `web_search` starts a call no tool matches and a model server that holds tool calls to a grammar fails the
 request ("Unexpected empty grammar stack after accepting piece: web").
 

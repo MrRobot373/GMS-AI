@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export function AuthShell({
 }) {
   const t = useT();
   const { data } = usePublicStatus();
-  const product = data?.org.productName ?? "Aatmiq";
+  const product = data?.org.productName ?? PRODUCT_NAME;
   const showArt = useArt(art);
   return (
     <div className="flex min-h-dvh bg-canvas">

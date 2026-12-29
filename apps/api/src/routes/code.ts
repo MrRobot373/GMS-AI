@@ -1,5 +1,5 @@
 /**
- * Aatmiq Code workspaces: folders of code a person opens in the IDE (empty or cloned from Git).
+ * ATMIQ Code workspaces: folders of code a person opens in the IDE (empty or cloned from Git).
  * Private to their owner. See docs/07-code.md.
  */
 import { and, asc, codeWorkspace, desc, eq, workspaceMember } from "@aatmiq/db";

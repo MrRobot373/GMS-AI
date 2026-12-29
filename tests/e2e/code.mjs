@@ -1,6 +1,6 @@
 /**
- * Aatmiq Code in the browser (run with run-work.sh: E2E_SCRIPT=…/code.mjs): workspaces, the IDE
- * inside Aatmiq, terminals, the Aatmiq panel (agent with approvals) and cloning from Git.
+ * ATMIQ Code in the browser (run with run-work.sh: E2E_SCRIPT=…/code.mjs): workspaces, the IDE
+ * inside ATMIQ, terminals, the ATMIQ panel (agent with approvals) and cloning from Git.
  * Needs the IDE build (pnpm --filter @aatmiq/code build).
  */
 import { chromium } from "playwright-core";
@@ -102,10 +102,10 @@ await step("Setup", "Owner sets up and enables a model for Code", async () => {
 await step("Code", "Code home: empty state and explanation", async () => {
   await page.goto(`${APP}/app/code`);
   await page.getByText("No workspaces yet").waitFor();
-  await page.getByText("Aatmiq panel", { exact: true }).waitFor();
+  await page.getByText("ATMIQ panel", { exact: true }).waitFor();
   await page.screenshot({ path: `${OUT}code-home-empty.png` });
 });
-await step("Code", "Create a workspace; the IDE opens inside Aatmiq", async () => {
+await step("Code", "Create a workspace; the IDE opens inside ATMIQ", async () => {
   await page.getByTestId("new-code-workspace").click();
   await page.getByTestId("code-workspace-name").fill("Billing service");
   await page.getByTestId("create-code-workspace").click();
@@ -114,17 +114,17 @@ await step("Code", "Create a workspace; the IDE opens inside Aatmiq", async () =
   await ide().locator(".explorer-folders-view, .explorer-viewlet").first().waitFor();
   await page.locator("aside").getByText("Billing service").waitFor();
   const frame = page.frames().find((f) => f.url().includes("/code/ide"));
-  expect(/Aatmiq Code/.test((await frame?.title()) ?? ""), `title: ${await frame?.title()}`);
+  expect(/ATMIQ Code/.test((await frame?.title()) ?? ""), `title: ${await frame?.title()}`);
   if (IDE_URL) expect(frame.url().startsWith(`${IDE_URL}/code/ide`), `IDE frame at ${frame.url()}`);
 });
 if (IDE_URL)
-  await step("Code", "On its own host the IDE can't reach Aatmiq, and a new tab gets a fresh link", async () => {
+  await step("Code", "On its own host the IDE can't reach ATMIQ, and a new tab gets a fresh link", async () => {
     const frame = page.frames().find((f) => f.url().startsWith(`${IDE_URL}/code/ide`));
-    // From inside the IDE (where extensions run): Aatmiq's API is another origin and refuses.
+    // From inside the IDE (where extensions run): ATMIQ's API is another origin and refuses.
     const read = await frame.evaluate((app) => fetch(`${app}/api/me`, { credentials: "include" }).then((r) => r.status, () => "blocked"), APP);
-    expect(read === "blocked", `reading Aatmiq from the IDE: ${read}`);
+    expect(read === "blocked", `reading ATMIQ from the IDE: ${read}`);
     const write = await frame.evaluate((app) => fetch(`${app}/api/me`, { method: "PATCH", credentials: "include", headers: { "content-type": "application/json" }, body: "{}" }).then((r) => r.status, () => "blocked"), APP);
-    expect(write === "blocked", `changing Aatmiq from the IDE: ${write}`);
+    expect(write === "blocked", `changing ATMIQ from the IDE: ${write}`);
     const own = await frame.evaluate(() => fetch("/api/me").then((r) => r.status));
     expect(own === 404, `the IDE host's own /api: ${own}`);
     // The browser logs the refused requests above (the IDE's CSP); they're what this step expects.
@@ -145,8 +145,8 @@ await step("Code", "The terminal runs as the person, with their Git identity", a
   await page.screenshot({ path: `${OUT}ide-terminal.png` });
 });
 
-/* ═════════════ Aatmiq panel ═════════════ */
-await step("Panel", "The Aatmiq panel is open on the right and knows the workspace", async () => {
+/* ═════════════ ATMIQ panel ═════════════ */
+await step("Panel", "The ATMIQ panel is open on the right and knows the workspace", async () => {
   await panel().getByText("What should we build?").waitFor({ timeout: 30000 });
   await panel().getByText("Billing service").first().waitFor();
 });
@@ -255,7 +255,7 @@ await step("Manage", "Signed out, the IDE is not reachable", async () => {
     const p = await anon.newPage();
     const r = await p.goto(`${IDE_URL}/code/ide/`);
     expect(r.status() === 401, `IDE host status ${r.status()}`);
-    await p.getByText("Open your workspace from Aatmiq").waitFor();
+    await p.getByText("Open your workspace from the app").waitFor();
     const moved = await anon.request.get(`${APP}/code/ide/`);
     expect(moved.status() === 404, `app host status ${moved.status()}`);
   } else {

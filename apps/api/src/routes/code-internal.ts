@@ -1,5 +1,5 @@
 /**
- * The internal API for the Aatmiq panel inside Aatmiq Code. The IDE server holds a per-person
+ * The internal API for the ATMIQ panel inside ATMIQ Code. The IDE server holds a per-person
  * token (AATMIQ_CODE_TOKEN); with it the panel can run Work AI tasks in that person's own Code
  * workspaces, and nothing else.
  *

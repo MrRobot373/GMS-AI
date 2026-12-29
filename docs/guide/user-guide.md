@@ -1,6 +1,6 @@
-# Aatmiq: the user guide
+# ATMIQ: the user guide
 
-Aatmiq is your organization's private AI assistant. It runs on your organization's own server:
+ATMIQ is your organization's private AI assistant. It runs on your organization's own server:
 what you type and upload stays there.
 
 ## Signing in
@@ -82,7 +82,7 @@ GitHub, signed in once by you; nobody else can use them).
 ## Code
 
 For those who write code: **Code** → **New workspace** (empty, or from a Git repository) opens a
-full editor in the browser, with terminals and Git. The Aatmiq panel on the right is a coding agent:
+full editor in the browser, with terminals and Git. The ATMIQ panel on the right is a coding agent:
 ask it for a change and review the diff before you keep it. The desktop app (Windows, macOS,
 Linux) opens the same editor in its own window; your admin gives you the installer.
 
@@ -136,5 +136,5 @@ Your name → **Settings**:
 
 ## Getting help
 
-Ask your Aatmiq admin: they can reset your password, turn off two-step sign-in if you lost your
+Ask your ATMIQ admin: they can reset your password, turn off two-step sign-in if you lost your
 phone, give you more tokens or another section, and see what went wrong in a task.

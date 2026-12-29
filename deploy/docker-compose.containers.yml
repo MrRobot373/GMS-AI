@@ -1,6 +1,6 @@
 # Container mode for Work AI: each task runs in its own container with only its folder, a read-only
-# system, CPU and memory limits (Admin → Work AI → Containers) and no network except Aatmiq (the
-# internet, when allowed, only through Aatmiq's filtering proxy).
+# system, CPU and memory limits (Admin → Work AI → Containers) and no network except ATMIQ (the
+# internet, when allowed, only through ATMIQ's filtering proxy).
 #
 #   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.containers.yml --env-file deploy/.env up -d --build
 #

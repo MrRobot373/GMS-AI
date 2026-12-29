@@ -1,4 +1,4 @@
-# HTTPS in front of Aatmiq (docs/10-team-server.md#https), with Caddy: automatic certificates
+# HTTPS in front of ATMIQ (docs/10-team-server.md#https), with Caddy: automatic certificates
 # from Let's Encrypt, Caddy's own (office networks) or your company's. Set in .env:
 #   DOMAIN=aatmiq.yourcompany.com   APP_URL=https://aatmiq.yourcompany.com   CADDY_TLS=…
 # (see deploy/caddy/Caddyfile), then:
@@ -13,7 +13,7 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
       - "${HTTP_REDIRECT_PORT:-80}:80"
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN, the address people open Aatmiq at}
+      DOMAIN: ${DOMAIN:?set DOMAIN, the address people open ATMIQ at}
       IDE_DOMAIN: ${IDE_DOMAIN:-}
       CADDY_TLS: ${CADDY_TLS:-internal}
     volumes:

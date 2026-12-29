@@ -1,7 +1,7 @@
 import { cn } from "./cn";
 
 /**
- * Aatmiq mark: a standing stone (the "self") with an inner light.
+ * ATMIQ mark: a standing stone (the "self") with an inner light.
  * The inner dot uses the accent so it follows each organization's color.
  */
 export function LogoMark({ className }: { className?: string }) {
@@ -14,7 +14,7 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ name = "Aatmiq", className }: { name?: string; className?: string }) {
+export function Logo({ name = "ATMIQ", className }: { name?: string; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />

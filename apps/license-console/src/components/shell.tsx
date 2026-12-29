@@ -46,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-2 px-3 pt-3 pb-2">
               <LogoMark className="size-5" />
               <div className="min-w-0">
-                <div className="truncate text-[13px] text-fg">Aatmiq licensing</div>
+                <div className="truncate text-[13px] text-fg">ATMIQ licensing</div>
                 <div className="text-[11.5px] text-fg-subtle">Super Admin</div>
               </div>
             </div>

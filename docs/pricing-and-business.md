@@ -8,7 +8,7 @@ Why this mix:
 - **Per seat** is how buyers already compare ChatGPT Team, Claude Team and Cursor Business, so the comparison is easy.
 - **Tiers by section** let a small company start cheap (Chat) and upgrade (Work AI, Code). The license already gates sections, so this costs almost nothing to build.
 - **Platform fee** covers install, updates and support. Self-hosted products carry real support cost, and a 10-seat customer must still be profitable.
-- **Managed LLM** is a separate, high-margin line for customers without an AI/infra team. It matches the "Aatmiq-managed" model mode in the foundation spec.
+- **Managed LLM** is a separate, high-margin line for customers without an AI/infra team. It matches the "ATMIQ-managed" model mode in the foundation spec.
 
 Flat per-org pricing is simpler, but it underprices growing customers and gives no upgrade path. Pure usage pricing makes no sense when the customer owns the GPUs.
 
@@ -35,12 +35,12 @@ These sit below the cloud tools a buyer compares against (roughly $25–40 per s
 `tier`, `seats`, `sections[]`, `features[]` (sso_saml, audit_export, connectors, …), `model_mode` (managed|self), `workspace_limit`, `expires_at`, and `branding`. Changing plan = issuing a new key; no reinstall.
 
 ## 4. Name and trademark ✅
-**Chosen name: Aatmiq** (from Sanskrit *ātmik*, "of the self, one's own"). Tagline direction: **"Your own AI."**
+**Chosen name: ATMIQ** (from Sanskrit *ātmik*, "of the self, one's own"). Tagline direction: **"Your own AI."**
 
 Why we moved away from "Monolith AI": Monolith AI Ltd (London, founded 2016, monolithai.com) holds a registered trademark for AI software.
 
 Screening done (2026-09-28, web search + DNS lookup, **not** a legal clearance):
-- No company, product or app found using "Aatmiq".
+- No company, product or app found using "ATMIQ".
 - `aatmiq.com` and `aatmiq.ai` had no DNS records, so they are likely unregistered.
 - Rejected names: Menhir, Plinth, Lithos, Dolmen, Inhouse AI, Keepstone, Corelith, Obelith, Stelith, Enlith, Durgam (conflicts with existing AI/software companies). Runners-up: Onelith, Ekanta, Ekastra.
 

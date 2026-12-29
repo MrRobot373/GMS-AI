@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { GeistMono } from "geist/font/mono";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
@@ -11,11 +12,17 @@ import "@fontsource/newsreader/400.css";
 import "@fontsource/newsreader/400-italic.css";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Aatmiq: your own AI", template: "%s · Aatmiq" },
-  description:
-    "Aatmiq is a private AI workplace for your organization: chat, agents and code, running on your own servers with open-source models.",
-};
+/** The browser tab and link previews carry the organization's name for the product (Admin → Settings), else ours. */
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await fetch(`${process.env.API_URL ?? "http://localhost:4000"}/api/public/status`, { signal: AbortSignal.timeout(1500), next: { revalidate: 60 } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((s: { org?: { productName?: string } } | null) => s?.org?.productName || PRODUCT_NAME)
+    .catch(() => PRODUCT_NAME);
+  return {
+    title: { default: `${name}: your own AI`, template: `%s · ${name}` },
+    description: `${name} is a private AI workplace for your organization: chat, agents and code, running on your own servers with open-source models.`,
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

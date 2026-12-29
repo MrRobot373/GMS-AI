@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -58,7 +59,7 @@ function LoginForm() {
 
   return (
     <AuthShell
-      title={t("Sign in to {product}", { product: status?.org.productName ?? "Aatmiq" })}
+      title={t("Sign in to {product}", { product: status?.org.productName ?? PRODUCT_NAME })}
       subtitle={t("Use the work email your admin invited.")}
       footer={<>{t("No account? Ask your workspace admin for an invite.")}</>}
     >

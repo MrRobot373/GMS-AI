@@ -1,10 +1,10 @@
 /**
- * Aatmiq Code: one IDE server (our Code-OSS build, apps/code) per person, started on demand.
+ * ATMIQ Code: one IDE server (our Code-OSS build, apps/code) per person, started on demand.
  *
  *  - Each person has a code home (CODE_DIR/<userId>, 0700) with their workspaces and IDE data,
  *    owned by their own Unix user when the API runs as root (same isolation as Work AI tasks).
  *  - The server listens on a Unix socket inside that home; only the API (and the person's own
- *    processes) can reach it. Browsers reach it through /code/ide/, proxied with the Aatmiq session.
+ *    processes) can reach it. Browsers reach it through /code/ide/, proxied with the ATMIQ session.
  *  - It stops after a while without open connections and starts again on the next visit.
  * See docs/07-code.md.
  */
@@ -132,7 +132,7 @@ export class CodeServers {
   }
 
   private async start(userId: string): Promise<IdeServer> {
-    if (!this.installed) throw new HttpError(503, "Aatmiq Code isn't installed on this server. Build it with `pnpm --filter @aatmiq/code build`.", "code_unavailable");
+    if (!this.installed) throw new HttpError(503, "The code editor isn't installed on this server. Build it with `pnpm --filter @aatmiq/code build`.", "code_unavailable");
     const uid = await this.prepare(userId);
     const home = this.home(userId);
     const socket = join(home, ".ide", "ide.sock");
@@ -152,7 +152,7 @@ export class CodeServers {
       Object.assign(identity, { LD_PRELOAD: NSS_WRAPPER, NSS_WRAPPER_PASSWD: join(ide, "passwd"), NSS_WRAPPER_GROUP: join(ide, "group") });
     }
     if (person) {
-      // Commits made in the IDE are signed with the person's Aatmiq name and email (they can change it).
+      // Commits made in the IDE are signed with the person's ATMIQ name and email (they can change it).
       Object.assign(identity, { GIT_AUTHOR_NAME: person.name, GIT_AUTHOR_EMAIL: person.email, GIT_COMMITTER_NAME: person.name, GIT_COMMITTER_EMAIL: person.email });
     }
     // Certificate bundles the person's user can't read are copied into their own IDE folder.
@@ -165,7 +165,7 @@ export class CodeServers {
         join(dist, "out", "server-main.js"),
         "--socket-path", socket,
         "--server-base-path", IDE_BASE_PATH,
-        // The socket is private to the person and the API; the proxy checks the Aatmiq session.
+        // The socket is private to the person and the API; the proxy checks the ATMIQ session.
         "--without-connection-token",
         "--server-data-dir", join(home, ".aatmiq-code-server"),
         "--disable-workspace-trust",
@@ -235,7 +235,7 @@ export class CodeServers {
     throw new HttpError(504, "The IDE took too long to start.", "code_timeout");
   }
 
-  /** The person whose IDE holds this token (for the Aatmiq panel's calls). */
+  /** The person whose IDE holds this token (for the ATMIQ panel's calls). */
   fromToken(token: string): string | null {
     return this.tokens.get(token) ?? null;
   }

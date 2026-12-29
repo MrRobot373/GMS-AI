@@ -1,5 +1,5 @@
 #!/bin/sh
-# One backup of Aatmiq into $BACKUP_DIR/aatmiq-<date>: the database (pg_dump, custom format) and
+# One backup of ATMIQ into $BACKUP_DIR/aatmiq-<date>: the database (pg_dump, custom format) and
 # the files volume (uploads, Work AI task folders, Code homes), then old backups beyond
 # $BACKUP_KEEP are removed. Run by the backup service every night, or by hand:
 #   docker compose … -f deploy/docker-compose.backup.yml exec backup /scripts/backup.sh
@@ -9,7 +9,7 @@ KEEP="${BACKUP_KEEP:-14}"
 NAME="aatmiq-$(date +%Y%m%d-%H%M%S)"
 WORK="$DIR/.$NAME.partial"
 log() { echo "$(date '+%F %T') backup: $*"; }
-# Tell Aatmiq how it went (Admin → Health); older databases without the table are skipped quietly.
+# Tell ATMIQ how it went (Admin → Health); older databases without the table are skipped quietly.
 record() { # ok name bytes
   psql -qtAX -v ON_ERROR_STOP=1 -c "insert into system_status (key, value, updated_at) values ('backup', jsonb_build_object('ok', $1, 'name', '$2', 'bytes', $3, 'at', now(), 'lastOk', case when $1 then to_jsonb(now()) else (select value->'lastOk' from system_status where key = 'backup') end), now()) on conflict (key) do update set value = excluded.value, updated_at = now()" >/dev/null 2>&1 || true
 }

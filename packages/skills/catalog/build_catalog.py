@@ -299,7 +299,7 @@ def build() -> dict:
         raise SystemExit("catalog points at library folders that do not exist: " + ", ".join(missing))
     retained = sorted(on_disk - referenced)
     return {
-        "blueprint": "docs/GMS_AI_ORGANIZATIONAL_SKILLS_BLUEPRINT.md",
+        "blueprint": "docs/25-organizational-skills.md",
         "prepared": "2026-10-18",
         "productionTarget": "110-125",
         "entries": entries,

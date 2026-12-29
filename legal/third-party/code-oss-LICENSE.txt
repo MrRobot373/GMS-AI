@@ -1,5 +1,5 @@
-Aatmiq Code is built on Code-OSS (https://github.com/microsoft/vscode), as packaged by OpenVSCode Server
-(https://github.com/gitpod-io/openvscode-server), with Aatmiq's branding and extensions. Both are under
+ATMIQ Code is built on Code-OSS (https://github.com/microsoft/vscode), as packaged by OpenVSCode Server
+(https://github.com/gitpod-io/openvscode-server), with ATMIQ's branding and extensions. Both are under
 the MIT License:
 
 MIT License
@@ -22,5 +22,5 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The editor also contains a Node.js runtime (MIT and others: https://github.com/nodejs/node/blob/main/LICENSE)
-and the packages listed below. Visual Studio Code is a Microsoft product; Aatmiq Code is not, and it
+and the packages listed below. Visual Studio Code is a Microsoft product; ATMIQ Code is not, and it
 uses the Open VSX registry (https://open-vsx.org), not Microsoft's marketplace.

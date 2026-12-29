@@ -4,7 +4,7 @@ Five engineering courses written on the live models (Ollama Cloud, Auto routing)
 three lessons and their YouTube videos found with yt-dlp 2026.08.19 and no API key. Every video ID was
 checked with YouTube's oEmbed endpoint outside the app; every lesson was reviewed (by Claude, with each
 worked example recomputed in Python; a human engineer should confirm); every lesson page was captured
-in light and dark ([screenshots](../../screenshots/2026-10-17-learning-5-topics/)).
+in light and dark (screenshots removed on 29 Dec 2026; they are in the git history, commit `ea475bd`).
 
 Evidence for P0 #2 (LRN-28, ACC-01) and P0 #3 (LRN-30, ACC-03) in [16-status-and-plan.md](../../16-status-and-plan.md).
 
@@ -47,9 +47,9 @@ intermediate; asked for "Three-phase induction motors: torque-speed characterist
 
 | # | Lesson | Score | What's wrong | Worked example | Videos |
 |---|---|---|---|---|---|
-| 1 | Per-Phase Equivalent Circuit and Parameter Definitions (beam, 4628 tokens, 15 s) | 3/5 | Referred rotor resistance is written R_r′ = R_r/a²; it is a²·R_r.<br>The example calls 104 W “core loss”; that figure also includes friction and windage.<br>Cites Chapman 5th ed. Chapter 7; induction motors are Chapter 6. | Right: R_c 138.5 Ω, X_m 30.73 Ω, R_r′ 1.00 Ω | 2/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/1-induction-motor-lesson-1.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/1-induction-motor-lesson-1.webp) |
-| 2 | Rotating Magnetic Field and Slip Concept (beam, 2044 tokens, 9 s) | 4/5 | “Positive slip = motoring” holds only for 0 < s < 1.<br>Doesn’t explain how three phases produce the rotating field. | Right: s = 0.04, f_r = 2 Hz | 4/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/1-induction-motor-lesson-2.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/1-induction-motor-lesson-2.webp) |
-| 3 | Power Flow and Loss Components in a Three-Phase Induction Motor (beam, 2783 tokens, 15 s) | 4/5 | Says core loss is “roughly constant with voltage and frequency”; it rises with both.<br>Leaves out stray-load loss; mixes p (pole pairs) with P (poles). | Right: P_ag 9300 W, T 59.2 N·m, η 88.2 % | 3/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/1-induction-motor-lesson-3.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/1-induction-motor-lesson-3.webp) |
+| 1 | Per-Phase Equivalent Circuit and Parameter Definitions (beam, 4628 tokens, 15 s) | 3/5 | Referred rotor resistance is written R_r′ = R_r/a²; it is a²·R_r.<br>The example calls 104 W “core loss”; that figure also includes friction and windage.<br>Cites Chapman 5th ed. Chapter 7; induction motors are Chapter 6. | Right: R_c 138.5 Ω, X_m 30.73 Ω, R_r′ 1.00 Ω | 2/4 relevant |
+| 2 | Rotating Magnetic Field and Slip Concept (beam, 2044 tokens, 9 s) | 4/5 | “Positive slip = motoring” holds only for 0 < s < 1.<br>Doesn’t explain how three phases produce the rotating field. | Right: s = 0.04, f_r = 2 Hz | 4/4 relevant |
+| 3 | Power Flow and Loss Components in a Three-Phase Induction Motor (beam, 2783 tokens, 15 s) | 4/5 | Says core loss is “roughly constant with voltage and frequency”; it rises with both.<br>Leaves out stray-load loss; mixes p (pole pairs) with P (poles). | Right: P_ag 9300 W, T 59.2 N·m, η 88.2 % | 3/4 relevant |
 
 ## 2. PID Controller Tuning for Process Control Loops
 
@@ -57,9 +57,9 @@ basic; asked for "PID controller tuning for process control loops". 6 modules, 2
 
 | # | Lesson | Score | What's wrong | Worked example | Videos |
 |---|---|---|---|---|---|
-| 1 | Open-loop vs Closed-loop Control (beam, 1171 tokens, 9 s) | 3/5 | Calls a heating loop “direct-acting”; a heating loop needs a reverse-acting controller. | Right: e = 4 °C | 4/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/2-pid-tuning-lesson-1.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/2-pid-tuning-lesson-1.webp) |
-| 2 | Key Terms: PV, SP, OP, and Error (beam, 1928 tokens, 21 s) | 2/5 | Direct and reverse action are defined backwards, in the theory, the equation’s validity and the example.<br>Marlin’s book title is given under Seborg et al.’s names.<br>K_p units disagree: % of span in the table, %/°C in the example. | Right: e = 6 °C, OP = 52 % | 3/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/2-pid-tuning-lesson-2.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/2-pid-tuning-lesson-2.webp) |
-| 3 | Typical Process Loop Components (beam, 2125 tokens, 12 s) | 4/5 | “A thermocouple has a small time constant” ignores the thermowell’s lag.<br>The Nise reference doesn’t cover 4–20 mA conventions as claimed. | Right: 12 mA = 50 % = 100 °C | 3/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/2-pid-tuning-lesson-3.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/2-pid-tuning-lesson-3.webp) |
+| 1 | Open-loop vs Closed-loop Control (beam, 1171 tokens, 9 s) | 3/5 | Calls a heating loop “direct-acting”; a heating loop needs a reverse-acting controller. | Right: e = 4 °C | 4/4 relevant |
+| 2 | Key Terms: PV, SP, OP, and Error (beam, 1928 tokens, 21 s) | 2/5 | Direct and reverse action are defined backwards, in the theory, the equation’s validity and the example.<br>Marlin’s book title is given under Seborg et al.’s names.<br>K_p units disagree: % of span in the table, %/°C in the example. | Right: e = 6 °C, OP = 52 % | 3/4 relevant |
+| 3 | Typical Process Loop Components (beam, 2125 tokens, 12 s) | 4/5 | “A thermocouple has a small time constant” ignores the thermowell’s lag.<br>The Nise reference doesn’t cover 4–20 mA conventions as claimed. | Right: 12 mA = 50 % = 100 °C | 3/4 relevant |
 
 ## 3. Shell-and-Tube Heat Exchanger Design: LMTD and Effectiveness-NTU Methods
 
@@ -67,9 +67,9 @@ intermediate; asked for "Shell-and-tube heat exchanger design: LMTD and effectiv
 
 | # | Lesson | Score | What's wrong | Worked example | Videos |
 |---|---|---|---|---|---|
-| 1 | Overall Heat Transfer Coefficient and Fouling Resistances (beam, 3386 tokens, 18 s) | 4/5 | Clean U is 1434 W/m²K, not “≈1540”, so fouling cuts U by 38 %, not 43 %.<br>Calls U_d/U_c the “fouling factor”; it’s the cleanliness factor. | Main answer right (U_o = 883 W/m²K); the clean value beside it is wrong | 3/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/3-heat-exchanger-lesson-1.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/3-heat-exchanger-lesson-1.webp) |
-| 2 | Energy Balances and Terminal Temperature Constraints (beam, 2704 tokens, 12 s) | 3/5 | Says a temperature cross “requires C_c < C_h”: false.<br>“Counterflow uniquely allows a temperature cross”: 1-2 shells and crossflow can too.<br>“Compact Heat Exchangers” is Kays & London’s book, not Shah & Sekulić’s. | Right, but trivial for intermediate | 1/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/3-heat-exchanger-lesson-2.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/3-heat-exchanger-lesson-2.webp) |
-| 3 | Shell-and-Tube Geometry and TEMA Nomenclature (beam, 2497 tokens, 15 s) | 2/5 | Describes TEMA nomenclature as the “1-2” pass label; it’s the three-letter code (AES, BEM…), which the lesson never covers.<br>A garbled Shah & Sekulić reference. | Right, but trivial for intermediate | 4/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/3-heat-exchanger-lesson-3.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/3-heat-exchanger-lesson-3.webp) |
+| 1 | Overall Heat Transfer Coefficient and Fouling Resistances (beam, 3386 tokens, 18 s) | 4/5 | Clean U is 1434 W/m²K, not “≈1540”, so fouling cuts U by 38 %, not 43 %.<br>Calls U_d/U_c the “fouling factor”; it’s the cleanliness factor. | Main answer right (U_o = 883 W/m²K); the clean value beside it is wrong | 3/4 relevant |
+| 2 | Energy Balances and Terminal Temperature Constraints (beam, 2704 tokens, 12 s) | 3/5 | Says a temperature cross “requires C_c < C_h”: false.<br>“Counterflow uniquely allows a temperature cross”: 1-2 shells and crossflow can too.<br>“Compact Heat Exchangers” is Kays & London’s book, not Shah & Sekulić’s. | Right, but trivial for intermediate | 1/4 relevant |
+| 3 | Shell-and-Tube Geometry and TEMA Nomenclature (beam, 2497 tokens, 15 s) | 2/5 | Describes TEMA nomenclature as the “1-2” pass label; it’s the three-letter code (AES, BEM…), which the lesson never covers.<br>A garbled Shah & Sekulić reference. | Right, but trivial for intermediate | 4/4 relevant |
 
 ## 4. Off-grid Solar PV System Sizing: Panels, Batteries, and Charge Controllers
 
@@ -77,9 +77,9 @@ basic; asked for "Off-grid solar PV system sizing: panels, batteries and charge 
 
 | # | Lesson | Score | What's wrong | Worked example | Videos |
 |---|---|---|---|---|---|
-| 1 | Solar Irradiance Fundamentals: GHI, POA, and Peak Sun Hours (beam, 1653 tokens, 12 s) | 4/5 | The peak-sun-hours formula divides by 1 kWh/m² instead of 1 kW/m², so its units come out wrong. | Right: 5.28 h/day | 2/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/4-solar-pv-lesson-1.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/4-solar-pv-lesson-1.webp) |
-| 2 | PV cell operation and the I-V curve (beam, 2313 tokens, 15 s) | 4/5 | V_oc temperature coefficient “−0.3 to −0.5 %/°C” is too high (typical −0.25 to −0.35) and disagrees with lesson 3.<br>Messenger & Ventre’s book is “Photovoltaic Systems Engineering”. | Right: 296 W, fill factor 0.791 | 4/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/4-solar-pv-lesson-2.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/4-solar-pv-lesson-2.webp) |
-| 3 | Maximum Power Point Tracking and Temperature Effects (beam, 2002 tokens, 12 s) | 3/5 | “Size wiring, fuses… for the cold V_oc” is misleading: currents come from I_sc; cold V_oc sets voltage ratings.<br>Its validity range (−20 to +80 °C) leaves out the usual cold-V_oc design case.<br>Lists the next lesson as a prerequisite. | Right: 34.4 V, 252 W (a 16 % loss) | 4/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/4-solar-pv-lesson-3.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/4-solar-pv-lesson-3.webp) |
+| 1 | Solar Irradiance Fundamentals: GHI, POA, and Peak Sun Hours (beam, 1653 tokens, 12 s) | 4/5 | The peak-sun-hours formula divides by 1 kWh/m² instead of 1 kW/m², so its units come out wrong. | Right: 5.28 h/day | 2/4 relevant |
+| 2 | PV cell operation and the I-V curve (beam, 2313 tokens, 15 s) | 4/5 | V_oc temperature coefficient “−0.3 to −0.5 %/°C” is too high (typical −0.25 to −0.35) and disagrees with lesson 3.<br>Messenger & Ventre’s book is “Photovoltaic Systems Engineering”. | Right: 296 W, fill factor 0.791 | 4/4 relevant |
+| 3 | Maximum Power Point Tracking and Temperature Effects (beam, 2002 tokens, 12 s) | 3/5 | “Size wiring, fuses… for the cold V_oc” is misleading: currents come from I_sc; cold V_oc sets voltage ratings.<br>Its validity range (−20 to +80 °C) leaves out the usual cold-V_oc design case.<br>Lists the next lesson as a prerequisite. | Right: 34.4 V, 252 W (a 16 % loss) | 4/4 relevant |
 
 ## 5. Reinforced Concrete Beam Design for Bending by the Limit State Method
 
@@ -87,9 +87,9 @@ advanced; asked for "Reinforced concrete beam design for bending by the limit st
 
 | # | Lesson | Score | What's wrong | Worked example | Videos |
 |---|---|---|---|---|---|
-| 1 | Ultimate and Serviceability Limit States for Flexure (beam, 2601 tokens, 9 s) | 3/5 | Says materials are taken at “quasi-permanent” values at serviceability; quasi-permanent is a load combination. | Right: 126.9 kN·m | 1/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/5-rc-beam-lesson-1.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/5-rc-beam-lesson-1.webp) |
-| 2 | Partial Safety Factors and Characteristic Material Strengths (beam, 2205 tokens, 12 s) | 3/5 | Says IS 456 uses a strength-reduction factor φ; it uses material factors 1.5 and 1.15.<br>“f_yd = f_yk/γ_s assumes a yield plateau”: wrong, f_yk can be the 0.2 % proof stress.<br>f_cd leaves out α_cc. | Right: f_cd 20.0 MPa, f_yd 434.78 MPa | 3/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/5-rc-beam-lesson-2.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/5-rc-beam-lesson-2.webp) |
-| 3 | Load Combinations and Design Bending Moments (beam, 2005 tokens, 12 s) | 2/5 | Says loading alternate spans gives the maximum hogging moment; it gives maximum sagging.<br>“Reinforced Concrete Design to Eurocode 2” is by Mosley, Bungey & Hulse, not Narayanan & Beeby.<br>Never delivers the moment envelope its objectives promise. | Right: 162.0 kN·m | 0/4 relevant; [light](../../screenshots/2026-10-17-learning-5-topics/light/5-rc-beam-lesson-3.webp), [dark](../../screenshots/2026-10-17-learning-5-topics/dark/5-rc-beam-lesson-3.webp) |
+| 1 | Ultimate and Serviceability Limit States for Flexure (beam, 2601 tokens, 9 s) | 3/5 | Says materials are taken at “quasi-permanent” values at serviceability; quasi-permanent is a load combination. | Right: 126.9 kN·m | 1/4 relevant |
+| 2 | Partial Safety Factors and Characteristic Material Strengths (beam, 2205 tokens, 12 s) | 3/5 | Says IS 456 uses a strength-reduction factor φ; it uses material factors 1.5 and 1.15.<br>“f_yd = f_yk/γ_s assumes a yield plateau”: wrong, f_yk can be the 0.2 % proof stress.<br>f_cd leaves out α_cc. | Right: f_cd 20.0 MPa, f_yd 434.78 MPa | 3/4 relevant |
+| 3 | Load Combinations and Design Bending Moments (beam, 2005 tokens, 12 s) | 2/5 | Says loading alternate spans gives the maximum hogging moment; it gives maximum sagging.<br>“Reinforced Concrete Design to Eurocode 2” is by Mosley, Bungey & Hulse, not Narayanan & Beeby.<br>Never delivers the moment envelope its objectives promise. | Right: 162.0 kN·m | 0/4 relevant |
 
 ## All videos
 

@@ -1,20 +1,20 @@
 /**
- * Aatmiq plugin for the Work AI engine runtime (mounted by the task patch).
+ * ATMIQ plugin for the Work AI engine runtime (mounted by the task patch).
  *
  *  - tools/pre-execute: asks for approval before risky actions (policy.mjs)
  *  - tools/execute:     fixes common argument slips before the tool checks them (tooling.mjs), and finds
  *                       where an edit's old_string really is when it is off by spacing or a line (editfix.mjs)
  *  - tools/post-execute: reminds the agent to keep its plan current
- *  - approval/request:  the answerer: the question goes to Aatmiq, where a person approves or rejects it
- *  - web search:        a "aatmiq" provider that searches through Aatmiq (self-hosted SearXNG)
- *  - web_fetch:         a page's main text, read by Aatmiq (public addresses only), in parts
+ *  - approval/request:  the answerer: the question goes to ATMIQ, where a person approves or rejects it
+ *  - web search:        a "aatmiq" provider that searches through ATMIQ (self-hosted SearXNG)
+ *  - web_fetch:         a page's main text, read by ATMIQ (public addresses only), in parts
  *  - web_image:         a checked picture from the web, saved in the task's folder
- *  - browser_* tools:   a browser run by Aatmiq for pages that need JavaScript, clicks or forms
- *  - documents_* tools: search, read and save the organization's documents in Aatmiq
+ *  - browser_* tools:   a browser run by ATMIQ for pages that need JavaScript, clicks or forms
+ *  - documents_* tools: search, read and save the organization's documents in ATMIQ
  *  - calculators_* tools: search and run tested engineering formulas
  *  - question:          asks the person, on the same question card as Agent AI's
  *
- * Everything talks to Aatmiq's internal API with the per-task token from $AATMIQ_TOKEN.
+ * Everything talks to ATMIQ's internal API with the per-task token from $AATMIQ_TOKEN.
  * Failures fail closed: an unanswerable approval is "unavailable", which the Work AI engine treats as a denial.
  */
 import { readFile, realpath, stat } from "node:fs/promises";
@@ -32,7 +32,7 @@ import { cleanArgs, planReminder } from "./tooling.mjs";
 import { SEARCH_CITE_LINE, SEARCH_READ_LINE, WEB_GUIDANCE, imageTools, webTools } from "./web.mjs";
 
 /**
- * The Work AI engine's defineTool, from the runtime's own install (this file is loaded from Aatmiq's folder, so
+ * The Work AI engine's defineTool, from the runtime's own install (this file is loaded from ATMIQ's folder, so
  * resolve it next to the runtime that's running it). Null if it can't be found: no browser tools.
  */
 async function loadDefineTool() {
@@ -60,7 +60,7 @@ function client(config) {
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(init.headers ?? {}) },
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? `Aatmiq answered ${res.status}`);
+    if (!res.ok) throw new Error(body.error ?? `The server answered ${res.status}`);
     return body;
   };
 }
@@ -102,7 +102,7 @@ export function apply(ctx, config) {
     const decision = await next();
     if (decision.kind !== "allow") return decision;
     const args = cleanArgs(exec.name, exec.arguments, SANDBOX_MODE);
-    // Where it goes first: Aatmiq's own data never, anywhere else outside the task's folders after a person says yes
+    // Where it goes first: ATMIQ's own data never, anywhere else outside the task's folders after a person says yes
     // (whatever the approval mode: where commands can't be confined, nothing else keeps a task in its folder).
     const place = checkPlace({ name: exec.name, args }, config.confine);
     if (place?.deny) return { kind: "deny", reason: place.deny };
@@ -177,7 +177,7 @@ export function apply(ctx, config) {
     return { ...decision, content };
   });
 
-  // 4. Answerer: ask the person in Aatmiq and wait for the decision.
+  // 4. Answerer: ask the person in ATMIQ and wait for the decision.
   ctx.on("approval/request", async (req) => {
     try {
       const { id } = await call("/approvals", {
@@ -198,13 +198,13 @@ export function apply(ctx, config) {
     }
   });
 
-  // 5. The browser, run by Aatmiq.
+  // 5. The browser, run by ATMIQ.
   if (config.browser && defineTool) {
     const browser = (body, signal) => call("/browser", { method: "POST", body: JSON.stringify(body), signal });
     for (const t of browserTools(defineTool, browser)) ctx.tools.register(t);
   }
 
-  // 6. The organization's documents in Aatmiq.
+  // 6. The organization's documents in ATMIQ.
   if (config.documents !== false && defineTool) for (const t of documentTools(defineTool, call)) ctx.tools.register(t);
 
   // 6a. The task's own record, word for word (older steps are condensed; nothing is lost).
@@ -216,7 +216,7 @@ export function apply(ctx, config) {
   // 6b. Tested calculators, when this person may use them.
   if (config.calculators && defineTool) for (const t of calculatorTools(defineTool, call)) ctx.tools.register(t);
 
-  // 7. Web pages, read by Aatmiq (public addresses only), and what the agent is told about them.
+  // 7. Web pages, read by ATMIQ (public addresses only), and what the agent is told about them.
   if (defineTool) {
     for (const t of webTools(defineTool, call)) ctx.tools.register(t);
     if (config.webImages) for (const t of imageTools(defineTool, call)) ctx.tools.register(t);
@@ -227,7 +227,7 @@ export function apply(ctx, config) {
     });
   }
 
-  // 8. Private web search through Aatmiq.
+  // 8. Private web search through ATMIQ.
   ctx.effect(() => ctx.web.registerSearchProvider({
     id: "aatmiq",
     available: () => !!config.webSearch,

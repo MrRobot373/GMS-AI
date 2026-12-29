@@ -1,7 +1,7 @@
 {
   "name": "aatmiq-theme",
-  "displayName": "Aatmiq Theme",
-  "description": "The Aatmiq look for Aatmiq Code.",
+  "displayName": "ATMIQ Theme",
+  "description": "The ATMIQ look for ATMIQ Code.",
   "publisher": "aatmiq",
   "version": "0.1.0",
   "license": "MIT",
@@ -14,12 +14,12 @@
   "contributes": {
     "themes": [
       {
-        "label": "Aatmiq Dark",
+        "label": "ATMIQ Dark",
         "uiTheme": "vs-dark",
         "path": "./themes/aatmiq-dark.json"
       },
       {
-        "label": "Aatmiq Light",
+        "label": "ATMIQ Light",
         "uiTheme": "vs",
         "path": "./themes/aatmiq-light.json"
       }

@@ -39,7 +39,7 @@ export default function CustomersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Customers"
-        description="Organizations that run Aatmiq, and the license each one uses."
+        description="Organizations that run ATMIQ, and the license each one uses."
         actions={
           <Button variant="primary" size="sm" onClick={() => { setForm({ name: "", contactEmail: "", notes: "" }); setCreating(true); }}>
             <Plus className="size-3.5" /> New customer

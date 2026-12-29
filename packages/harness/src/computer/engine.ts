@@ -1,6 +1,6 @@
 /**
- * Computer AI (docs/23-computer-ai.md): the agent sees the screen of the machine Aatmiq runs on and uses its mouse and
- * keyboard. A small agent loop of our own: the task's vision model (through Aatmiq's gateway) gets a screenshot after
+ * Computer AI (docs/23-computer-ai.md): the agent sees the screen of the machine ATMIQ runs on and uses its mouse and
+ * keyboard. A small agent loop of our own: the task's vision model (through ATMIQ's gateway) gets a screenshot after
  * every action and answers with the next action, until it replies without one.
  *
  * Safety:
@@ -146,7 +146,7 @@ export function createComputerEngine(opts: { driver?: () => Driver } = {}): Harn
       const control = async (path: string, init: RequestInit = {}) => {
         const res = await fetch(`${spec.controlUrl}${path}`, { ...init, headers: { authorization: `Bearer ${spec.token}`, "content-type": "application/json" } });
         const body = (await res.json().catch(() => ({}))) as Record<string, any>;
-        if (!res.ok) throw new Error(String(body.error?.message ?? body.error ?? `Aatmiq answered ${res.status}`));
+        if (!res.ok) throw new Error(String(body.error?.message ?? body.error ?? `The server answered ${res.status}`));
         return body;
       };
       const ask = async (name: string, reason: string): Promise<boolean> => {

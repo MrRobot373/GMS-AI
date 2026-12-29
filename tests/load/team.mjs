@@ -1,5 +1,5 @@
 /**
- * A team's day, compressed: N people (default 25) using Aatmiq at once for a few minutes, against a
+ * A team's day, compressed: N people (default 25) using ATMIQ at once for a few minutes, against a
  * running stack (started by run-team.sh). Each person chats, starts agent tasks and opens pages
  * with short pauses in between; some keep the Code editor open in a real browser. Measures what
  * people feel (time to the first word of an answer, how long agent tasks wait for a slot, page
@@ -8,7 +8,7 @@
  *   USERS=25 MINUTES=5 CODE_USERS=5 tests/load/run-team.sh
  *
  * The model is the fake one, paced like a GPU (FAKE_LLM_FIRST_MS, FAKE_LLM_WORD_MS), so this
- * measures Aatmiq itself, not the model server.
+ * measures ATMIQ itself, not the model server.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";

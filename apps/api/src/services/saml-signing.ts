@@ -1,9 +1,10 @@
 /**
- * Aatmiq's own SAML signing key and certificate: identity providers check the signature on logout
+ * ATMIQ's own SAML signing key and certificate: identity providers check the signature on logout
  * messages (Okta and Keycloak require one). One per installation, made the first time it's needed
  * and kept encrypted; the certificate is in our metadata for the provider to import. A self-signed
  * certificate is what SAML expects here: providers trust the certificate they were given, not a CA.
  */
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { and, eq, isNull, organization, type DB } from "@aatmiq/db";
 import { createPrivateKey, generateKeyPairSync, randomBytes, sign, X509Certificate } from "node:crypto";
 import type { SecretBox } from "../crypto";
@@ -72,7 +73,7 @@ export function makeSigningCert(commonName: string, years = 10) {
 export async function samlSigning(db: DB, box: SecretBox): Promise<{ key: string; cert: string }> {
   const [org] = await db.select({ id: organization.id, name: organization.name, signing: organization.samlSigning }).from(organization).limit(1);
   if (org?.signing) return { key: box.decrypt(org.signing.keyEnc), cert: org.signing.cert };
-  const made = makeSigningCert(`${org?.name ?? "Aatmiq"} single sign-on`);
+  const made = makeSigningCert(`${org?.name ?? PRODUCT_NAME} single sign-on`);
   createPrivateKey(made.key);
   if (!org) return made;
   // Two first uses at once keep the same one.

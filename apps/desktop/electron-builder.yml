@@ -2,10 +2,10 @@
 # .github/workflows/desktop.yml on each system. Signing uses the usual electron-builder variables
 # when they're set (CSC_LINK/CSC_KEY_PASSWORD, APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD/APPLE_TEAM_ID).
 appId: com.aatmiq.desktop
-productName: Aatmiq Code
+productName: ATMIQ Code
 # The npm name (@aatmiq/desktop) isn't usable as a file name.
 executableName: aatmiq-code
-copyright: Copyright © Aatmiq
+copyright: Copyright © ATMIQ
 directories:
   output: release
   buildResources: build
@@ -14,7 +14,7 @@ files:
   - package.json
 asar: true
 protocols:
-  - name: Aatmiq
+  - name: ATMIQ
     schemes: [aatmiq]
 mac:
   category: public.app-category.developer-tools
@@ -35,5 +35,5 @@ linux:
   target: [AppImage, deb]
   executableName: aatmiq-code
   category: Development
-  maintainer: Aatmiq <support@aatmiq.com>
-  synopsis: Aatmiq Code, your organization's IDE
+  maintainer: ATMIQ <support@aatmiq.com>
+  synopsis: ATMIQ Code, your organization's IDE

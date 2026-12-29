@@ -1,5 +1,5 @@
 # Every night (and by hand: Actions → Nightly → Run workflow), the suites too slow for every push:
-#  - browser: account and sign-in security, Aatmiq Code (with the IDE build, on Aatmiq's host and on
+#  - browser: account and sign-in security, ATMIQ Code (with the IDE build, on ATMIQ's host and on
 #    its own), licensing and single sign-on, and the 25-person load test (fails on any error);
 #  - stack: the Compose stack from the images: Work AI in containers, HTTPS through Caddy, backups
 #    and restore, the user firewall, and the upgrade test from the latest release.
@@ -58,7 +58,7 @@ jobs:
           LOG_DIR: ${{ github.workspace }}/tests/e2e/results-account
           CHROMIUM_PATH: ${{ env.CHROME }}
           BROWSER_PATH: ${{ env.CHROME }}
-      - name: Code suite (the IDE inside Aatmiq)
+      - name: Code suite (the IDE inside ATMIQ)
         if: always()
         run: sudo -E env "PATH=$PATH" tests/e2e/run-work.sh
         env:

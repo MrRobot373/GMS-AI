@@ -62,7 +62,7 @@ function isRecord(v) {
 /** Tools whose `description` only labels the call for people; a missing one is made from the call. */
 const SHELL_TOOLS = new Set(["bash", "pwsh"]);
 const HELPER_TOOLS = new Set(["subagent", "subagent_fork"]);
-/** Aatmiq's tools' whole-number arguments, which models often send as text ("20000"). */
+/** ATMIQ's tools' whole-number arguments, which models often send as text ("20000"). */
 const INTEGER_ARGS = { web_fetch: ["offset"], documents_read: ["offset"], documents_search: ["limit"], read: ["offset", "limit"] };
 /** `read` refuses an offset or limit below 1 ("offset must be a positive integer"); 0 meant "from the start", so it is left out. */
 const POSITIVE_ARGS = { read: ["offset", "limit"] };

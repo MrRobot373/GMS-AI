@@ -1,5 +1,5 @@
 /**
- * Engine-neutral contract between Aatmiq and an agent harness. Today the engine is the Work AI engine;
+ * Engine-neutral contract between ATMIQ and an agent harness. Today the engine is the Work AI engine;
  * keeping this boundary means the product never depends on the Work AI engine's (developer-preview) internals.
  */
 
@@ -25,9 +25,9 @@ export interface TaskSpec {
   workdir: string;
   /** Engine state for this task (session log, config). */
   homeDir: string;
-  /** Model route served by Aatmiq's gateway. */
+  /** Model route served by ATMIQ's gateway. */
   model: { key: string; name: string; contextWindow: number; vision?: boolean };
-  /** Base URL of Aatmiq's internal API, reachable from the runtime. */
+  /** Base URL of ATMIQ's internal API, reachable from the runtime. */
   controlUrl: string;
   /** Per-task secret for the gateway and control endpoints. */
   token: string;
@@ -37,7 +37,7 @@ export interface TaskSpec {
   webSearch: boolean;
   /** web_image: a checked picture from the web, saved in the task's folder. */
   webImages?: boolean;
-  /** The browser_* tools (a headless browser run by Aatmiq). */
+  /** The browser_* tools (a headless browser run by ATMIQ). */
   browser?: boolean;
   /** calculators_search and calculators_run (tested formulas). */
   calculators?: boolean;
@@ -63,7 +63,7 @@ export interface TaskSpec {
   /** Container mode: this task's limits (the container launcher reads them; process mode ignores them). */
   container?: { cpus: number; memoryMb: number; pidsLimit: number; network: "proxy" | "none" };
   /**
-   * Where the task may go (work-plugin/policy.mjs checkPlace): its own folders; Aatmiq's own data and the server's folder,
+   * Where the task may go (work-plugin/policy.mjs checkPlace): its own folders; ATMIQ's own data and the server's folder,
    * never; system and program folders without asking; anywhere else after a person approves. Every engine checks file
    * tools and the paths a command names, because where programs can't be confined (Windows, sandbox off) nothing else does.
    */

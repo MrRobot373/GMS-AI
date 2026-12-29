@@ -1,5 +1,5 @@
 /**
- * Aatmiq Code through the API: workspaces, the per-person IDE server and the /code/ide proxy.
+ * ATMIQ Code through the API: workspaces, the per-person IDE server and the /code/ide proxy.
  * Needs the IDE build (pnpm --filter @aatmiq/code build) and TEST_DATABASE_URL.
  */
 import { createDb, sql, type DB } from "@aatmiq/db";
@@ -64,7 +64,7 @@ function wsStatus(path: string, headers: Record<string, string>): Promise<number
   });
 }
 
-d("Aatmiq Code", () => {
+d("ATMIQ Code", () => {
   let workspaceId = "";
   let codeId = "";
   let openUrl = "";
@@ -117,7 +117,7 @@ d("Aatmiq Code", () => {
     expect(openUrl).toMatch(/^\/code\/ide\/\?folder=/);
     const page = await fetch(`${apiUrl}${openUrl}`, { headers: { cookie: owner.cookie } });
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain('apple-mobile-web-app-title" content="Aatmiq Code"');
+    expect(await page.text()).toContain('apple-mobile-web-app-title" content="ATMIQ Code"');
     const anon = await fetch(`${apiUrl}${openUrl}`, { redirect: "manual", headers: { accept: "text/html" } });
     expect(anon.status).toBe(302);
     expect((await fetch(`${apiUrl}/code/ide/`)).status).toBe(401);

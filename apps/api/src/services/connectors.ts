@@ -4,11 +4,11 @@
  *  1. Discovery: the server's 401 names its protected-resource metadata (RFC 9728), which names the
  *     authorization server; its metadata (RFC 8414 / OpenID) gives the endpoints.
  *  2. Client: the admin's OAuth app, else dynamic client registration (RFC 7591), else a client
- *     metadata document URL when the server supports it and Aatmiq has a public https address.
+ *     metadata document URL when the server supports it and ATMIQ has a public https address.
  *  3. Each person signs in (authorization code + PKCE, `resource` per RFC 8707); tokens are stored
  *     encrypted per person and refreshed when they expire.
  *
- * The agent runtime never sees these tokens: its MCP traffic goes through Aatmiq's proxy.
+ * The agent runtime never sees these tokens: its MCP traffic goes through ATMIQ's proxy.
  */
 import { and, connector, connectorAccount, eq, type ConnectorOAuthMeta, type DB } from "@aatmiq/db";
 import { catalogEntry } from "@aatmiq/shared";
@@ -166,8 +166,8 @@ export function createConnectors(opts: ConnectorsOptions) {
       if (!r?.ok || !j?.client_id)
         throw new ConnectorError(
           j?.error_description
-            ? `The service didn't accept Aatmiq as an app (${j.error_description}). An admin can enter an OAuth app's client ID instead.`
-            : "The service didn't accept Aatmiq as an app. An admin can enter an OAuth app's client ID instead.",
+            ? `The service didn't accept this app (${j.error_description}). An admin can enter an OAuth app's client ID instead.`
+            : "The service didn't accept this app. An admin can enter an OAuth app's client ID instead.",
         );
       meta = { ...base, client: "dynamic", redirectUri };
       clientId = j.client_id;
@@ -209,7 +209,7 @@ export function createConnectors(opts: ConnectorsOptions) {
   }
 
   /**
-   * Whether the service has dropped the app Aatmiq registered (some clear registrations nobody finished signing in with).
+   * Whether the service has dropped the app ATMIQ registered (some clear registrations nobody finished signing in with).
    * Only a clear "unknown client" counts: a new registration ends the sign-ins made with the old one.
    */
   async function forgotten(c: Connector, meta: ConnectorOAuthMeta, clientId: string): Promise<boolean> {

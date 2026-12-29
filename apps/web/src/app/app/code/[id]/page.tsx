@@ -12,7 +12,7 @@ import { post } from "@/lib/api";
 import { useCodeWorkspaces } from "@/lib/code";
 import { useT } from "@/i18n";
 
-/** The IDE, full height inside the Aatmiq window. It starts the person's IDE server if needed. */
+/** The IDE, full height inside the ATMIQ window. It starts the person's IDE server if needed. */
 export default function CodeWorkspacePage() {
   const t = useT();
   const productName = useProductName();

@@ -1,6 +1,6 @@
 # Data Processing Addendum
 
-> **Draft template for legal review.** Aatmiq is self-hosted: in normal use we never receive the
+> **Draft template for legal review.** ATMIQ is self-hosted: in normal use we never receive the
 > personal data in a customer's installation, so there's nothing for us to process. This addendum
 > covers the times we do: support, files a customer sends us, and services in an Order where we work
 > on the customer's systems. It's written for India's DPDP Act, 2023 and the GDPR; adjust it to
@@ -8,7 +8,7 @@
 
 Version 0.1 (draft)
 
-This Data Processing Addendum (**"DPA"**) forms part of the Aatmiq Software License Agreement (the
+This Data Processing Addendum (**"DPA"**) forms part of the ATMIQ Software License Agreement (the
 **"Agreement"**) between [COMPANY] (**"we"**, the **"Processor"**) and the Customer (the
 **"Customer"**). Terms defined in the Agreement have the same meaning here.
 
@@ -53,7 +53,7 @@ let the Customer object on reasonable grounds, in which case we'll work out an a
 Customer may end the affected service. We remain responsible for our sub-processors.
 
 3.6 **Requests from people.** Tell the Customer without undue delay if someone asks us to exercise
-their rights over Customer Personal Data, and help the Customer answer. (Aatmiq lets the Customer
+their rights over Customer Personal Data, and help the Customer answer. (ATMIQ lets the Customer
 download or erase a person's data itself: Admin → Users.)
 
 3.7 **Breaches.** Notify the Customer without undue delay, and in any case within [48] hours, after
@@ -106,10 +106,10 @@ This DPA lasts as long as we process Customer Personal Data, and section 3.9 sur
 
 | | |
 |---|---|
-| Subject matter and nature | Support and services for the Customer's Aatmiq Installations: viewing, receiving, storing for the duration of an issue, analyzing and deleting data the Customer shares |
+| Subject matter and nature | Support and services for the Customer's ATMIQ Installations: viewing, receiving, storing for the duration of an issue, analyzing and deleting data the Customer shares |
 | Purpose | Diagnosing and fixing issues; installing, upgrading or operating the Software as ordered |
 | Duration | For each support issue or service, until it ends, then deletion as in section 3.9 |
-| People concerned | The Customer's employees and contractors who use Aatmiq; people mentioned in their chats, documents or tasks |
+| People concerned | The Customer's employees and contractors who use ATMIQ; people mentioned in their chats, documents or tasks |
 | Personal data | What the Customer chooses to share, typically: account details (names, work emails, roles), sign-in records (IP addresses, browsers), activity and application logs, and where unavoidable excerpts of chats, documents or task files |
 | Sensitive data | Not expected. The Customer will tell us before sharing any special category or sensitive personal data, and we'll agree how to handle it |
 

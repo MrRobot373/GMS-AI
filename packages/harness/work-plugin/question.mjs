@@ -22,7 +22,7 @@ export function questionOf(a) {
 
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
- * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API
+ * @param {(path: string, init?: object) => Promise<any>} call ATMIQ's internal API
  * @param {{ review?: boolean }} opts a reviewer never waits for a person
  */
 export function questionTools(defineTool, call, opts = {}) {

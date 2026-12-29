@@ -1,8 +1,8 @@
 /**
- * The documents_* tools: the organization's documents in Aatmiq (the person's library, documents
- * shared with the workspace, and the sources of projects they can open). Searching uses Aatmiq's
+ * The documents_* tools: the organization's documents in ATMIQ (the person's library, documents
+ * shared with the workspace, and the sources of projects they can open). Searching uses ATMIQ's
  * keyword and meaning search (embeddings); the agent only ever sees what the task's person may
- * open. Every call goes to Aatmiq's internal API with the task's token.
+ * open. Every call goes to ATMIQ's internal API with the task's token.
  * Plain JavaScript on purpose: loaded directly by the harness runtime.
  */
 
@@ -22,7 +22,7 @@ export function formatResults(query, results) {
 
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
- * @param {(path: string, init?: object) => Promise<any>} call Aatmiq's internal API
+ * @param {(path: string, init?: object) => Promise<any>} call ATMIQ's internal API
  */
 export function documentTools(defineTool, call) {
   const output = {
@@ -35,7 +35,7 @@ export function documentTools(defineTool, call) {
   return [
     tool(
       "documents_search",
-      "Search the organization's documents in Aatmiq (the person's own, ones shared with the workspace, and project files they can open) for passages about something. Finds passages by meaning, not only exact words. Use it when the person asks about company information, policies, contracts, reports or anything that may be written down.",
+      "Search the organization's documents (the person's own, ones shared with the workspace, and project files they can open) for passages about something. Finds passages by meaning, not only exact words. Use it when the person asks about company information, policies, contracts, reports or anything that may be written down.",
       {
         query: { type: "string", required: true, description: "What to look for, in plain words (a question works well)." },
         limit: { type: "integer", description: "How many passages (1–12, default 6)." },
@@ -56,21 +56,21 @@ export function documentTools(defineTool, call) {
       async (a, signal) => {
         const r = await call(`/documents/${encodeURIComponent(String(a.document_id ?? ""))}?offset=${Math.max(0, Number(a.offset ?? 0) || 0)}`, { signal });
         const head = [`Document: ${r.name}${r.label ? ` (${LABEL[r.label]})` : ""}`];
-        if (r.status !== "ready") head.push(`(still being read by Aatmiq: ${r.status})`);
+        if (r.status !== "ready") head.push(`(still being read: ${r.status})`);
         const more = r.more ? `\n\n(more: call documents_read with offset ${r.next} — ${r.total.toLocaleString()} characters in all)` : "";
         return { text: `${head.join("\n")}\n\n${r.text || "(no readable text)"}${more}` };
       },
     ),
     tool(
       "documents_save",
-      "Save a file from your working folder to the person's documents in Aatmiq (their private library), so it can be searched and used in chats later. Use it only when the person asks to save something to their Documents; otherwise leave results in the working folder, where they can download them. Supported: PDF, Word (.docx), Excel (.xlsx), text, Markdown, CSV, HTML, JSON, code and images (up to 25 MB).",
+      "Save a file from your working folder to the person's documents (their private library), so it can be searched and used in chats later. Use it only when the person asks to save something to their Documents; otherwise leave results in the working folder, where they can download them. Supported: PDF, Word (.docx), Excel (.xlsx), text, Markdown, CSV, HTML, JSON, code and images (up to 25 MB).",
       {
         path: { type: "string", required: true, description: "The file, relative to the working folder (e.g. report.docx)." },
         name: { type: "string", description: "The name to show in Documents (default: the file's name)." },
       },
       async (a, signal) => {
         const r = await call("/documents/save", { method: "POST", body: JSON.stringify({ path: String(a.path ?? ""), name: a.name ? String(a.name) : undefined }), signal });
-        return { text: `Saved ${r.name} to the person's documents (document_id: ${r.documentId}). Aatmiq is reading it now; it can be searched in a minute.` };
+        return { text: `Saved ${r.name} to the person's documents (document_id: ${r.documentId}). It's being read now and can be searched in a minute.` };
       },
     ),
   ];

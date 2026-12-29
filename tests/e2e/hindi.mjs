@@ -97,7 +97,7 @@ for (const [name, path, text] of pages) {
 
 await step("A chat's composer and the search dialog are in Hindi", owner.page, async () => {
   await owner.page.goto(`${APP}/app/chat/${chat.id}`);
-  await owner.page.getByPlaceholder("Aatmiq को जवाब दें…").waitFor();
+  await owner.page.getByPlaceholder("ATMIQ को जवाब दें…").waitFor();
   await owner.page.keyboard.press("Control+k");
   await owner.page.getByPlaceholder("चैट, संदेश, दस्तावेज़ और प्रोजेक्ट खोजें").waitFor();
   await owner.page.screenshot({ path: `${OUT}search.png` });

@@ -13,7 +13,7 @@ can be tested against each other and the better one chosen. Work AI is untouched
 | | Work AI | Super AI (Claude Code) |
 |---|---|---|
 | Agent loop, system prompt, built-in tools, task list, skills, memory, compaction | The Work AI engine's, patched by us | Claude Code's own, unmodified |
-| Models, quotas, usage metering, retries, window fitting | Aatmiq's gateway | **the same gateway** (a translating endpoint, below) |
+| Models, quotas, usage metering, retries, window fitting | ATMIQ's gateway | **the same gateway** (a translating endpoint, below) |
 | Task storage, files, task page, approvals, history, skills library | shared | shared |
 | Web search and page reading | our SearXNG-backed tools | the same, as two in-process tools |
 | Browser, documents, calculators and connectors | yes | **the same** (Work AI's own tool definitions, as an in-process MCP server; connectors as Claude Code's own MCP servers) |
@@ -69,9 +69,9 @@ POST /api/internal/work/llm/v1/chat/completions  the existing gateway route: mod
 
 Claude Code runs commands in Git Bash when it finds it, else in Windows PowerShell 5.1, where a program's error output
 (`2>&1`) turns into exit code 1 even when the program worked and a failed command can lose its output (the agent test:
-a `pip install` retried 26 times, 3 M tokens). Aatmiq points it at Git Bash (`AATMIQ_GIT_BASH`, else `bash.exe` beside
+a `pip install` retried 26 times, 3 M tokens). ATMIQ points it at Git Bash (`AATMIQ_GIT_BASH`, else `bash.exe` beside
 `git` on the PATH, else Git's usual folder). A `PreToolUse` hook runs before every call, because Claude Code doesn't ask
-`canUseTool` about calls it thinks are safe: Aatmiq's own data is refused there and anything Aatmiq's rules ask about
+`canUseTool` about calls it thinks are safe: ATMIQ's own data is refused there and anything ATMIQ's rules ask about
 goes on to the person ([06](06-work-ai.md#working-in-a-folder)).
 
 ## Turning it on

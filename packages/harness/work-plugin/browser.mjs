@@ -1,7 +1,7 @@
 /**
- * The browser_* tools: a real browser run by Aatmiq (one per task), for pages that need
- * JavaScript, clicks or forms. Every call goes to Aatmiq's internal API with the task's token;
- * the browser itself, its network rules and its files are Aatmiq's (apps/api/src/services/browser.ts).
+ * The browser_* tools: a real browser run by ATMIQ (one per task), for pages that need
+ * JavaScript, clicks or forms. Every call goes to ATMIQ's internal API with the task's token;
+ * the browser itself, its network rules and its files are ATMIQ's (apps/api/src/services/browser.ts).
  * Plain JavaScript on purpose: loaded directly by the harness runtime.
  */
 
@@ -32,7 +32,7 @@ const confirm = {
 
 /**
  * @param {Function} defineTool the Work AI engine's defineTool
- * @param {(body: object, signal?: AbortSignal) => Promise<any>} browser posts an action to Aatmiq
+ * @param {(body: object, signal?: AbortSignal) => Promise<any>} browser posts an action to ATMIQ
  */
 /** Calls that only look at a page (not ones that use it). */
 const INSPECTING = new Set(["browser_eval", "browser_screenshot", "browser_resize", "browser_read"]);

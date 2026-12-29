@@ -4,10 +4,10 @@ import { ImageResponse } from "next/og";
 
 /**
  * The preview when someone shares a link to the public site (only this page: it's in its own route
- * group, so customers' app pages never show Aatmiq's card). The art is generated
+ * group, so customers' app pages never show ATMIQ's card). The art is generated
  * (scripts/generate-images.mjs); the words and the logo are drawn here.
  */
-export const alt = "Aatmiq: your own AI. Nowhere else.";
+export const alt = "ATMIQ: your own AI. Nowhere else.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

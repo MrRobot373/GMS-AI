@@ -133,7 +133,7 @@ d("Email, password reset and two-step sign-in", () => {
     expect(t.json).toEqual({ ok: true, to: "owner@acme.test" });
     const m = await sink.next("owner@acme.test", "test email");
     expect(m.from).toBe("ai@acme.test");
-    expect(m.text).toContain("Email from Aatmiq works");
+    expect(m.text).toContain("Email from ATMIQ works");
 
     expect((await call(owner, "PUT", "/api/admin/email", form)).status).toBe(200);
     const got = (await call(owner, "GET", "/api/admin/email")).json;
@@ -229,7 +229,7 @@ d("Email, password reset and two-step sign-in", () => {
     const en = await call(maya, "POST", "/api/auth/two-factor/enable", { password: "fourth-password-000" });
     expect(en.status).toBe(200);
     const uri: string = en.json.totpURI;
-    expect(uri).toMatch(/^otpauth:\/\/totp\/Aatmiq:maya%40acme\.test\?/);
+    expect(uri).toMatch(/^otpauth:\/\/totp\/ATMIQ:maya%40acme\.test\?/);
     expect(en.json.backupCodes).toHaveLength(10);
     // Not on until the first code is confirmed.
     expect((await call(maya, "GET", "/api/me/security")).json.twoFactorEnabled).toBe(false);
@@ -410,7 +410,7 @@ d("Email, password reset and two-step sign-in", () => {
     // This device first, then the most recently active.
     expect(list.map((d) => [d.device, d.current])).toEqual([
       ["Chrome on Windows", true],
-      ["Aatmiq Code on macOS", false],
+      ["ATMIQ Code on macOS", false],
       ["Safari on iOS", false],
     ]);
     expect(list.every((d) => d.ip === "198.51.100.7")).toBe(true);
@@ -423,7 +423,7 @@ d("Email, password reset and two-step sign-in", () => {
     expect((await call(laptop, "DELETE", `/api/me/sessions/${phoneId}`)).status).toBe(200);
     expect((await call(phone, "GET", "/api/me")).status).toBe(401);
     expect((await call(laptop, "DELETE", `/api/me/sessions/${list.find((d) => d.current)!.id}`)).status).toBe(400);
-    expect((await call(owner, "DELETE", `/api/me/sessions/${list.find((d) => d.device === "Aatmiq Code on macOS")!.id}`)).status).toBe(404);
+    expect((await call(owner, "DELETE", `/api/me/sessions/${list.find((d) => d.device === "ATMIQ Code on macOS")!.id}`)).status).toBe(404);
     expect((await call(desk, "GET", "/api/me")).status).toBe(200);
 
     // Everywhere else.

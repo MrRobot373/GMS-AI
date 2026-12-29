@@ -1,9 +1,9 @@
 {
-  "//": "Machine-level defaults for every Aatmiq Code server. People can still change them in their own settings.",
-  "workbench.colorTheme": "Aatmiq Dark",
+  "//": "Machine-level defaults for every ATMIQ Code server. People can still change them in their own settings.",
+  "workbench.colorTheme": "ATMIQ Dark",
   "window.autoDetectColorScheme": true,
-  "workbench.preferredDarkColorTheme": "Aatmiq Dark",
-  "workbench.preferredLightColorTheme": "Aatmiq Light",
+  "workbench.preferredDarkColorTheme": "ATMIQ Dark",
+  "workbench.preferredLightColorTheme": "ATMIQ Light",
   "workbench.startupEditor": "none",
   "workbench.tips.enabled": false,
   "workbench.enableExperiments": false,

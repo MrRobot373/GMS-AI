@@ -1,4 +1,4 @@
-# Aatmiq API (with the Work AI agent runtime and Aatmiq Code)
+# ATMIQ API (with the Work AI agent runtime and ATMIQ Code)
 # Debian, not Alpine: the agent runtime has native modules built for glibc, and tasks need
 # ordinary tools (bash, coreutils, Python, git) to do their work.
 FROM node:22-bookworm AS build
@@ -34,7 +34,7 @@ COPY deploy/work-engine/package.json deploy/work-engine/package-lock.json ./
 COPY scripts/third-party-notices.mjs /tmp/notices/scripts/
 COPY legal/third-party/licenses /tmp/notices/legal/third-party/licenses
 RUN npm ci --omit=dev --no-audit --no-fund \
- # It also ships a browser UI (Next.js) that Aatmiq never starts.
+ # It also ships a browser UI (Next.js) that ATMIQ never starts.
  && rm -rf node_modules/next node_modules/@next \
  && node /tmp/notices/scripts/third-party-notices.mjs --node-modules /opt/work-engine/node_modules --texts /opt/work-engine/THIRD_PARTY_NOTICES.txt --title "Work AI agent runtime third-party notices"
 
@@ -63,7 +63,7 @@ RUN mkdir -p bin \
       && rm -rf node_modules; \
     fi
 
-# Aatmiq Code (the IDE): the pinned Code-OSS server build plus our branding and extensions.
+# ATMIQ Code (the IDE): the pinned Code-OSS server build plus our branding and extensions.
 FROM node:22-bookworm AS code
 WORKDIR /build/apps/code
 COPY apps/code/package.json apps/code/base.json apps/code/product.json apps/code/settings.json ./
@@ -75,7 +75,7 @@ COPY legal/third-party /tmp/notices/legal/third-party
 RUN npm install --no-save --no-audit --no-fund @napi-rs/canvas@1 \
  && node scripts/build.mjs --out /opt/aatmiq-code \
  && node /tmp/notices/scripts/third-party-notices.mjs --node-modules /opt/aatmiq-code --texts /opt/aatmiq-code/THIRD_PARTY_NOTICES.txt \
-      --title "Aatmiq Code third-party notices" --prepend /tmp/notices/legal/third-party/code-oss-LICENSE.txt
+      --title "ATMIQ Code third-party notices" --prepend /tmp/notices/legal/third-party/code-oss-LICENSE.txt
 
 FROM node:22-bookworm-slim
 # Tools the agent uses inside a task folder (the skill library's helper scripts rely on the Python

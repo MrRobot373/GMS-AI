@@ -1,6 +1,6 @@
 /**
  * SAML 2.0 single sign-on (Okta, Entra ID, Google Workspace, ADFS, Keycloak, JumpCloud…), started
- * from Aatmiq (SP-initiated): the request ID travels in the person's sealed state cookie and the
+ * from ATMIQ (SP-initiated): the request ID travels in the person's sealed state cookie and the
  * response must answer it, so a response can't be replayed into another browser. node-saml checks
  * the identity provider's signature (over the response or the assertion), the audience (us) and the
  * time window; the issuer (the provider's entity ID) is checked here.
@@ -74,7 +74,7 @@ export function parseIdpMetadata(xml: string): IdpMetadata {
   const idp = all(entity, "IDPSSODescriptor")[0];
   if (!idp) throw new SsoError("This metadata has no identity provider part (IDPSSODescriptor).");
   const sso = all(idp, "SingleSignOnService").find((e) => e.getAttribute("Binding") === "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect");
-  if (!sso) throw new SsoError("The identity provider doesn't offer the HTTP-Redirect sign-in binding, which Aatmiq uses.");
+  if (!sso) throw new SsoError("The identity provider doesn't offer the HTTP-Redirect sign-in binding, which is needed here.");
   const keys = all(idp, "KeyDescriptor").filter((k) => (k.getAttribute("use") ?? "signing") === "signing");
   const certs = keys.flatMap((k) => all(k, "X509Certificate").map((c) => c.textContent ?? ""));
   const slo = all(idp, "SingleLogoutService").find((e) => e.getAttribute("Binding") === "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect");
@@ -264,7 +264,7 @@ function logoutClient(conn: Connection, appUrl: string, signing: { key: string; 
   });
 }
 
-/** Where to send someone who signs out of Aatmiq, so the provider signs them out too. */
+/** Where to send someone who signs out of ATMIQ, so the provider signs them out too. */
 export async function samlLogoutUrl(conn: Connection, appUrl: string, signing: { key: string; cert: string }, subject: SamlSubject, relayState = "") {
   if (!conn.samlSloUrl) return null;
   const profile: Profile = { issuer: conn.issuer, nameID: subject.nameId, nameIDFormat: subject.nameIdFormat ?? "", ...(subject.sessionIndex ? { sessionIndex: subject.sessionIndex } : {}) };

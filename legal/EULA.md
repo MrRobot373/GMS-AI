@@ -1,6 +1,6 @@
-# Aatmiq Software License Agreement
+# ATMIQ Software License Agreement
 
-> **Draft for legal review — not yet for use with customers.** Written to match how Aatmiq works
+> **Draft for legal review — not yet for use with customers.** Written to match how ATMIQ works
 > (self-hosted, per-seat subscription, offline license keys, counts-only check-ins). Fill in the
 > placeholders listed in [README.md](README.md) and have a lawyer qualified in [GOVERNING LAW]
 > review it before the first sale.
@@ -15,8 +15,8 @@ that you have the authority to do so.
 
 ## 1. Definitions
 
-- **"Software"**: the Aatmiq software we make available to you (the server software in its container
-  images, the web application, the Aatmiq Code editor and desktop apps), its updates, and the
+- **"Software"**: the ATMIQ software we make available to you (the server software in its container
+  images, the web application, the ATMIQ Code editor and desktop apps), its updates, and the
   license key, but not Third-Party Components or Models.
 - **"Documentation"**: the guides and specifications we publish for the Software (including
   the user guide, admin guide and hardware sizing guide).
@@ -45,7 +45,7 @@ Subscription Term, a non-exclusive, non-transferable, non-sublicensable license 
 account you control), as one production Installation per license key, plus Installations for
 testing, staging or disaster recovery that don't serve users at the same time as production;
 (b) let up to the number of Seats in the Order use it, through the web application, the desktop
-apps and Aatmiq Code; and
+apps and ATMIQ Code; and
 (c) use the Documentation,
 in each case for your internal business purposes, within the limits of your Plan.
 

@@ -1,7 +1,7 @@
 /**
- * Aatmiq Code for the desktop (docs/07-code.md#desktop-app). A native window onto the
- * organization's Aatmiq server: people sign in as on the web (password, two-step, single sign-on),
- * and the IDE, terminals and the Aatmiq panel run on the server as before. What the app adds:
+ * ATMIQ Code for the desktop (docs/07-code.md#desktop-app). A native window onto the
+ * organization's ATMIQ server: people sign in as on the web (password, two-step, single sign-on),
+ * and the IDE, terminals and the ATMIQ panel run on the server as before. What the app adds:
  * its own windows (so Ctrl/⌘+W, Ctrl+N and the rest reach the IDE instead of the browser), a dock
  * or taskbar entry, aatmiq:// links, and a remembered server and sign-in.
  *
@@ -50,7 +50,7 @@ const setInfo = (info: ServerInfo | null) => {
   if (info && settings.server && !origins.app.includes(settings.server)) origins.app.push(settings.server);
 };
 
-/** Ask a server whether it is Aatmiq, and where its windows may go. */
+/** Ask a server whether it is ATMIQ, and where its windows may go. */
 async function fetchInfo(server: string): Promise<ServerInfo> {
   let res: Response;
   try {
@@ -58,7 +58,7 @@ async function fetchInfo(server: string): Promise<ServerInfo> {
   } catch (e) {
     throw new Error(`Couldn't reach ${new URL(server).host}${e instanceof Error && e.message ? ` (${e.message.replace(/^net::/, "")})` : ""}.`);
   }
-  if (!res.ok) throw new Error(res.status === 404 ? "That address isn't an Aatmiq server (or it's an older version without desktop support)." : `The server answered ${res.status}.`);
+  if (!res.ok) throw new Error(res.status === 404 ? "That address isn't an ATMIQ server (or it's an older version without desktop support)." : `The server answered ${res.status}.`);
   return parseServerInfo(server, await res.json().catch(() => null));
 }
 
@@ -121,7 +121,7 @@ function openAppWindow(url: string) {
     ...(b ? { x: b.x, y: b.y } : {}),
     minWidth: 640,
     minHeight: 420,
-    title: settings.info?.name ?? "Aatmiq",
+    title: settings.info?.name ?? "ATMIQ",
     backgroundColor: "#0a0a0b",
     autoHideMenuBar: process.platform !== "darwin",
     show: false,
@@ -178,7 +178,7 @@ function guard(contents: WebContents) {
   contents.setWindowOpenHandler(({ url }) => {
     const d = bridged.has(contents) ? "external" : decideWindowOpen(local() ? "" : contents.getURL(), url, origins);
     if (d === "allow" && !local()) {
-      // "Open in new window" from Aatmiq (an IDE workspace, a file preview): another app window.
+      // "Open in new window" from ATMIQ (an IDE workspace, a file preview): another app window.
       return { action: "allow", overrideBrowserWindowOptions: { width: 1440, height: 900, backgroundColor: "#0a0a0b", autoHideMenuBar: process.platform !== "darwin", webPreferences: remotePrefs() } };
     }
     if (d !== "block" && /^(https?|mailto):/i.test(url)) void shell.openExternal(url);
@@ -245,7 +245,7 @@ function buildMenu() {
   const help: MenuItemConstructorOptions = {
     role: "help",
     submenu: [
-      { label: "About Aatmiq Desktop", click: () => void dialog.showMessageBox({ type: "info", title: "Aatmiq Desktop", message: `Aatmiq Desktop ${app.getVersion()}`, detail: `Connected to ${settings.server ?? "no server yet"}.\nElectron ${process.versions.electron}, Chromium ${process.versions.chrome}.` }) },
+      { label: "About ATMIQ Desktop", click: () => void dialog.showMessageBox({ type: "info", title: "ATMIQ Desktop", message: `ATMIQ Desktop ${app.getVersion()}`, detail: `Connected to ${settings.server ?? "no server yet"}.\nElectron ${process.versions.electron}, Chromium ${process.versions.chrome}.` }) },
     ],
   };
   const template: MenuItemConstructorOptions[] = mac

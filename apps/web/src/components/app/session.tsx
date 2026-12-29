@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -52,7 +53,7 @@ export function useMe() {
 /** The organization's own name for the product (Admin → Settings → Product name), wherever the text speaks of it. */
 export function useProductName(): string {
   const { data } = useMe();
-  return data?.org.productName || "Aatmiq";
+  return data?.org.productName || PRODUCT_NAME;
 }
 
 /** Loads the signed-in user or redirects to /login. Provides the current workspace. */

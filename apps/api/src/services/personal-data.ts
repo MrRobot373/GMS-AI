@@ -1,5 +1,5 @@
 /**
- * Personal data (DPDP Act, GDPR): everything Aatmiq holds about one person, as a ZIP they or an
+ * Personal data (DPDP Act, GDPR): everything ATMIQ holds about one person, as a ZIP they or an
  * admin can download, and erasing a person with their data. See docs/12-personal-data.md.
  */
 import { picturesAsText } from "./web-images";

@@ -291,7 +291,7 @@ function prepared(confine) {
   return r;
 }
 
-/** Where a path is: the task's own ("own"), Aatmiq's own data ("protected"), a system or program folder ("system"), or elsewhere. */
+/** Where a path is: the task's own ("own"), ATMIQ's own data ("protected"), a system or program folder ("system"), or elsewhere. */
 export function placeOf(path, confine) {
   const r = prepared(confine);
   path = fromMsys(path);
@@ -348,14 +348,14 @@ function pathsOf(call) {
   return [];
 }
 
-/** What the agent is told about Aatmiq's own data. */
+/** What the agent is told about ATMIQ's own data. */
 export const PROTECTED_DENIAL =
-  "That is Aatmiq's own data (other tasks, chats, uploads or the server's files). A task can't read or change it, and no one can approve that. Work in your folder; if you need a file from elsewhere, ask the person to add it.";
+  "That is the server's own data (other tasks, chats, uploads or the server's files). A task can't read or change it, and no one can approve that. Work in your folder; if you need a file from elsewhere, ask the person to add it.";
 
 /**
  * Whether a call stays in the task's folders. `confine`: { roots: [working folder, the task's own folder…],
- * protected: [Aatmiq's data and the server's folder], system: [program and system folders] }.
- * Returns { deny } for Aatmiq's own data (never allowed, whatever the approvals), { ask } for anywhere else
+ * protected: [ATMIQ's data and the server's folder], system: [program and system folders] }.
+ * Returns { deny } for ATMIQ's own data (never allowed, whatever the approvals), { ask } for anywhere else
  * outside the task's folders, or null.
  */
 export function checkPlace(call, confine) {

@@ -1,7 +1,7 @@
 {
   "//": "Merged over the upstream product.json. null removes a key.",
-  "nameShort": "Aatmiq Code",
-  "nameLong": "Aatmiq Code",
+  "nameShort": "ATMIQ Code",
+  "nameLong": "ATMIQ Code",
   "applicationName": "aatmiq-code",
   "dataFolderName": ".aatmiq-code",
   "serverApplicationName": "aatmiq-code-server",

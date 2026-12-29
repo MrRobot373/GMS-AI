@@ -361,7 +361,7 @@ d("Work AI tools", () => {
     expect(t.task.status).toBe("completed");
     expect(t.results[0]).toContain("intranet.example/travel");
     // The test site is on this machine: 127.0.0.1 is under *Internal sites it may open*, so web_fetch
-    // (read by Aatmiq) reads it; any other private or internal address is refused.
+    // (read by ATMIQ) reads it; any other private or internal address is refused.
     expect(t.results[1]).toContain("Hotel rate cap: 9,000 rupees a night.");
     expect(t.results[2]).toMatch(/localhost is an internal name/);
     expect(await t.files()).toContain("travel.md");
@@ -465,7 +465,7 @@ d("Work AI tools", () => {
       expect(t.results[3]).toContain("Travel brief.docx");
       expect(t.results[4]).toMatch(/Saved Travel brief\.docx/);
       expect(t.results[6]).toMatch(/Saved Hotel caps\.xlsx/);
-      // Aatmiq reads both like uploads: the Word table and the spreadsheet rows are searchable.
+      // ATMIQ reads both like uploads: the Word table and the spreadsheet rows are searchable.
       const docs = (await call("GET", `/api/documents?workspaceId=${workspaceId}`)).json as { id: string; name: string }[];
       for (const name of ["Travel brief.docx", "Hotel caps.xlsx"]) {
         const id = docs.find((x) => x.name === name)!.id;

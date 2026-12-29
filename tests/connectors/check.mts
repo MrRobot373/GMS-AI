@@ -1,8 +1,8 @@
 /**
- * Checks every connector in the catalog against the real service, with Aatmiq's own code:
+ * Checks every connector in the catalog against the real service, with ATMIQ's own code:
  *  - open servers (auth "none"): connect, list tools and call one read-only tool;
- *  - OAuth servers: the discovery Aatmiq runs when an admin adds the connector (protected-resource
- *    and authorization-server metadata), and whether Aatmiq can get a client (registration
+ *  - OAuth servers: the discovery ATMIQ runs when an admin adds the connector (protected-resource
+ *    and authorization-server metadata), and whether ATMIQ can get a client (registration
  *    endpoint or client metadata documents for "dynamic"; the expected identity provider for "admin");
  *  - token servers: that they refuse a request without a token.
  * It never registers clients or signs in, so nothing is created at the services.

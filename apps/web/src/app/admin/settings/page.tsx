@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, KeyRound, TriangleAlert } from "lucide-react";
 import Link from "next/link";
@@ -128,7 +129,7 @@ export default function SettingsPage() {
             <div className="mb-3 text-[11px] font-medium tracking-wide text-fg-subtle uppercase">{t("Preview")}</div>
             <div className="flex items-center gap-2">
               <OrgLogo src={logoUrl} className="size-6" />
-              <span className="font-semibold">{form.productName || "Aatmiq"}</span>
+              <span className="font-semibold">{form.productName || PRODUCT_NAME}</span>
             </div>
             <div className="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-[13px]">{t("Summarize this week's tickets")}</div>
             <div className="mt-3 flex items-center gap-2">

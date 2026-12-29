@@ -1,12 +1,13 @@
 /**
  * How the installation is doing (Admin → Health), and alerts to the organization's admins when
- * something breaks: in Aatmiq and by email, once when it starts, a reminder every day while it
+ * something breaks: in ATMIQ and by email, once when it starts, a reminder every day while it
  * lasts, and once when it's fixed.
  *
  * Checks: the database, disk space, people's and projects' storage limits, each model server, Work AI's queue, background jobs, backups
  * (deploy/backup/backup.sh records each run), the network fence for tasks and IDEs, the license
  * and email.
  */
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import { and, document, eq, inArray, lt, model, modelProvider, sql, systemStatus, user, workApproval, workTask, type DB } from "@aatmiq/db";
 import { testProvider } from "@aatmiq/model-gateway";
 import { statfs } from "node:fs/promises";
@@ -99,7 +100,7 @@ async function databaseCheck(db: DB): Promise<Check> {
   }
 }
 
-/** One check per filesystem that holds Aatmiq's data. */
+/** One check per filesystem that holds ATMIQ's data. */
 async function diskChecks(ctx: AppContext): Promise<Check[]> {
   const folders: [string, string | undefined | null][] = [
     [msg("uploads"), ctx.cfg.s3 ? null : ctx.cfg.storageDir],
@@ -520,7 +521,7 @@ export class HealthMonitor {
     return { report, told: told.map((t) => ({ id: t.check.id, kind: t.kind })) };
   }
 
-  /** In Aatmiq for every admin, and one email each when email is set up and alerts are on. */
+  /** In ATMIQ for every admin, and one email each when email is set up and alerts are on. */
   async tell(items: { check: Check; kind: "problem" | "reminder" | "resolved" }[], only?: string[]) {
     const { db, cfg } = this.ctx;
     const admins = await db
@@ -528,7 +529,7 @@ export class HealthMonitor {
       .from(user)
       .where(and(inArray(user.orgRole, ["owner", "admin"]), eq(user.status, "active"), ...(only ? [inArray(user.id, only)] : [])));
     if (admins.length === 0) return;
-    const product = (await getOrg(db))?.productName ?? "Aatmiq";
+    const product = (await getOrg(db))?.productName ?? PRODUCT_NAME;
     const problems = items.filter((i) => i.kind !== "resolved");
     const fixed = items.filter((i) => i.kind === "resolved");
     // Written in English and translated for each reader (the notification when it's read, the email for its recipient).

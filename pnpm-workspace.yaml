@@ -10,5 +10,5 @@ onlyBuiltDependencies:
   - koffi
   - node-pty
   - protobufjs
-  # Aatmiq desktop (apps/desktop): downloads the Electron runtime for this machine.
+  # ATMIQ desktop (apps/desktop): downloads the Electron runtime for this machine.
   - electron

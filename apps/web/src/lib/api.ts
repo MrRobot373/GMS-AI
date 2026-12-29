@@ -1,4 +1,4 @@
-/** Small fetch wrapper for the Aatmiq API (same origin, cookie auth). */
+/** Small fetch wrapper for the ATMIQ API (same origin, cookie auth). */
 export class ApiError extends Error {
   constructor(
     public status: number,

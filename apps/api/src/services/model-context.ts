@@ -1,8 +1,14 @@
-/** Ollama, behind LiteLLM, uses num_ctx as the context window for a call; without it the server's default (often 16K) applies. */
-export function contextRequest(provider: { baseUrl?: string | null }, contextLength: number | null): { num_ctx?: number } {
-  const host = provider.baseUrl ?? "";
+/**
+ * Ollama uses num_ctx as the context window for a call; without it the server's default (often 16K) applies and longer
+ * prompts are cut silently. Sent to Ollama providers, and to OpenAI-compatible servers with Ollama behind them (LiteLLM)
+ * whose host is in OLLAMA_CONTEXT_HOSTS; others may refuse a field they don't know.
+ */
+export function contextRequest(provider: { type?: string | null; baseUrl?: string | null }, contextLength: number | null, ollamaHosts: string[] = []): { num_ctx?: number } {
   if (!contextLength || contextLength <= 0) return {};
-  if (!host.includes("100.107.231.75") && !host.includes("desktop-adr28n2")) return {};
+  if (provider.type !== "ollama") {
+    const url = provider.baseUrl && URL.canParse(provider.baseUrl) ? new URL(provider.baseUrl) : null;
+    if (!url || !ollamaHosts.some((h) => h === url.hostname || h === url.host)) return {};
+  }
   return { num_ctx: contextLength };
 }
 

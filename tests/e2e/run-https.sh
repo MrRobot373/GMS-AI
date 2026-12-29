@@ -43,7 +43,7 @@ api() { curl -sS "${R[@]}" --cacert "$T/root.crt" -b "$T/jar" -c "$T/jar" -H "or
 for _ in $(seq 1 90); do curl -sfk "${R[@]}" "$APP/api/health" >/dev/null 2>&1 && break; sleep 2; done
 "${C[@]}" exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > "$T/root.crt"
 
-check "Aatmiq answers over HTTPS with a certificate from Caddy's authority" 'curl -sf "${R[@]}" --cacert "$T/root.crt" "$APP/api/health" | grep -q ok'
+check "ATMIQ answers over HTTPS with a certificate from Caddy's authority" 'curl -sf "${R[@]}" --cacert "$T/root.crt" "$APP/api/health" | grep -q ok'
 check "plain http redirects to https" '[ "$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "${R[@]}" "http://$HOST:8080/app")" = "308 https://$HOST/app" ]'
 check "the web container isn't published on its own" '[ -z "$(docker port aatmiq-https-test-web-1 2>/dev/null)" ]'
 check "browsers are told to stay on https" 'curl -sI "${R[@]}" --cacert "$T/root.crt" "$APP/login" | grep -qi "strict-transport-security: max-age=31536000"'

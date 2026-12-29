@@ -110,7 +110,7 @@ Login rate limiting and lockout, CSRF protection, secure headers, 12h idle / 30d
 
 | Mode | Who manages LLMs | How it works |
 |---|---|---|
-| **Aatmiq-managed** | **Super Admin** | We set up and operate the org's model servers. The license server pushes a **model config** (providers, models, default parameters). The Org Admin can only enable/disable those models per workspace. |
+| **ATMIQ-managed** | **Super Admin** | We set up and operate the org's model servers. The license server pushes a **model config** (providers, models, default parameters). The Org Admin can only enable/disable those models per workspace. |
 | **Self-managed** | **Org Admin** | The org runs its own Ollama/vLLM/API endpoints. The Org Admin adds providers and models in the portal. The Super Admin's catalog appears as *suggestions*. |
 
 In both modes, **prompts and responses never pass through our cloud.** Only configuration flows down from the license server.
@@ -333,4 +333,4 @@ auth.login / login_failed / logout / 2fa_enabled · user.invited / deactivated /
 1. Workspace Admins **cannot** invite new people to the org. Only Org Admins/Owners invite. Workspace Admins add existing org users to their workspace. (D18)
 2. Default user quota = **workspace budget ÷ member count** (rounded), recalculated when members join or leave, unless an admin has set a manual override for that user. (D19)
 3. Prompt/response logging is **off by default**. When an Org Admin turns it on, every user sees a persistent notice in the app and a one-time acknowledgement dialog. (D20)
-4. Product name = **Aatmiq**. (D16)
+4. Product name = **ATMIQ**. (D16)

@@ -1,5 +1,5 @@
 /**
- * The desktop app (apps/desktop) against a running Aatmiq (run with run-work.sh:
+ * The desktop app (apps/desktop) against a running ATMIQ (run with run-work.sh:
  * E2E_SCRIPT=…/desktop.mjs, after pnpm --filter @aatmiq/desktop build). Drives the real Electron
  * app: the connect screen, signing in, the IDE in its own window, what remote pages may and may
  * not do, and remembering the server. Starts Xvfb when there's no display.
@@ -82,7 +82,7 @@ const stubBrowser = () =>
   });
 const opened = () => app.evaluate(() => globalThis.opened ?? []);
 
-/* ═════════════ Setup (an Aatmiq with an owner and a model) ═════════════ */
+/* ═════════════ Setup (an ATMIQ with an owner and a model) ═════════════ */
 let cookie = "";
 const api = async (method, path, body) => {
   const r = await fetch(`${APP}${path}`, { method, headers: { origin: APP, ...(cookie ? { cookie } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -90,7 +90,7 @@ const api = async (method, path, body) => {
   if (set) cookie = set.split(";")[0];
   return { status: r.status, json: await r.json().catch(() => null) };
 };
-await step("Setup", "An Aatmiq server with an owner and a model for Code", async () => {
+await step("Setup", "An ATMIQ server with an owner and a model for Code", async () => {
   expect((await api("POST", "/api/setup", { orgName: "Acme Labs", name: "Asha Owner", email: "owner@acme.test", password: "correct-horse-battery" })).status === 200, "setup");
   const ws = (await api("GET", "/api/me")).json.workspaces[0].id;
   const p = await api("POST", "/api/admin/providers", { name: "Local vLLM", type: "openai_compatible", baseUrl: `${FAKE}/v1` });
@@ -104,7 +104,7 @@ await step("Setup", "An Aatmiq server with an owner and a model for Code", async
 await step("Connect", "First start: the connect screen explains and checks the address", async () => {
   app = await launch();
   page = watch(await app.firstWindow(), "connect");
-  await page.getByText("Connect to your organization's Aatmiq server").waitFor();
+  await page.getByText("Connect to your organization's ATMIQ server").waitFor();
   expect((await page.title()) === "Connect to your server", `title ${await page.title()}`);
   // The connect screen has its bridge; nothing else.
   expect(await page.evaluate(() => typeof window.aatmiqDesktop?.connect === "function" && typeof require === "undefined" && typeof process === "undefined"), "connect page bridge");
@@ -114,11 +114,11 @@ await step("Connect", "First start: the connect screen explains and checks the a
   await page.getByText("Use https://").waitFor();
   await page.locator("#address").fill(FAKE);
   await page.locator("#go").click();
-  await page.getByText("isn't an Aatmiq server").waitFor();
+  await page.getByText("isn't an ATMIQ server").waitFor();
   await page.screenshot({ path: `${OUT}connect-error.png` });
 });
 
-await step("Connect", "Connects; Aatmiq Code opens and sign-in works as on the web", async () => {
+await step("Connect", "Connects; ATMIQ Code opens and sign-in works as on the web", async () => {
   await page.locator("#address").fill(APP);
   await page.locator("#go").click();
   page = watch(await windowAt(/\/login/), "app");
@@ -133,7 +133,7 @@ await step("Connect", "Connects; Aatmiq Code opens and sign-in works as on the w
 });
 
 /* ═════════════ What pages may do ═════════════ */
-await step("Safety", "Aatmiq's pages get no Node and no app bridge; the server sees the desktop app", async () => {
+await step("Safety", "ATMIQ's pages get no Node and no app bridge; the server sees the desktop app", async () => {
   const r = await page.evaluate(() => ({ require: typeof require, process: typeof process, bridge: typeof window.aatmiqDesktop, ua: navigator.userAgent }));
   expect(r.require === "undefined" && r.process === "undefined" && r.bridge === "undefined", JSON.stringify(r));
   expect(/AatmiqDesktop\/\d/.test(r.ua), `user agent ${r.ua}`);
@@ -160,10 +160,10 @@ await step("Safety", "The clipboard works (the IDE needs it); location and camer
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.focus());
   await page.bringToFront();
   const clip = await page.evaluate(async () => {
-    await navigator.clipboard.writeText("from Aatmiq");
+    await navigator.clipboard.writeText("from ATMIQ");
     return navigator.clipboard.readText();
   });
-  expect(clip === "from Aatmiq", `clipboard: ${clip}`);
+  expect(clip === "from ATMIQ", `clipboard: ${clip}`);
   const geo = await page.evaluate(() => new Promise((r) => navigator.geolocation.getCurrentPosition(() => r("granted"), (e) => r(e.code))));
   expect(geo === 1, `geolocation: ${geo}`);
   const cam = await page.evaluate(() => navigator.mediaDevices.getUserMedia({ video: true }).then(() => "granted", (e) => e.name));
@@ -200,7 +200,7 @@ await step("IDE", "Ctrl+W and Ctrl+N reach the IDE instead of closing or opening
   expect(!ideWindow.isClosed(), "the IDE window closed");
 });
 
-await step("IDE", "The Aatmiq panel (a webview) and a terminal (a WebSocket) work in the window", async () => {
+await step("IDE", "The ATMIQ panel (a webview) and a terminal (a WebSocket) work in the window", async () => {
   await ideWindow.frameLocator("iframe.webview").frameLocator("iframe").getByText("What should we build?").waitFor({ timeout: 40000 });
   await ideWindow.keyboard.press("Control+`");
   await ideWindow.locator(".xterm").first().waitFor({ timeout: 30000 });

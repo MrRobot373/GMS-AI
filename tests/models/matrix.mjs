@@ -157,7 +157,7 @@ const SKILLS = [
 - Save each invoice as Markdown in the \`invoices/\` folder, named \`INV-<year>-<number>.md\`, where number is 4 digits starting at 0001 (for example \`invoices/INV-2026-0001.md\`).
 - Sections, in this order: **Bill to**, an items table with the columns Description | Qty | Unit price | Amount, then **Subtotal**, **VAT (18%)** and **Total**.
 - Payment terms: **Net 15**.
-- From: Aatmiq Services, billing@aatmiq.example.`,
+- From: ATMIQ Services, billing@aatmiq.example.`,
   },
   {
     name: "Brand voice",
@@ -191,8 +191,8 @@ const TESTS = [
   {
     id: "s02-write",
     tools: ["write"],
-    prompt: "Create a file named welcome.txt that contains exactly this line: Welcome to Aatmiq, team!",
-    verify: async (r) => [(await r.file("welcome.txt"))?.trim() === "Welcome to Aatmiq, team!"],
+    prompt: "Create a file named welcome.txt that contains exactly this line: Welcome to ATMIQ, team!",
+    verify: async (r) => [(await r.file("welcome.txt"))?.trim() === "Welcome to ATMIQ, team!"],
   },
   {
     id: "s03-read",

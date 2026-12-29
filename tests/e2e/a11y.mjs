@@ -140,7 +140,7 @@ await check("The skip link works in the admin console too", async () => {
 });
 await check("The model menu opens and closes by keyboard", async () => {
   await ready("/app");
-  const trigger = page.locator("form button", { hasText: /Aatmiq Demo|Auto/ }).first();
+  const trigger = page.locator("form button", { hasText: /ATMIQ Demo|Auto/ }).first();
   await trigger.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("menu").waitFor({ timeout: 3000 });

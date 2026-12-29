@@ -1,10 +1,10 @@
 # Personal data
 
-What Aatmiq keeps about a person, how they get a copy, and how an admin erases them, for
+What ATMIQ keeps about a person, how they get a copy, and how an admin erases them, for
 requests under India's Digital Personal Data Protection Act (DPDP), the GDPR and customer
 contracts.
 
-| Right | In Aatmiq |
+| Right | In ATMIQ |
 |---|---|
 | Access, portability | **Settings → Your data → Download my data** (the person), or **Admin → Users → ⋯ → Download their data** (an admin, for them) |
 | Correction | Settings → Profile (name, job title, instructions); an admin for the email address |
@@ -12,7 +12,7 @@ contracts.
 | Withdrawing consent, leaving | Deactivate (keeps their things, frees nothing) or erase (frees the seat) |
 | Storage limitation | **Admin → Settings → Data & privacy → Delete chats automatically after** N days: chats nobody has touched for that long are deleted within the hour (temporary chats always after a day) |
 
-Your people need a notice saying what Aatmiq stores about them and who can see it: there's a
+Your people need a notice saying what ATMIQ stores about them and who can see it: there's a
 template in [legal/STAFF-NOTICE.md](../legal/STAFF-NOTICE.md).
 
 ## The download

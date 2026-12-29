@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@aatmiq/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Art, type ArtName } from "@/components/art/art";
@@ -11,7 +12,7 @@ import { useT } from "@/i18n";
 export function SystemPage({ art, eyebrow, title, children, actions }: { art: ArtName; eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode }) {
   const t = useT();
   const { data } = usePublicStatus();
-  const product = data?.org.productName ?? "Aatmiq";
+  const product = data?.org.productName ?? PRODUCT_NAME;
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-4 py-12 text-center">
       <Link href="/" className="mb-6 flex items-center gap-2" aria-label={t("{product} home", { product })}>

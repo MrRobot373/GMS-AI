@@ -256,7 +256,7 @@ d("SAML single sign-on", () => {
     expect((await samlLogin(email, { tweak: (b) => idp.respond({ email, ...b, status: "urn:oasis:names:tc:SAML:2.0:status:Responder" }) })).error, "refused").toContain("refused the sign-in");
   });
 
-  it("a sign-in started at the provider (its app tile) is started again from Aatmiq", async () => {
+  it("a sign-in started at the provider (its app tile) is started again from ATMIQ", async () => {
     const acs = `${APP_URL}/api/auth/sso/${connId}/acs`;
     const tile = idp.respond({ email: "dev@acme.test", acs, audience: `${APP_URL}/api/auth/sso/${connId}/metadata` });
     expect(await post(tile, null)).toBe(`/api/auth/sso/${connId}/start`);
@@ -287,7 +287,7 @@ d("SAML single sign-on", () => {
     expect(elsewhere.statusCode).toBe(403);
   });
 
-  it("single logout: signing out of Aatmiq signs out at the provider too, with a signed request", async () => {
+  it("single logout: signing out of ATMIQ signs out at the provider too, with a signed request", async () => {
     // The provider's logout address comes with its metadata; ours, with our signing certificate, with ours.
     const m = (await call(owner, "POST", "/api/admin/sso/saml-metadata", { url: idp.metadataUrl })).json;
     expect(m.sloUrl).toBe(idp.sloUrl);
@@ -320,7 +320,7 @@ d("SAML single sign-on", () => {
     expect((await call(pw, "GET", "/api/me")).status).toBe(401);
   });
 
-  it("single logout: the provider signs someone out of Aatmiq, with signed requests only", async () => {
+  it("single logout: the provider signs someone out of ATMIQ, with signed requests only", async () => {
     const slo = `${APP_URL}/api/auth/sso/${connId}/slo`;
     const a = await samlLogin("dev@acme.test");
     const b = await samlLogin("dev@acme.test");

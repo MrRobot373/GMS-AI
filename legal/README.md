@@ -13,17 +13,17 @@
 | [EULA.md](EULA.md) | The software license agreement: license per installation and seat, license keys and check-ins, what happens when a license lapses, customer data, AI output, fees, support, warranties, liability, term | Each customer, with every Order |
 | [PRIVACY.md](PRIVACY.md) | Our own privacy notice: the personal data **we** hold (buyers' contact details, license check-ins, license-server logs, support) | Published on the website; linked from Orders |
 | [DPA.md](DPA.md) | Data processing addendum for when we do touch a customer's personal data: support sessions, files sent to us, services on their systems | Customers who ask for one (most larger ones will) |
-| [STAFF-NOTICE.md](STAFF-NOTICE.md) | A template customers adapt and give their own staff: what Aatmiq stores about them, who can see it, their rights | Given to customers during onboarding |
+| [STAFF-NOTICE.md](STAFF-NOTICE.md) | A template customers adapt and give their own staff: what ATMIQ stores about them, who can see it, their rights | Given to customers during onboarding |
 | [THIRD-PARTY.md](THIRD-PARTY.md) | Every open-source component and AI model we ship or set up, their licenses, what each asks of us, and the written offer for source code | Ships with every release |
 | [third-party/npm-packages.md](third-party/npm-packages.md) | The generated list of every npm package (version, license, source) in the API, web app and desktop app | Ships with every release |
 | [third-party/licenses/](third-party/licenses/) | Full texts of the GPL, LGPL, MPL and AGPL, which the notices refer to | Ships with every release |
-| [third-party/code-oss-LICENSE.txt](third-party/code-oss-LICENSE.txt) | The MIT license of Code-OSS / OpenVSCode Server (Aatmiq Code), with the trademark note | Ships in the API image |
+| [third-party/code-oss-LICENSE.txt](third-party/code-oss-LICENSE.txt) | The MIT license of Code-OSS / OpenVSCode Server (ATMIQ Code), with the trademark note | Ships in the API image |
 
 ## Placeholders to fill in
 
 | Placeholder | Meaning | In |
 |---|---|---|
-| `[COMPANY]` | The legal name of the company selling Aatmiq | EULA, privacy, DPA, third-party |
+| `[COMPANY]` | The legal name of the company selling ATMIQ | EULA, privacy, DPA, third-party |
 | `[COMPANY ADDRESS]` | Registered office | EULA, privacy |
 | `[COMPANY REGISTRATION]` | CIN (or registration number elsewhere) | EULA |
 | `[LEGAL EMAIL]` | Where legal notices and source-code requests go | EULA, third-party |

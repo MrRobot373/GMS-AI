@@ -1,6 +1,6 @@
 # Image prompts, one by one
 
-Every picture in Aatmiq, with the full prompt to paste into an image tool (ChatGPT, Midjourney, Firefly, FLUX…), the shape to ask for, and the file name to save it under. Generated from `design/image-prompts.md` by `node scripts/generate-images.mjs prompts`.
+Every picture in ATMIQ, with the full prompt to paste into an image tool (ChatGPT, Midjourney, Firefly, FLUX…), the shape to ask for, and the file name to save it under. Generated from `design/image-prompts.md` by `node scripts/generate-images.mjs prompts`.
 
 **How to use it**
 

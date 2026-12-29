@@ -1,10 +1,10 @@
-# Open-source software and AI models in Aatmiq
+# Open-source software and AI models in ATMIQ
 
 > **Draft for legal review.** Facts are from the code as of this release; the obligations are our
 > reading of each license, to be confirmed by counsel. Placeholders like [COMPANY] are in
 > [README.md](README.md).
 
-Aatmiq itself is proprietary software of [COMPANY], licensed under the [license agreement](EULA.md).
+ATMIQ itself is proprietary software of [COMPANY], licensed under the [license agreement](EULA.md).
 It is built on, ships with, or sets up the open-source software and models below. Nothing here
 limits the rights each component's own license gives you.
 
@@ -12,8 +12,8 @@ limits the rights each component's own license gives you.
 
 | Part | Full texts |
 |---|---|
-| The API image (`aatmiq-api`) | `/app/THIRD_PARTY_NOTICES.txt` (the API's npm packages); `/opt/work-engine/THIRD_PARTY_NOTICES.txt` (the Work AI agent runtime); `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` (Aatmiq Code); `/usr/share/doc/*/copyright` (Debian packages); each Python package's `*.dist-info` |
-| The web image (`aatmiq-web`) | `/app/apps/web/public/third-party-notices.txt`, also served by every installation at `https://<your Aatmiq>/third-party-notices.txt` |
+| The API image (`aatmiq-api`) | `/app/THIRD_PARTY_NOTICES.txt` (the API's npm packages); `/opt/work-engine/THIRD_PARTY_NOTICES.txt` (the Work AI agent runtime); `/opt/aatmiq-code/THIRD_PARTY_NOTICES.txt` (ATMIQ Code); `/usr/share/doc/*/copyright` (Debian packages); each Python package's `*.dist-info` |
+| The web image (`aatmiq-web`) | `/app/apps/web/public/third-party-notices.txt`, also served by every installation at `https://<your ATMIQ>/third-party-notices.txt` |
 | The desktop app | `LICENSE.electron.txt` and `LICENSES.chromium.html` next to the app (Electron and Chromium) |
 | Every release and the offline bundle | this folder (`legal/`), including [third-party/npm-packages.md](third-party/npm-packages.md), the list of every npm package with its version and license |
 
@@ -27,7 +27,7 @@ isn't one we've accepted.
 |---|---|---|---|
 | npm packages (API, web app, desktop) | 556 | MIT 464, Apache-2.0 41, ISC 24, BSD 14, and a few others | Keep the copyright notices and license texts with the software: done in the notices files above |
 | npm packages (Work AI agent runtime) | 535 | Mostly MIT and Apache-2.0 | Same |
-| npm packages (Aatmiq Code) | 113 | Mostly MIT | Same, plus Code-OSS's own MIT license (in its notices file) |
+| npm packages (ATMIQ Code) | 113 | Mostly MIT | Same, plus Code-OSS's own MIT license (in its notices file) |
 
 Components that need more than a notice:
 
@@ -53,7 +53,7 @@ Debian 12 ("bookworm") with Node.js 22, plus:
 | yt-dlp (lesson videos without a YouTube key) | Unlicense (public domain) | Installed with pip without its optional extras, run as a separate program; <https://github.com/yt-dlp/yt-dlp>. The way it's used follows Agent-Reach (MIT), whose code isn't included |
 | Docker CLI (container mode) | Apache-2.0 | Static binary from docker.com |
 | DeepSeek Harness (the Work AI agent runtime) | MIT | <https://github.com/deepseek-ai> |
-| OpenVSCode Server / Code-OSS (Aatmiq Code) | MIT | Visual Studio Code is a Microsoft product; Aatmiq Code isn't, and uses the Open VSX registry |
+| OpenVSCode Server / Code-OSS (ATMIQ Code) | MIT | Visual Studio Code is a Microsoft product; ATMIQ Code isn't, and uses the Open VSX registry |
 | Fonts Liberation, Noto Color Emoji | OFL-1.1 | For the browser and documents the agent makes |
 
 ## Inside the web image
@@ -67,7 +67,7 @@ copied into `apps/web/src/lib/brand-icons.ts` by `scripts/brand-icons.mjs`. The 
 trademarks of their owners and are shown only to name the app a connector talks to; no
 endorsement is implied. Apps Simple Icons doesn't carry are shown by their initial.
 
-## Services Compose runs next to Aatmiq
+## Services Compose runs next to ATMIQ
 
 These come from their publishers' registries: your server downloads them directly, so we don't
 distribute them, except inside the **offline bundle**, which carries the images as they are.

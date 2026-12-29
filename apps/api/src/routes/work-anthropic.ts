@@ -97,7 +97,7 @@ export async function workAnthropicRoutes(app: FastifyInstance, ctx: AppContext)
     return { input_tokens: estimateTokens(JSON.stringify([b.system ?? "", b.messages ?? [], b.tools ?? []])) };
   });
 
-  const modelInfo = { type: "model", id: "aatmiq", display_name: "Aatmiq model", created_at: "2026-01-01T00:00:00Z" };
+  const modelInfo = { type: "model", id: "aatmiq", display_name: "ATMIQ model", created_at: "2026-01-01T00:00:00Z" };
   app.get(`${BASE}/models`, internal, async (req, reply) => {
     if (!tokenOf(req)) {
       const e = refuse(401, "This task isn't running.");

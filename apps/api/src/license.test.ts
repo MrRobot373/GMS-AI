@@ -84,7 +84,7 @@ d("Licensed deployment", () => {
     const owner = { orgName: "Acme Labs", name: "Owner", email: "o@lic.test", password: "correct-horse-battery" };
     expect((await call("POST", "/api/setup", owner)).status).toBe(400);
     const bad = await call("POST", "/api/setup", { ...owner, licenseKey: forged });
-    expect(bad.json.error).toContain("wasn't issued by Aatmiq");
+    expect(bad.json.error).toContain("isn't valid for this product");
     const key = await mint({});
     expect((await call("POST", "/api/public/license/preview", { key })).json).toMatchObject({ customer: "Acme Labs", seats: 2, accent: "#A78BFA" });
     expect((await call("POST", "/api/setup", { ...owner, licenseKey: key })).status).toBe(200);
