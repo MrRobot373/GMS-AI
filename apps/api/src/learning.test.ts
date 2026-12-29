@@ -3,7 +3,7 @@
  * course and a fake YouTube Data API: generation and validation, saved lessons that aren't
  * regenerated on open, versions, progress, owner-only access, malformed output, videos.
  */
-import { course, courseLesson, eq, usageEvent, youtubeCache } from "@aatmiq/db";
+import { and, course, courseLesson, eq, usageEvent, youtubeCache } from "@aatmiq/db";
 import { lessonSchema, parseModelJson } from "@aatmiq/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startHarness, type Harness } from "../test/gem-harness";
@@ -270,6 +270,22 @@ d("GEM AI Learning", () => {
     await h.app.learning.idle();
     const [after] = await h.db.select().from(course).where(eq(course.id, c!.id));
     expect(after!.status).toBe("ready");
+  });
+
+  it("a restart goes on with the lesson being written and the ones waiting their turn, and leaves the rest alone", async () => {
+    const [c] = await h.db.insert(course).values({ workspaceId: h.workspaceId, userId: h.ids.bob, topic: "Recovered lessons", level: "basic", title: "Recovered lessons" }).returning();
+    await h.app.learning.recover();
+    await h.app.learning.idle();
+    const rows = () => h.db.select().from(courseLesson).where(eq(courseLesson.courseId, c!.id)).orderBy(courseLesson.ordinal);
+    expect((await rows()).length).toBeGreaterThan(2);
+    const set = (ordinal: number, v: Partial<typeof courseLesson.$inferInsert>) => h.db.update(courseLesson).set(v).where(and(eq(courseLesson.courseId, c!.id), eq(courseLesson.ordinal, ordinal)));
+    await set(0, { status: "generating", stage: "writing", content: null });
+    await set(1, { status: "pending", stage: "queued" });
+    await h.app.learning.recover();
+    await h.app.learning.idle();
+    const after = await rows();
+    expect(after.slice(0, 3).map((l) => [l.status, l.stage])).toEqual([["ready", null], ["ready", null], ["pending", null]]);
+    expect(after[0]!.content).not.toBeNull();
   });
 
   it("deleting a course removes its lessons and progress", async () => {

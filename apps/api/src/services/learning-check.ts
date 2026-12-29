@@ -361,7 +361,7 @@ const CHECK_SHAPE = [
  * marked as data, and none able to close its block (the lesson was written from the pages too).
  * `header` names the course, topic, level and lesson.
  */
-export function checkMessages(o: { product: string; header: string[]; lesson: LessonContent; sources: WebResult[]; lookups: ReferenceLookup[]; facts?: string[]; reports?: string[] }): ChatMessage[] {
+export function checkMessages(o: { product: string; header: string[]; lesson: LessonContent; sources: WebResult[]; lookups: ReferenceLookup[]; facts?: string[]; reports?: string[]; proof?: string[] }): ChatMessage[] {
   const lookups = o.lookups.length
     ? o.lookups
         .map((r, i) =>
@@ -387,7 +387,9 @@ export function checkMessages(o: { product: string; header: string[]; lesson: Le
         "- References: keep only books, standards and application notes that exist with that title and author. The reference lookups show what a web search found for each one. Remove a reference that can't be confirmed, or replace it with a real one that the sources mention.",
         "- Specific claims: some sources were found by searching the lesson's most specific claims (exact values, limits, counter and state rules, field sizes, which rule applies where, names in code). Check each such claim against them, and don't let a claim stand because it sounds right: a wrong rule stated confidently is the worst error a lesson can have.",
         "- Code: every register, structure, field, function, constant and API call must exist on the platform named, spelled as its documentation spells it; check them against the sources and what you know for certain. Correct code that uses names that don't exist, and code that wouldn't compile or run (undeclared variables, wrong types, shifts past the width, missing calls).",
-        "- The quiz: exactly one option is right, \"answer\" is its index (0 for the first), and \"why\" is correct. The exercises: each hint and solution is correct.",
+        "- The quiz: exactly one option is right, \"answer\" is its index (0 for the first), and \"why\" is correct. The exercises: each hint and solution is correct. The text, the key and \"why\" must say the same thing.",
+        "- Results, when there are <results>: the lesson's code was run, its quiz answered without the key and its problems worked again. Go through every line of them: what was run is a fact, and each difference is a mistake in the lesson or in the second answer. Settle each one; never leave one out.",
+        "- Dimensions: work out the unit of each formula's right side; it must be the unit of its left side.",
         "Rules:",
         `- Make each correction as an edit: the part's name in the lesson (${CHANGEABLE.join(", ")}), the exact text to find in it, copied character for character from the lesson and long enough to occur only once (a sentence or a code line), and what replaces it. Several edits may be in one part. Keep each edit short: never rewrite a whole part to change a few words.`,
         `- Use "changes" only for what an edit can't do (a quiz question's "answer" index, adding or removing a list item, a reference to remove): the part written out whole with the correction made. Leave out every part that's right; don't shorten a part you correct.`,
@@ -410,6 +412,8 @@ export function checkMessages(o: { product: string; header: string[]; lesson: Le
         "<lesson>",
         asData(JSON.stringify(o.lesson, null, 1)),
         "</lesson>",
+        // What came of trying it (lesson-proof.ts proofBlock).
+        ...(o.proof ?? []),
         "",
         o.sources.length ? `Web sources for this lesson, numbered [1] to [${o.sources.length}]:\n<sources>\n${sourcesBlock(o.sources)}\n</sources>` : "There are no web sources for this lesson: check it against what you know for certain.",
         ...(lookups ? ["", "Reference lookups: one web search for each reference the lesson cites (its title and author).", "<reference_lookups>", lookups, "</reference_lookups>"] : []),

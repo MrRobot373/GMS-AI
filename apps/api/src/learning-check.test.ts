@@ -6,7 +6,7 @@
  * sent back once; a checker or a search that fails never fails the lesson; "Check this lesson" as
  * a new version, the owner's alone; links only from the provider; the check switched off.
  */
-import { courseLesson, eq, sql, usageEvent, workspace } from "@aatmiq/db";
+import { courseLesson, eq, isNotNull, or, sql, usageEvent, workspace } from "@aatmiq/db";
 import { lessonCheckSchema, lessonSchema, parseModelJson, stripUrls } from "@aatmiq/shared";
 import { strFromU8, unzipSync } from "fflate";
 import { createServer, type Server } from "node:http";
@@ -341,13 +341,13 @@ d("checked lessons", () => {
   let h: Harness;
   let server: Server;
   const stageNow = async () => {
-    const rows = await h.db.select({ stage: courseLesson.stage }).from(courseLesson).where(eq(courseLesson.status, "generating"));
+    const rows = await h.db.select({ stage: courseLesson.stage }).from(courseLesson).where(or(eq(courseLesson.status, "generating"), isNotNull(courseLesson.stage)));
     return rows[0]?.stage ?? null;
   };
   const web = fakeWeb(stageNow);
   const noYtDlp: YtDlpRunner = async () => ({ code: 127, stdout: "", stderr: "not installed" });
   /** Every request the fake model server got, with the lesson's stage at that moment. */
-  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "facts" | "claims" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
+  const seen: { model: string; kind: "judge" | "outline" | "lesson" | "check" | "queries" | "latest" | "facts" | "claims" | "solve" | "other"; system: string; user: string; messages: { role: string; content: string }[]; stage: string | null }[] = [];
   const ids: Record<string, string> = {};
   let courseId = "";
   /** Every check answers in prose (the check fails), or never answers. */
@@ -367,11 +367,12 @@ d("checked lessons", () => {
         const system = messages[0]?.content ?? "";
         const user = messages.find((m) => m.role === "user")?.content ?? "";
         const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(user)?.[1]?.trim() ?? "";
-        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : system.includes("<<GEM:FACTS>>") ? "facts" : system.includes("<<GEM:CLAIMS>>") ? "claims" : "other";
+        const kind = system.startsWith("You rate how hard") ? "judge" : system.includes("<<GEM:OUTLINE>>") ? "outline" : system.includes("<<GEM:LESSON>>") ? "lesson" : system.includes("<<GEM:CHECK>>") ? "check" : system.includes("<<GEM:QUERIES>>") ? "queries" : system.includes("<<GEM:LATEST>>") ? "latest" : system.includes("<<GEM:FACTS>>") ? "facts" : system.includes("<<GEM:CLAIMS>>") ? "claims" : system.includes("<<GEM:SOLVE>>") ? "solve" : "other";
         seen.push({ model: body.model, kind, system, user, messages, stage: kind === "lesson" || kind === "check" ? await stageNow() : null });
         if (kind === "check" && hangChecks) return;
         let answer = "";
         if (kind === "judge") answer = "medium";
+        else if (kind === "solve") answer = JSON.stringify({ quiz: [], problems: [{ n: 1, values: [{ what: "current", expression: "12 / 4", unit: "A" }], answer: "3 A" }] });
         else if (kind === "claims") answer = JSON.stringify({ queries: ["resistor current claim-check rating"] });
         else if (kind === "queries" && field("Topic").startsWith("NOQ")) answer = "Here are some searches you could try.";
         else if (kind === "queries" && field("Topic").startsWith("LISTQ")) answer = '["resistor colour code", "resistor tolerance values"]';
@@ -538,11 +539,30 @@ d("checked lessons", () => {
 
     // The checker is metered under Learning against the person's budget, like the writer.
     const usage = (await h.db.select().from(usageEvent).where(eq(usageEvent.userId, h.ids.alice))).filter((u) => u.section === "learning");
-    expect(usage.filter((u) => u.modelId === ids["adv-1"]).map((u) => u.status)).toEqual(["ok"]);
+    expect(usage.filter((u) => u.modelId === ids["adv-1"]).map((u) => u.status)).toEqual(["ok", "ok"]); // its problems solved again, then the check
     expect(usage.filter((u) => u.modelId === ids["std-1"])).toHaveLength(2);
   });
 
+  it("the lesson can be read while it's checked, and a restart in the middle picks the check up again", async () => {
+    const [row] = await h.db.select().from(courseLesson).where(eq(courseLesson.courseId, courseId)).orderBy(courseLesson.ordinal);
+    await h.db.update(courseLesson).set({ stage: "checking", content: WRITTEN("Current in a resistor") as never, verification: null }).where(eq(courseLesson.id, row!.id));
+    const reading = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}/lessons/0`)).json;
+    expect(reading).toMatchObject({ status: "ready", stage: "checking", content: { workedExample: { answer: "I = 4 A" } } });
+    // Asked for by hand meanwhile: the one on its way is enough.
+    expect((await h.call(h.alice, "POST", `/api/learning/courses/${courseId}/lessons/0/check`)).json).toEqual({ ok: true, status: "checking" });
+    const before = seen.length;
+    await h.app.learning.recover();
+    await h.app.learning.idle();
+    const after = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}/lessons/0`)).json;
+    expect(after).toMatchObject({ stage: null, version: row!.version, content: { workedExample: { answer: "I = 3 A" } }, verification: { status: "corrected", proof: { problems: 1, code: [] } } });
+    // The checker was given the problems worked again, and not by itself: solved without the lesson's answer.
+    const sent = seen.slice(before);
+    expect(sent.find((s) => s.kind === "check")!.user).toContain("current: 12 / 4 = 3 A");
+    expect(sent.find((s) => s.kind === "solve")!.user).not.toContain("I = 4 A");
+  });
+
   it("a calculation that doesn't come out goes back to the checker once; what's still wrong is recorded", async () => {
+    const used = (await h.db.select().from(usageEvent).where(eq(usageEvent.modelId, ids["adv-1"]!))).length;
     const { lesson: l, sent } = await newCourse("CHECK-CALC circuits");
     const checks = sent.filter((s) => s.kind === "check");
     expect(checks).toHaveLength(2);
@@ -556,9 +576,9 @@ d("checked lessons", () => {
       { label: "Power", expression: "12 * 3", claimed: 40, computed: 36, ok: false },
     ]);
     expect(v.issues.at(-1)).toEqual({ part: "other", problem: "Power: 12 * 3 comes to 36, but the lesson says 40.", fix: "Not corrected: check this value before you rely on it.", severity: "high", sources: [], open: true });
-    // Both rounds are metered.
+    // Both rounds are metered, and the solving before them.
     const usage = (await h.db.select().from(usageEvent).where(eq(usageEvent.modelId, ids["adv-1"]!))).length;
-    expect(usage).toBe(3);
+    expect(usage - used).toBe(3);
   });
 
   it("a checker that fails leaves the lesson ready, as written, and not checked, with the reason", async () => {
@@ -574,7 +594,7 @@ d("checked lessons", () => {
     // The sources found are still listed (the lesson's four, and the claim search's page).
     expect(l.verification.sources).toHaveLength(5);
     const tried = (await h.db.select().from(usageEvent).where(eq(usageEvent.modelId, ids["adv-1"]!))).slice(before);
-    expect(tried.map((u) => u.status)).toEqual(["error", "error"]);
+    expect(tried.map((u) => u.status)).toEqual(["ok", "error", "error"]);
     // In the person's language.
     const res = await h.app.inject({ method: "GET", url: `/api/learning/courses/${id}/lessons/0`, headers: { origin: APP_URL, cookie: `${h.alice.cookie}; aatmiq_lang=hi` } });
     expect(res.json().verification.reason).toBe("जाँचने वाले मॉडल का उत्तर दोनों बार ज़रूरी प्रारूप में नहीं था, इसलिए पाठ जैसा लिखा गया था वैसा ही दिखाया गया है।");
@@ -632,7 +652,7 @@ d("checked lessons", () => {
 
   it("Check this lesson: a new version, videos kept, the owner's alone and counted like a new version", async () => {
     const video = { videoId: "AAAAAAAAAA1", title: "Ohm's law in 10 minutes", channel: "Circuits", durationSeconds: 600 };
-    const [v1] = await h.db.select().from(courseLesson).where(eq(courseLesson.courseId, courseId));
+    const [v1] = await h.db.select().from(courseLesson).where(eq(courseLesson.courseId, courseId)).orderBy(courseLesson.ordinal);
     await h.db.update(courseLesson).set({ videos: [video], videosNote: null }).where(eq(courseLesson.id, v1!.id));
 
     for (const who of [h.bob, h.owner]) expect((await h.call(who, "POST", `/api/learning/courses/${courseId}/lessons/0/check`)).status).toBe(404);
@@ -646,8 +666,8 @@ d("checked lessons", () => {
     await h.app.learning.idle();
     const sent = seen.slice(before);
     // Research (its searches written by the fast model) and a check; nothing rewritten.
-    expect(sent.map((s) => s.kind)).toEqual(["queries", "claims", "check"]);
-    expect(sent[2]!.stage).toBe("checking");
+    expect(sent.map((s) => s.kind).sort()).toEqual(["check", "claims", "queries", "solve"]);
+    expect(sent.find((s) => s.kind === "check")!.stage).toBe("checking");
     expect(web.searches.some((s) => s.stage === "researching")).toBe(true);
     const l = (await h.call(h.alice, "GET", `/api/learning/courses/${courseId}/lessons/0`)).json;
     expect(l.version).toBe(2);

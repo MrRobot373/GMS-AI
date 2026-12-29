@@ -592,7 +592,7 @@ function LessonReader({ courseId, ordinal, total, onGo }: { courseId: string; or
             )}
             {/* The check works on the current version, so it's offered only there. */}
             {l.canCheck && l.current && (
-              <Button variant="ghost" onClick={() => check.mutate()} loading={check.isPending} disabled={!!newer}>
+              <Button variant="ghost" onClick={() => check.mutate()} loading={check.isPending} disabled={!!newer || l.stage === "checking"}>
                 <ShieldCheck className="size-3.5" /> {t("Check this lesson")}
               </Button>
             )}
@@ -706,7 +706,7 @@ function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: st
       {/* 1. Title and objectives */}
       <header>
         <h1 className="font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">{c.title}</h1>
-        {l.verification && <CheckBadges v={l.verification} onOpen={() => setCheckOpen(true)} />}
+        {l.verification && <CheckBadges v={l.verification} checking={l.stage === "checking"} onOpen={() => setCheckOpen(true)} />}
         <div className="mt-4 rounded-xl border border-border bg-surface p-4">
           <div className="mb-2 flex items-center gap-2 text-[13px] font-medium text-fg">
             <Target className="size-4 text-fg-subtle" /> {t("You'll be able to")}
@@ -893,11 +893,11 @@ function LessonBody({ l, courseId, onQuizDone }: { l: LessonDetail; courseId: st
       {/* 11. Quiz: marked here, the best score kept */}
       {(c.quiz?.length ?? 0) > 0 && (
         <Part n={11} icon={<GraduationCap />} title={t("Quiz")}>
-          <Quiz key={`${l.id}-quiz`} questions={c.quiz!} best={l.state?.quizBest ?? null} bestOf={l.state?.quizTotal ?? null} onDone={onQuizDone} />
+          <Quiz key={`${l.id}-quiz-${l.verification?.checkedAt ?? ""}`} questions={c.quiz!} best={l.state?.quizBest ?? null} bestOf={l.state?.quizTotal ?? null} onDone={onQuizDone} />
         </Part>
       )}
 
-      {l.verification && <CheckDetails v={l.verification} open={checkOpen} onToggle={setCheckOpen} />}
+      {l.verification && <CheckDetails v={l.verification} checking={l.stage === "checking"} open={checkOpen} onToggle={setCheckOpen} />}
     </div>
   );
 }
@@ -1281,7 +1281,7 @@ function VideoCard({ v, busy, onRate }: { v: LessonVideo; busy: boolean; onRate:
 }
 
 /** "Checked", "Checked · 3 corrections" or "Not checked" by the title; they open the details below. */
-function CheckBadges({ v, onOpen }: { v: LessonVerification; onOpen: () => void }) {
+function CheckBadges({ v, checking, onOpen }: { v: LessonVerification; checking: boolean; onOpen: () => void }) {
   const t = useT();
   const fixed = v.issues.filter((i) => !i.open).length;
   const open = v.issues.length - fixed;
@@ -1299,7 +1299,11 @@ function CheckBadges({ v, onOpen }: { v: LessonVerification; onOpen: () => void 
         </a>
       )}
       <a href="#lesson-check" onClick={onOpen} className={link}>
-        {v.status === "not_checked" ? (
+        {checking ? (
+          <Badge>
+            <Loader2 className="size-3 animate-spin" /> {t("Checking…")}
+          </Badge>
+        ) : v.status === "not_checked" ? (
           <Badge tone="warning">
             <ShieldAlert className="size-3" /> {t("Not checked")}
           </Badge>
@@ -1322,7 +1326,7 @@ const fmtNum = (v: number) => String(Number(v.toPrecision(6)));
 const subhead = "mb-2 text-[12px] font-medium tracking-wide text-fg-subtle uppercase";
 
 /** How this lesson was checked: model and date, corrections, arithmetic and the web sources. */
-function CheckDetails({ v, open, onToggle }: { v: LessonVerification; open: boolean; onToggle: (open: boolean) => void }) {
+function CheckDetails({ v, checking, open, onToggle }: { v: LessonVerification; checking: boolean; open: boolean; onToggle: (open: boolean) => void }) {
   const t = useT();
   // What the sources were for: writing and checking it, checking it later ("Check this lesson"), or only writing it (the check didn't run).
   const sourcesLine = (n: number, provider: string) =>
@@ -1345,7 +1349,7 @@ function CheckDetails({ v, open, onToggle }: { v: LessonVerification; open: bool
           <div className="space-y-1 text-fg-muted">
             {v.status === "not_checked" ? (
               <p>
-                {t("This lesson wasn't checked.")} {v.reason}
+                {!checking && t("This lesson wasn't checked.")} {v.reason}
               </p>
             ) : (
               <p>{t("Checked by {model} on {date}.", { model: v.model ?? t("the Advanced model"), date: t.date(v.checkedAt, { day: "numeric", month: "long", year: "numeric" }) })}</p>
@@ -1389,6 +1393,24 @@ function CheckDetails({ v, open, onToggle }: { v: LessonVerification; open: bool
           ) : v.status !== "not_checked" ? (
             <p className="text-fg-muted">{t("Nothing needed correcting.")}</p>
           ) : null}
+
+          {v.proof && (v.proof.code.length > 0 || v.proof.quiz || v.proof.problems > 0) && (
+            <div>
+              <h3 className={subhead}>{t("Tried out")}</h3>
+              <ul className="space-y-1 text-fg-muted">
+                {v.proof.quiz && <li>{t("Quiz answered without seeing the key: {agreed} of {asked} agreed.", v.proof.quiz)}</li>}
+                {v.proof.problems > 0 && <li>{t.n(v.proof.problems, "{n} problem worked again from its statement.", "{n} problems worked again from their statements.")}</li>}
+                {v.proof.code.map((x, k) => (
+                  <li key={k} className="flex items-start gap-1.5">
+                    {x.ok === true ? <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden /> : x.ok === false ? <X className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden /> : <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" aria-hidden />}
+                    <span>
+                      {x.label}: {x.ok === true ? t("run, and it came out as the lesson says") : x.ok === false ? t("run, and it didn't come out as the lesson says") : t("couldn't be run here")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {v.calc.length > 0 && (
             <div>

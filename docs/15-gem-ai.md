@@ -1,5 +1,9 @@
 # GEM AI: Learning, Calculators and Knowledge
 
+> **Learning is hidden by default.** It shows only when the server sets `LEARNING_ENABLED=true` (in `.env`) and is
+> restarted; otherwise the sidebar, admin switches and its settings leave it out, its API refuses, and unfinished lessons
+> wait. The code and every saved course are kept.
+
 GEM AI is the Aatmiq engine (Chat, Work AI and Code, unchanged) with three engineering modules on
 top. They share one sidebar, one sign-in, one admin console and the same models and token budgets.
 
@@ -32,7 +36,7 @@ Org admins always have every module that's switched on. The same settings page h
   [Rated videos](#rated-videos).
 - **Web search**: the provider chat and lessons search with, its server or key, a *Test* button,
   and switches: *Let people search the web in chat* and *Lesson checks* (both on by default), and,
-  under lesson checks, *Check every lesson automatically* (off by default). See [Web search](#web-search).
+  under lesson checks, *Check every lesson automatically* (on by default). See [Web search](#web-search).
 
 ## Web search
 
@@ -256,12 +260,21 @@ its sources. When the research finds nothing, or fails, the outline is designed 
 ### Checked lessons
 
 With *Lesson checks* on (the default), each lesson is written from web sources, and a second, stronger
-model checks it (`services/learning-check.ts`): before each new lesson is shown (*Check every lesson
-automatically*, on by default since 10 Dec), and whenever someone presses *Check this lesson*. A check
-adds minutes to each lesson, but on an advanced course (CAN, 10 Dec) unchecked lessons carried about two
+model checks it (`services/learning-check.ts`): each new one (*Check every lesson automatically*, on by
+default), and whenever someone presses *Check this lesson*. The automatic check comes **after** the lesson
+is there to read: it shows *Checking…*, and the corrections are made in the same version a few minutes
+later, one lesson of a course at a time beside the writing of the next. Until 28 Dec people waited for the
+check, so it got switched off, and of 166 lessons on one server 154 had never been checked. On an advanced course (CAN, 10 Dec) unchecked lessons carried about two
 technical errors each, and the check corrected them where its sources covered them. A lesson written
 without the check (automatic checks switched off) is marked *Not checked* ("Lessons are checked when
 someone asks: use Check this lesson.") and keeps the sources it was written from.
+
+Before any of that, faults with one right answer are put right in every written lesson without a model
+(`services/lesson-tidy.ts`), so they don't depend on one following an instruction: the quiz's right answers
+are spread evenly over the places (models favour one: 67 of 98 were B), the texts that name an option's
+letter following it; a table without its `|---|` row gets it; a long paragraph that repeats one of this lesson
+or of the course's others, the same or nearly, is taken out; code and file-name patterns listed as
+"equations" are left out; and so is an exercise that is the worked example again.
 
 1. **Sources** (when web search is set up): three searches written by one small call on the fast
    tier (`queryMessages`, metered under Learning, 45 seconds at most): 3 to 8 precise keywords
@@ -287,7 +300,20 @@ someone asks: use Check this lesson.") and keeps the sources it was written from
    their text, and to name only books and standards it's sure exist, preferably ones the sources
    mention. It writes in the language of the course topic (a Hindi topic gets Hindi lessons), with
    thinking off: a long lesson leaves no room for reasoning in its 20,000-token reply.
-3. **The check**: one call on the person's Advanced-tier model. The router is asked for a hard
+3. **Tried out** (`services/lesson-proof.ts`), because a model that reads its own mistake again finds it right:
+   - **Its Python is run**, where the server runs Python (as in [Python in chat](#python-in-chat), with the same
+     confinement and the same switch). A model copies the lesson's code into files, its faults included; the lines it had to add
+     are named, since a learner won't have them. pytest runs as the `pytest` command does. A run is judged
+     by its exit code and by the counts the lesson promises ("4 passed"). A library this server doesn't have says
+     nothing about the lesson. Code in other languages isn't run.
+   - **Its quiz is answered without the key**: every option is judged, so a second right one is found too.
+   - **Its problems are worked again** from their statements alone, as expressions the calculators' engine
+     works out.
+
+   The checker gets the results. The corrected lesson is tried again; what still doesn't come out goes back
+   once more. After that a question two checks can't agree on is removed (as long as three remain; otherwise it's
+   marked), and code that still fails is marked *Not corrected*. *How this lesson was checked* lists all of it.
+4. **The check**: one call on the person's Advanced-tier model. The router is asked for a hard
    pick directly, without its rules or the judge; the person's model access and token allowance
    apply, and without an Advanced model the usual order follows (standard, then fast, then their
    default model). Each call may take up to 10 minutes. First, the **claim searches**
@@ -312,7 +338,7 @@ back that isn't a valid lesson is ignored, so one bad item doesn't lose the chec
    lesson's only if the result is still a valid lesson; one that isn't stays as written, and its
    issue says *Not corrected: the correction didn't fit the lesson*. References it can't
    confirm are removed or replaced with real ones. A reply in the wrong shape gets one retry.
-4. **Arithmetic**: each expression is worked out by the calculators' engine
+5. **Arithmetic**: each expression is worked out by the calculators' engine
    (`packages/calculators`), never by a model. A result more than 0.5 % away from the lesson's
    (or 1e-9 near zero) goes back to the checker once, with the list, for a final lesson; what's
    still wrong is kept as an open issue (*Not corrected: check this value before you rely on it*).
@@ -321,7 +347,14 @@ The corrected lesson is what's saved, with `course_lesson.verification` (migrati
 `0025_lesson_checks.sql`): the outcome (`checked`, `corrected`, or `not_checked` and why), the
 checker's model and the date, the provider, the sources (title and the provider's link), the
 corrections and the arithmetic. While a lesson is being made, `course_lesson.stage` says what's
-happening, and the lesson shows it: *Finding sources…*, *Writing…*, *Checking…*, *Finding videos…*.
+happening, and the lesson shows it: *Finding sources…*, *Writing…*, *Finding videos…*, and *Checking…* once
+it's there to read. A restart loses none of it: the lesson being written starts again, the ones waiting
+their turn (`queued`) follow, and an unfinished check is made again. A model that goes round in circles is
+stopped and asked afresh, one lesson takes at most 20 minutes a try, and a model server that's down is asked again
+for about 17 minutes.
+
+A check makes mistakes rarer; it can't rule them out. The solver and the checker are models too (often the one
+that wrote the lesson), and facts no source covers are only as good as what they know.
 
 A check that fails (the model errors or takes too long, its reply misses the shape twice, the token
 allowance is used up) never fails the lesson: it's saved as written, marked *Not checked*, with the
@@ -455,7 +488,10 @@ them (`services/web-images.ts`, migration `0045_web_images.sql`):
    doesn't say yes to one of its best two, there is no picture. **Without a model that reads images** only Commons
    pictures are used, chosen by their published descriptions and marked *chosen by its description*. This is a weaker
    check: mark a vision model as such in Admin → Models for the full one.
-   With several, the fastest tier's looks: a lesson takes up to a few dozen looks, and pictures in chat wait 45 seconds.
+   With several, the fastest tier's looks through the candidates: a lesson takes up to a few dozen looks, and pictures in
+   chat wait 45 seconds. In lessons, which can wait, the strongest one takes the last look at each picture (a gallery's too)
+   and writes its caption: it says first what it sees, then judges that. The fast one alone passed or
+   miscaptioned 11 of 43 on 28 Dec.
    The plan is made on the fastest tier too, and tried again (after one minute, then three) when the model is too busy.
 
 When there are no pictures the lesson says why: nothing good enough, the search was busy or unreachable (Commons is asked

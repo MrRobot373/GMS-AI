@@ -503,6 +503,8 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
     const [busy] = await db.select({ id: courseLesson.id }).from(courseLesson).where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.ordinal, ordinal), eq(courseLesson.status, "generating")));
     if (busy) return { ok: true, status: "generating" };
     if (l.status !== "ready" || !l.content) throw badRequest("Only a lesson that's been written can be checked.");
+    // Its automatic check is on its way.
+    if (l.stage === "checking") return { ok: true, status: "checking" };
     await checkLearningLimits(ctx, u.id, "lesson");
     await budgetFirst(c.workspaceId, u.id, c.topic);
     if (!(await ctx.learning.check(c.id, ordinal, l.title))) return { ok: true, status: "generating" };
@@ -531,15 +533,9 @@ export async function learningRoutes(app: FastifyInstance, ctx: AppContext) {
   app.post<{ Params: { id: string } }>("/api/learning/courses/:id/generate-all", async (req) => {
     const u = await requireUser(ctx, req);
     const c = await ownCourse(ctx, u, req.params.id);
-    const waiting = await db
-      .select({ ordinal: courseLesson.ordinal })
-      .from(courseLesson)
-      .where(and(eq(courseLesson.courseId, c.id), eq(courseLesson.current, true), sql`${courseLesson.status} in ('pending', 'failed')`))
-      .orderBy(asc(courseLesson.ordinal));
     await checkLearningLimits(ctx, u.id, "lesson");
     await budgetFirst(c.workspaceId, u.id, c.topic);
-    for (const w of waiting) void ctx.learning.lesson(c.id, w.ordinal);
-    return { ok: true, queued: waiting.length };
+    return { ok: true, queued: await ctx.learning.allLessons(c.id) };
   });
 
   /** Mark complete, bookmark, keep a note on a lesson, or record a quiz attempt (the best score is kept). */

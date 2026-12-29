@@ -176,7 +176,7 @@ export const PICTURE_NOTES = {
 } as const;
 
 /** What's happening while a lesson is written (or checked). */
-export type LessonStage = "researching" | "writing" | "checking" | "videos";
+export type LessonStage = "queued" | "researching" | "writing" | "checking" | "videos";
 
 export type LessonPart = "objectives" | "theory" | "explanation" | "equation" | "workedExample" | "diagram" | "mistake" | "reference" | "takeaway" | "quiz" | "exercise" | "other";
 
@@ -207,6 +207,8 @@ export interface LessonVerification {
   sources: { n: number; title: string; url: string }[];
   issues: LessonIssue[];
   calc: { label: string; expression: string; claimed: number; computed: number | null; ok: boolean | null }[];
+  /** What was tried, not only read; null `ok`: it couldn't be run on this server. */
+  proof?: { code: { label: string; ok: boolean | null }[]; quiz: { asked: number; agreed: number } | null; problems: number };
 }
 
 export interface LessonDetail {
@@ -274,13 +276,14 @@ export function useLesson(courseId: string, ordinal: number | null, version?: nu
     queryKey: ["lesson", courseId, ordinal, version ?? null],
     queryFn: () => get<LessonDetail>(`/api/learning/courses/${courseId}/lessons/${ordinal}${version ? `?version=${version}` : ""}`),
     enabled: ordinal !== null,
-    refetchInterval: (q) => (q.state.data?.status === "generating" || q.state.data?.images?.status === "finding" || q.state.data?.versions.some((v) => v.status === "generating") ? 2000 : false),
+    refetchInterval: (q) => (q.state.data?.status === "generating" || q.state.data?.images?.status === "finding" || q.state.data?.stage === "checking" || q.state.data?.versions.some((v) => v.status === "generating") ? 2000 : false),
   });
 }
 
 export const LEVEL_NAMES = { basic: msg("Basic"), intermediate: msg("Intermediate"), advanced: msg("Advanced"), full: msg("Beginner to advanced") } as const;
 
 export const STAGE_TEXT: Record<LessonStage, string> = {
+  queued: msg("Waiting for its turn…"),
   researching: msg("Finding sources…"),
   writing: msg("Writing…"),
   checking: msg("Checking…"),

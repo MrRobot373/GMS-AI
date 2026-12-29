@@ -9,6 +9,17 @@ without one.
 
 ## Unreleased
 
+- **Learning is hidden** unless the server sets `LEARNING_ENABLED=true`: no menu entry, admin switches or API. Nothing is
+  deleted, and unfinished lessons go on when it is switched back on.
+- **Lessons are tried out, not only read.** Each new lesson can be read at once and is checked while you read: its Python is
+  run, its quiz is answered without the key, its problems are worked again with the calculators' arithmetic, and the
+  Advanced model corrects what doesn't come out. A question that stays in doubt is removed; code that still fails is
+  marked. *Check every lesson automatically* no longer makes anyone wait, so switch it on again if you had turned it
+  off. It uses more tokens. The server's image now has pytest ([docs/15-gem-ai.md](docs/15-gem-ai.md#checked-lessons)).
+- **Tidier lessons.** Quiz answers are spread evenly over A to D, broken tables are mended, and repeated paragraphs, file names
+  posing as equations and exercises that copy the worked example are taken out, without a model.
+- **A restart no longer loses lessons.** The one being written, those waiting their turn and unfinished checks go on.
+- **Better picture checks.** In lessons the strongest model that reads images takes the last look and writes the caption.
 - **Pictures in lessons, chat and Work AI.** Photos and illustrations from the web, where seeing helps more than reading:
   under the headings of a lesson, in chat answers (galleries, side by side, beside a paragraph; the words never wait), and in the files Work AI and Agent AI make. Each is checked before anyone sees
   it (by a model that reads images, when there is one), and shows its source. *Find pictures* adds them to older lessons.

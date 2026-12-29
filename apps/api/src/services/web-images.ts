@@ -43,6 +43,8 @@ export interface PictureDeps {
   mode: Exclude<WebImagesMode, "off">;
   /** A model that sees pictures; null when the person has none. */
   look: AskJson | null;
+  /** The model for the last look at a picture, alone and at full size, and its caption (`look` when there's none better). */
+  inspect?: AskJson | null;
   /** Any model, to choose by description when there's no vision model. */
   read: AskJson;
   /** Told why a picture that was picked isn't used, for the server's log. */
@@ -401,6 +403,8 @@ const picksSchema = z.object({
   picks: z.preprocess((v) => (Array.isArray(v) ? v : v === null || v === undefined ? [] : [v]).map(Number), z.array(z.number()).max(20)),
 });
 const verdictSchema = z.object({
+  /** Written first: a model that has said what's there judges that, not what it was told to expect. */
+  sees: line(800).catch(""),
   use: z.preprocess((v) => (typeof v === "string" ? /^(yes|true)$/i.test(v.trim()) : v), z.boolean()),
   problem: line(300).optional().catch(undefined),
   caption: line(300).catch(""),
@@ -437,13 +441,16 @@ export function checkPictureMessages(w: PictureWanted, picture: string): ChatMes
       role: "system",
       content: [
         "You check a picture before learners see it. <<GEM:PICTURE_CHECK>>",
-        `Reply with one JSON object only: {"use": boolean, "problem": string, "caption": string, "alt": string}`,
+        `Reply with one JSON object only: {"sees": string, "use": boolean, "problem": string, "caption": string, "alt": string}`,
+        "sees: first, what is really in the picture: what kind it is, its title, its labels read out as they're written, and what its arrows join. Read it; don't assume it shows what was wanted.",
         "use is true only when all of these hold; otherwise false, with the reason in problem:",
         ...RULES,
         "- What it shows is correct, and agrees with the text it goes with (labels, arrows, symbols, names).",
+        "- Its labels are real words, spelled right. A picture with garbled, misspelled or made-up lettering was made by an image generator: never use it.",
+        "- It is about the same thing as the text: not another product, version, standard or field that shares a word with it.",
         "- It can be read at this size: sharp, and its labels legible.",
         "- It adds something the words alone don't.",
-        "caption: one or two sentences, in the language of the text, on what to notice in the picture and how it relates to the text. Describe only what is really in the picture. No links.",
+        "caption: one or two sentences, in the language of the text, on what to notice in the picture and how it relates to the text. Say only what your \"sees\" bears out: no part, number, colour or name that isn't there, and nothing about the text that the picture doesn't show. No links.",
         "alt: one plain sentence saying what the picture shows, for someone who can't see it, in the language of the text.",
       ].join("\n"),
     },
@@ -511,8 +518,20 @@ export async function findGallery(d: PictureDeps, w: PictureWanted, max = 4): Pr
   if (!pictures.length) return [];
   const chosen = await d.look(galleryMessages(w, pictures.length, max, await contactSheet(pictures)), gallerySchema);
   const out: (ShownImage & { imageUrl: string })[] = [];
-  for (const n of real(chosen.pictures.map((p) => p.n), pictures.length).slice(0, max)) out.push(await savePicture(d, pictures[n - 1]!, chosen.pictures.find((p) => p.n === n)!, "seen"));
+  for (const n of real(chosen.pictures.map((p) => p.n), pictures.length).slice(0, max)) {
+    const p = pictures[n - 1]!;
+    // Chosen as a thumbnail among others: looked at alone, too, where someone can wait for that.
+    const v = d.inspect ? await look(d, w, p) : { use: true, ...chosen.pictures.find((x) => x.n === n)! };
+    if (v.use) out.push(await savePicture(d, p, v, "seen"));
+  }
   return out;
+}
+
+/** The last look at a picture, alone and at full size; a refusal is told to onRefused. */
+async function look(d: PictureDeps, w: PictureWanted, p: Picture) {
+  const v = await (d.inspect ?? d.look!)(checkPictureMessages(w, `data:image/jpeg;base64,${(await asJpeg(p.data)).toString("base64")}`), verdictSchema);
+  if (!v.use) d.onRefused?.({ query: w.query, pageUrl: p.found.pageUrl, problem: v.problem || "no reason given" });
+  return v;
 }
 
 /** One picture for `w`, checked and saved; null when nothing good enough was found. Throws when a search or a model failed. */
@@ -532,9 +551,8 @@ export async function findPicture(d: PictureDeps, w: PictureWanted): Promise<(Sh
   if (!real(picks, pictures.length).length) d.onRefused?.({ query: w.query, pageUrl: "", problem: `none of the ${pictures.length} candidates would do` });
   for (const n of real(picks, pictures.length).slice(0, 2)) {
     const p = pictures[n - 1]!;
-    const v = await d.look(checkPictureMessages(w, `data:image/jpeg;base64,${(await asJpeg(p.data)).toString("base64")}`), verdictSchema);
+    const v = await look(d, w, p);
     if (v.use) return savePicture(d, p, v, "seen");
-    d.onRefused?.({ query: w.query, pageUrl: p.found.pageUrl, problem: v.problem || "no reason given" });
   }
   return null;
 }

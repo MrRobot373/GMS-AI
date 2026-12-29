@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useMe } from "@/components/app/session";
 import { Input } from "@/components/ui/field";
 import { useT } from "@/i18n";
 
@@ -19,6 +20,8 @@ export interface FaqSection {
 export function FaqList({ sections }: { sections: FaqSection[] }) {
   const t = useT();
   const [query, setQuery] = useState("");
+  // Learning hidden on this server (LEARNING_ENABLED): no question about courses.
+  const noLearning = useMe().data?.learningEnabled === false;
   const needle = query.trim().toLowerCase();
   const shown = useMemo(
     () =>
@@ -26,13 +29,14 @@ export function FaqList({ sections }: { sections: FaqSection[] }) {
         .map((section) => ({
           ...section,
           items: section.items.filter((item) => {
+            if (noLearning && item.q === "How does a course get written?") return false;
             if (!needle) return true;
             const hay = `${item.q}\n${item.a}\n${t(item.q)}\n${t(item.a)}`.toLowerCase();
             return hay.includes(needle);
           }),
         }))
         .filter((section) => section.items.length > 0),
-    [sections, needle, t],
+    [sections, needle, noLearning, t],
   );
 
   return (

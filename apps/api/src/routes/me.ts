@@ -56,7 +56,9 @@ export async function meRoutes(app: FastifyInstance, ctx: AppContext) {
     const admin = isOrgAdmin(u.orgRole);
     // Code is hidden on this server unless CODE_ENABLED=true: leave it out everywhere the page looks.
     const codeEnabled = ctx.cfg.codeEnabled !== false;
-    const shown = <S extends string>(sections: S[]) => (codeEnabled ? sections : sections.filter((s) => s !== "code"));
+    // Learning likewise, unless LEARNING_ENABLED=true.
+    const learningEnabled = ctx.cfg.learningEnabled !== false;
+    const shown = <S extends string>(sections: S[]) => sections.filter((s) => (codeEnabled || s !== "code") && (learningEnabled || s !== "learning"));
     return {
       user: { ...u, ...profile, twoFactorSetupRequired: u.twoFactorSetupRequired ?? false, twoFactorDue: u.twoFactorDue ?? null },
       emailEnabled: await ctx.mail.configured(),
@@ -74,10 +76,11 @@ export async function meRoutes(app: FastifyInstance, ctx: AppContext) {
       },
       workspaces: workspaces.map((w) => ({ ...w, sections: shown(w.sections) })),
       codeEnabled,
+      learningEnabled,
       // GEM AI modules switched on for the organization (each person's own are in workspaces[].sections),
       // and whether chat offers "Search the web" (allowed in chat and a provider set up).
       gem: await getGemSettings(db).then(async (g) => ({
-        modules: g.modules,
+        modules: { ...g.modules, learning: g.modules.learning && learningEnabled },
         betaCalculators: g.betaCalculators,
         webSearch: g.chatWebSearch && webSearchReady(await webSearchDeps(ctx)),
         // Chat AI may run Python in the chat's folder (so any file can be attached for it).

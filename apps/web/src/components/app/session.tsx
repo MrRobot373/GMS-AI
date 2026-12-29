@@ -33,10 +33,10 @@ export function useCanUse(section: "chat" | "work" | "code"): boolean {
   return (me.license?.sections.includes(section) ?? true) && ((workspace?.sections ?? ["chat"]).includes(section) || me.isAdmin);
 }
 
-/** The sections admins can switch on and off: Code only where this server shows it. */
+/** The sections admins can switch on and off: Code and Learning only where this server shows them. */
 export function useSections<S extends string>(all: readonly S[]): S[] {
   const { me } = useSession();
-  return me.codeEnabled === false ? all.filter((s) => s !== "code") : [...all];
+  return all.filter((s) => (me.codeEnabled !== false || s !== "code") && (me.learningEnabled !== false || s !== "learning"));
 }
 
 /** A GEM AI module: switched on for the organization, and among the person's sections here (admins always). */

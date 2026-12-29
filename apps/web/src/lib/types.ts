@@ -27,6 +27,8 @@ export interface Me {
   workspaces: { id: string; name: string; icon: string | null; role: WorkspaceRole; sections: MemberSection[] }[];
   /** Aatmiq Code is shown on this server (CODE_ENABLED=true). Hidden otherwise: no menu, no admin switches. */
   codeEnabled?: boolean;
+  /** Learning is shown on this server (LEARNING_ENABLED=true). Hidden otherwise, like Code. */
+  learningEnabled?: boolean;
   /** GEM AI modules the organization has switched on; webSearch: chat offers "Search the web". */
   /** chatSandbox: Chat AI can run Python in the chat's folder, so any file can be attached for it. */
   gem?: { modules: { learning: boolean; calculators: boolean; knowledge: boolean }; betaCalculators: boolean; webSearch?: boolean; chatSandbox?: boolean };

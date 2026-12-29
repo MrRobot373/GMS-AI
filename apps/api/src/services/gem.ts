@@ -44,7 +44,8 @@ const NOT_ENABLED: Record<Module, string> = {
 /** Throws unless the module is on and the person may use it in this workspace. */
 export async function requireModule(ctx: AppContext, u: SessionUser, workspaceId: string, module: Module) {
   const settings = await getGemSettings(ctx.db);
-  if (!settings.modules[module]) throw new HttpError(403, "This module is turned off for your organization.", "module_off");
+  // Learning is hidden on this server (LEARNING_ENABLED isn't "true"): as if the organization had it off.
+  if (!settings.modules[module] || (module === "learning" && ctx.cfg.learningEnabled === false)) throw new HttpError(403, "This module is turned off for your organization.", "module_off");
   const m = await requireWorkspaceCap(ctx, u, workspaceId, "workspace.use");
   if (m && !m.sections.includes(module) && !isOrgAdmin(u.orgRole)) throw forbidden(NOT_ENABLED[module]);
   return { membership: m, settings };

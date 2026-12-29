@@ -1364,7 +1364,7 @@ export const courseLesson = pgTable(
     images: jsonb("images").$type<LessonImages>(),
     /** How the lesson was researched and checked before it was saved (null: written without a check). */
     verification: jsonb("verification").$type<LessonVerification>(),
-    /** What's happening while it's written: researching → writing → checking → videos; null when done. */
+    /** What's happening: waiting its turn (queued) → researching → writing → videos, then checking while it's already there to read; null when done. */
     stage: text("stage").$type<LessonStage>(),
     error: text("error"),
     modelId: text("model_id").references(() => model.id, { onDelete: "set null" }),
@@ -1688,7 +1688,7 @@ export interface LessonImages {
   removed?: string[];
 }
 
-export type LessonStage = "researching" | "writing" | "checking" | "videos";
+export type LessonStage = "queued" | "researching" | "writing" | "checking" | "videos";
 
 /** One thing the checker corrected (or, with `open`, an arithmetic error still in the lesson). */
 export interface LessonIssue {
@@ -1725,6 +1725,17 @@ export interface LessonVerification {
   issues: LessonIssue[];
   /** The lesson's calculations, worked out by the calculators' engine (computed null: it couldn't be read). */
   calc: { label: string; expression: string; claimed: number; computed: number | null; ok: boolean | null }[];
+  /** What was tried, not only read: its code run, its quiz and problems solved again without the answers. */
+  proof?: LessonProof;
+}
+
+export interface LessonProof {
+  /** Each program of the lesson: whether it came out as the lesson says; null when it couldn't be run here. */
+  code: { label: string; ok: boolean | null }[];
+  /** Questions answered without seeing the key, and how many agreed with it. */
+  quiz: { asked: number; agreed: number } | null;
+  /** Problems worked again from their statements. */
+  problems: number;
 }
 
 /**

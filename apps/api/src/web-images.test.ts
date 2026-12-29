@@ -441,7 +441,8 @@ d("pictures in lessons and chat", () => {
     plan = [{ section: 1, layout: "gallery", query: "OOP illustration", shows: "classes" }];
     let l = await again(2 - 1);
     // The picture its owner removed earlier isn't in the gallery either.
-    expect(l.images.items.map((i: any) => [i.layout, i.group, i.caption])).toEqual([["gallery", "0", "The tree"]]);
+    // Each one was looked at alone too, and has the caption of that look.
+    expect(l.images.items.map((i: any) => [i.layout, i.group, i.caption])).toEqual([["gallery", "0", expect.stringMatching(/^Notice the arrows/)]]);
     await h.db.update(courseLesson).set({ images: null }).where(eq(courseLesson.id, l.id));
     l = await again(1);
     expect(l.images.items.map((i: any) => [i.layout, i.group])).toEqual([["gallery", "0"], ["gallery", "0"]]);
@@ -449,7 +450,7 @@ d("pictures in lessons and chat", () => {
     picks = [1];
     l = await again(1);
     expect(l.images.items.map((i: any) => [i.layout, i.heading])).toEqual([["compare", "Inheritance"], ["compare", "Inheritance"]]);
-    expect(seen.filter((s) => s.kind === "PICTURE_CHECK").map((s) => /This one: (\w+)/.exec(s.user)?.[1])).toEqual(["class", "object"]);
+    expect(seen.filter((s) => s.kind === "PICTURE_CHECK" && s.user.includes("This one")).map((s) => /This one: (\w+)/.exec(s.user)?.[1])).toEqual(["class", "object"]);
     expect((await h.call(h.alice, "DELETE", `/api/learning/courses/${courseId}/lessons/1/images/${l.images.items[0].id}`)).status).toBe(200);
     expect((await read(1)).images.items).toHaveLength(1);
   });

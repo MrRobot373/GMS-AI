@@ -34,12 +34,12 @@ export async function pictureMode(ctx: AppContext, place: PicturePlace): Promise
 }
 
 /**
- * The person's model that sees pictures, the fastest first (a lesson asks up to a few dozen times), else any; null when
- * they have none.
+ * The person's model that sees pictures: the fastest for looking through candidates (a lesson asks up to a few dozen
+ * times), the strongest ("hard") for the last look; else any, and null when they have none.
  */
-async function visionModel(ctx: AppContext, workspaceId: string, userId: string): Promise<Chosen | null> {
+async function visionModel(ctx: AppContext, workspaceId: string, userId: string, difficulty: "easy" | "hard" = "easy"): Promise<Chosen | null> {
   const seeing = (await availableModels(ctx.db, workspaceId, "chat", userId)).filter((m) => m.vision);
-  const m = pickModel(seeing, "easy", LOOK_TOKENS) ?? seeing.find((x) => x.isDefault) ?? seeing[0];
+  const m = pickModel(seeing, difficulty, LOOK_TOKENS) ?? seeing.find((x) => x.isDefault) ?? seeing[0];
   if (!m) return null;
   return { model: m, provider: await providerConfig(ctx.db, ctx.box, m.id), routing: null, thinking: m.thinkingSwitch ? false : undefined };
 }
@@ -49,6 +49,9 @@ export async function pictureDeps(ctx: AppContext, who: { workspaceId: string; u
   const mode = await pictureMode(ctx, place);
   if (mode === "off") return null;
   const seeing = await visionModel(ctx, who.workspaceId, who.userId);
+  // A lesson's pictures stay, and nobody waits for them: the last look and the caption are the strongest model's (28 Dec:
+  // the fast one passed 11 of 43 that were wrong, or captioned them wrongly).
+  const strongest = place === "learning" && seeing ? await visionModel(ctx, who.workspaceId, who.userId, "hard") : null;
   const ask =
     (model?: Chosen): AskJson =>
     async (messages, schema) =>
@@ -72,6 +75,7 @@ export async function pictureDeps(ctx: AppContext, who: { workspaceId: string; u
     search: await (place === "work" ? workWebSearchDeps(ctx) : webSearchDeps(ctx)),
     mode,
     look: seeing ? ask(seeing) : null,
+    inspect: strongest ? ask(strongest) : null,
     read: ask(),
   };
 }

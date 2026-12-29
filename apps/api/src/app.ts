@@ -264,7 +264,8 @@ export async function buildApp(
       await ctx.browser.egress();
     }
     void ctx.work.recover().catch((e) => app.log.warn(e, "recovering Work AI tasks failed"));
-    void ctx.learning.recover().catch((e) => app.log.warn(e, "recovering course generation failed"));
+    // Learning hidden (LEARNING_ENABLED): unfinished lessons keep their place and go on when it's back.
+    if (cfg.learningEnabled !== false) void ctx.learning.recover().catch((e) => app.log.warn(e, "recovering course generation failed"));
     // Admins hear about problems (Admin → Health) without having to look.
     if (cfg.healthIntervalMinutes) ctx.health.start();
     // LDAP / Active Directory sync, when an admin set it up.

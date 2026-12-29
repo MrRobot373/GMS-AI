@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/spinner";
 import { msg, useT } from "@/i18n";
 import { get, post, put } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useMe } from "@/components/app/session";
 import { REASON_NAMES } from "@/lib/learning";
 import type { VideoReason } from "@aatmiq/shared";
 
@@ -112,7 +113,7 @@ function LoadFailed({ text, error, retry, busy }: { text: string; error: Error |
 }
 
 /** Web search for chat and lessons: the provider, its server or key, a test, and where it's used. */
-function WebSearchCard({ g, save }: { g: Gem; save: (body: Record<string, unknown>) => void }) {
+function WebSearchCard({ g, learning, save }: { g: Gem; learning: boolean; save: (body: Record<string, unknown>) => void }) {
   const t = useT();
   const [url, setUrl] = useState<string | null>(null);
   const [key, setKey] = useState("");
@@ -128,7 +129,9 @@ function WebSearchCard({ g, save }: { g: Gem; save: (body: Record<string, unknow
     g.web.urlFrom === "work" ? t("Same as Work AI: {url}", { url: g.web.url ?? "" }) : g.web.urlFrom === "environment" ? t("From WEB_SEARCH_URL: {url}", { url: g.web.url ?? "" }) : "http://searxng:8080";
   const name = t(providerName(p));
   // Where search is used now: the two switches below decide, not only the provider.
-  const status = g.web.ready
+  const status = g.web.ready && !learning && g.chatWebSearch
+    ? t("Chat searches the web with {provider}.", { provider: name })
+    : g.web.ready
     ? g.chatWebSearch && g.lessonCheck
       ? t("Chat and lessons search the web with {provider}.", { provider: name })
       : g.chatWebSearch
@@ -281,16 +284,16 @@ function WebSearchCard({ g, save }: { g: Gem; save: (body: Record<string, unknow
             <option value="off">{t("Off")}</option>
           </select>
         </div>
-        {switchRow(
+        {learning && switchRow(
           t("Lesson checks"),
           t("Lessons are written from web sources when search is set up, and anyone can ask your Advanced model to check a lesson's facts, formulas and references (Check this lesson); corrections are listed with the lesson."),
           g.lessonCheck,
           (v) => save({ lessonCheck: v }),
         )}
-        {g.lessonCheck &&
+        {learning && g.lessonCheck &&
           switchRow(
             t("Check every lesson automatically"),
-            t("Each new lesson is checked before it's shown. Lessons then take several minutes longer and use more tokens."),
+            t("Each new lesson can be read at once and is checked while you read: its Python is run, its quiz and problems are solved again without the answers, and an Advanced model corrects what's wrong. It takes several minutes and uses more tokens."),
             g.lessonCheckAuto,
             (v) => save({ lessonCheckAuto: v }),
           )}
@@ -445,6 +448,8 @@ function VideoRatings() {
 /** Admin → Settings → GEM AI: switch modules on and off without touching chat, work or code. */
 export function GemSettings() {
   const t = useT();
+  // Learning hidden on this server (LEARNING_ENABLED isn't "true"): none of its settings either.
+  const learning = useMe().data?.learningEnabled !== false;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["admin-gem"], queryFn: () => get<Gem>("/api/admin/gem") });
   const [key, setKey] = useState("");
@@ -463,14 +468,14 @@ export function GemSettings() {
   const g = q.data;
   const l = limits ?? { courses: String(g.coursesPerDay), lessons: String(g.lessonsPerDay) };
   return (
-    <Section title={t("GEM AI modules")} description={t("Learning, Calculators and Knowledge. Switch one off and it disappears for everyone, without affecting Chat, Work AI or Code. Each person's access is set per workspace.")}>
+    <Section title={t("GEM AI modules")} description={!learning ? t("Calculators and Knowledge. Switch one off and it disappears for everyone, without affecting Chat or Work AI. Each person's access is set per workspace.") : t("Learning, Calculators and Knowledge. Switch one off and it disappears for everyone, without affecting Chat, Work AI or Code. Each person's access is set per workspace.")}>
       <Card className="p-5">
-        {switchRow(t("Learning"), t("Courses written by your models, saved lesson by lesson."), g.modules.learning, (v) => save.mutate({ modules: { learning: v } }))}
+        {learning && switchRow(t("Learning"), t("Courses written by your models, saved lesson by lesson."), g.modules.learning, (v) => save.mutate({ modules: { learning: v } }))}
         {switchRow(t("Calculators"), t("Tested engineering formulas, keypads, unit converter; and the calculator tool in chat."), g.modules.calculators, (v) => save.mutate({ modules: { calculators: v } }))}
         {switchRow(t("Knowledge"), t("Questions answered only from one project's documents, with citations."), g.modules.knowledge, (v) => save.mutate({ modules: { knowledge: v } }))}
         {switchRow(t("Beta calculators"), t("Calculators checked against fewer than five reference cases. Off: only the verified ones show."), g.betaCalculators, (v) => save.mutate({ betaCalculators: v }))}
       </Card>
-      <Card className="space-y-4 p-5">
+      {learning && <Card className="space-y-4 p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("New courses per person per day")}>
             <Input type="number" min={0} value={l.courses} onChange={(e) => setLimits({ ...l, courses: e.target.value })} />
@@ -480,9 +485,9 @@ export function GemSettings() {
           </Field>
         </div>
         <Button onClick={() => save.mutate({ coursesPerDay: Number(l.courses) || 0, lessonsPerDay: Number(l.lessons) || 0 })}>{t("Save limits")}</Button>
-      </Card>
-      <WebSearchCard g={g} save={(body) => save.mutate(body)} />
-      <Card className="space-y-3 p-5">
+      </Card>}
+      <WebSearchCard g={g} learning={learning} save={(body) => save.mutate(body)} />
+      {learning && <Card className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[13.5px] text-fg">{t("Lesson videos")}</div>
@@ -513,8 +518,8 @@ export function GemSettings() {
         </p>
         {!g.videos.ytDlp.version && g.videos.ytDlp.error && <p className="font-mono text-[11.5px] text-fg-subtle">{g.videos.ytDlp.error}</p>}
         <VideoRatings />
-      </Card>
-      <Card className="space-y-3 p-5">
+      </Card>}
+      {learning && <Card className="space-y-3 p-5">
         <div className="flex items-center gap-2 text-[13.5px] text-fg">
           {t("YouTube Data API key")}
           <Badge tone={g.youtube === "none" ? "neutral" : "success"}>{g.youtube === "settings" ? t("Set here") : g.youtube === "environment" ? t("From YOUTUBE_API_KEY") : t("Not set")}</Badge>
@@ -527,7 +532,7 @@ export function GemSettings() {
             <Button variant="ghost" onClick={() => save.mutate({ youtubeApiKey: "" })}>{t("Remove")}</Button>
           )}
         </div>
-      </Card>
+      </Card>}
     </Section>
   );
 }
