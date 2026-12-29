@@ -1,12 +1,12 @@
 ---
 name: design-with-canva
-description: "Use when making or finding designs in connected design apps (Canva, Figma): social posts, flyers, decks, exports."
+description: "Use when making or finding designs in connected design apps (Canva): social posts, flyers, decks, exports."
 category: Apps
 ---
 
-# Designing with connected apps (Canva, Figma)
+# Designing with connected apps (Canva)
 
-Tools appear as `mcp__canva__…`, `mcp__figma__…` etc. once the person connects the app in
+Tools appear as `mcp__canva__…` once the person connects the app in
 **Work AI → Connections**. Each person acts with their own account and its brand kits and templates.
 
 ## Canva
@@ -23,12 +23,6 @@ Tools appear as `mcp__canva__…`, `mcp__figma__…` etc. once the person connec
    link or file name.
 
 Creating, editing or exporting designs counts as a change and asks the person to approve.
-
-## Figma
-
-Read files and frames to extract design tokens (colors, typography, spacing), component names and
-specs, or to turn a frame into implementation notes for developers (see `frontend-web-app` and
-`ui-ux-design`). Reference frames by name and link.
 
 ## Gamma
 

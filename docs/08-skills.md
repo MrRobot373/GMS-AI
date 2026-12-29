@@ -143,7 +143,7 @@ in `coveredBy`. Maturity stays `draft` until the cases have been run in a real t
 
 | Skill | Use it for | Helpers |
 |---|---|---|
-| `design-with-canva` — Designing with connected apps (Canva, Figma) | making or finding designs in connected design apps (Canva, Figma): social posts, flyers, decks, exports. | – |
+| `design-with-canva` — Designing with connected apps (Canva) | making or finding designs in connected design apps (Canva): social posts, flyers, decks, exports. | – |
 | `github-workflow` — GitHub through the connector | working with GitHub through the connected app: issues, pull requests, PR reviews, triage, release notes, CI runs. | – |
 
 ### Platform (12)

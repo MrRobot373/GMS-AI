@@ -267,7 +267,7 @@ function WebSearchCard({ g, learning, save }: { g: Gem; learning: boolean; save:
         )}
         {switchRow(
           t("Let Chat AI use connected apps"),
-          t("The connectors in Admin → Work AI (Google Drive, Slack, GitHub…), with each person's own sign-in. Anything a connector's ask-first list covers waits for the person to approve it in the chat."),
+          t("The connectors in Admin → Work AI (Google Drive, GitHub, Canva…), with each person's own sign-in. Anything a connector's ask-first list covers waits for the person to approve it in the chat."),
           g.chatConnectors,
           (v) => save({ chatConnectors: v }),
         )}

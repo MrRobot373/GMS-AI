@@ -35,12 +35,11 @@ export interface CatalogConnector {
   approveTools?: string;
 }
 
-export type CatalogCategory = "Files & docs" | "Design" | "Chat & meetings" | "Developer" | "Data";
+export type CatalogCategory = "Files & docs" | "Design" | "Developer" | "Data";
 
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
   "Files & docs",
   "Design",
-  "Chat & meetings",
   "Developer",
   "Data",
 ];
@@ -127,31 +126,6 @@ export const CONNECTOR_CATALOG: CatalogConnector[] = [
     auth: "oauth",
     client: "dynamic",
     docsUrl: "https://www.canva.dev/docs/mcp",
-  },
-  { id: "figma", name: "Figma", category: "Design", description: "Read Figma files, frames and design tokens.", url: "https://mcp.figma.com/mcp", auth: "oauth", client: "dynamic" },
-
-  /* Chat & meetings */
-  {
-    id: "slack",
-    name: "Slack",
-    category: "Chat & meetings",
-    description: "Search messages and channels, read threads and post messages.",
-    url: "https://mcp.slack.com/mcp",
-    auth: "oauth",
-    client: "admin",
-    scopes: "search:read channels:history channels:read groups:history groups:read im:history mpim:history users:read chat:write",
-    setup: "Create a Slack app (api.slack.com/apps), add the redirect URI shown here under OAuth & Permissions, and enable it for MCP. Then enter its client ID and secret.",
-    docsUrl: "https://docs.slack.dev/ai/mcp-server",
-  },
-  {
-    id: "zoom",
-    name: "Zoom",
-    category: "Chat & meetings",
-    description: "Meetings, recordings and summaries.",
-    url: "https://mcp.zoom.us/mcp/zoom/streamable",
-    auth: "oauth",
-    client: "admin",
-    setup: "In the Zoom App Marketplace, create a general OAuth app with the redirect URI shown here, then enter its client ID and secret.",
   },
 
   /* Developer */

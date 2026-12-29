@@ -137,7 +137,7 @@ export function Landing() {
             icon={<Workflow />}
             name="Work AI"
             tagline="Hand off a task. Get it done."
-            points={["Agents that plan and act on your behalf", "Connect Slack, Google Drive, GitHub, Canva", "Private web search and reusable skills", "Approvals before anything risky"]}
+            points={["Agents that plan and act on your behalf", "Connect Google Drive, GitHub, Canva", "Private web search and reusable skills", "Approvals before anything risky"]}
           />
         </div>
       </Section>
@@ -335,7 +335,7 @@ function PrivacyDiagram() {
           { i: <LogoMark className="size-4" />, t: "Aatmiq", d: "Web, API, agents" },
           { i: <Cpu />, t: "Models", d: "Ollama / vLLM" },
           { i: <FileText />, t: "Your data", d: "Postgres + files" },
-          { i: <Plug />, t: "Connectors", d: "Slack, Drive, Git" },
+          { i: <Plug />, t: "Connectors", d: "Drive, GitHub, Canva" },
           { i: <Terminal />, t: "Sandboxes", d: "Per-user containers" },
         ].map((n) => (
           <div key={n.t} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">

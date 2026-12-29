@@ -26,8 +26,6 @@ const SLUGS = {
   "google-docs": "googledocs",
   "google-sheets": "googlesheets",
   "google-slides": "googleslides",
-  figma: "figma",
-  zoom: "zoom",
   github: "github",
   "github-token": "github",
   vercel: "vercel",

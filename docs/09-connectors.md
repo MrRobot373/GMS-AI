@@ -1,6 +1,6 @@
 # Connectors: setup and verification
 
-Connectors let Work AI use people's apps (Google Drive, GitHub, Slack, Canva…) through
+Connectors let Work AI use people's apps (Google Drive, GitHub, Canva…) through
 their official remote MCP servers. How they work inside Aatmiq (catalog, per-person sign-in,
 the proxy that keeps tokens away from the agent, approvals) is in [06-work-ai.md](06-work-ai.md).
 This page covers what an admin sets up at each service, and what has been checked against the
@@ -10,8 +10,8 @@ real services.
 
 | Kind | Examples | What the admin does |
 |---|---|---|
-| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Figma, Vercel, Netlify, Cloudflare, Supabase (6) | Nothing. Add it from the catalog; each person clicks **Connect**. |
-| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, Slack, GitHub, Zoom (7) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
+| **Automatic** (OAuth, Aatmiq registers itself) | Canva, Vercel, Netlify, Cloudflare, Supabase (5) | Nothing. Add it from the catalog; each person clicks **Connect**. |
+| **Admin's OAuth app** | Google Drive/Docs/Sheets/Slides, GitHub (5) | Create an OAuth app at the service once, with Aatmiq's redirect URI, and paste its client ID and secret. |
 | **Shared token** or **open** | GitHub (token) (1); open servers only as custom servers | Paste a token, or nothing. |
 
 The **redirect URI** for every OAuth app is `APP_URL/api/connectors/oauth/callback`, for example
@@ -32,16 +32,9 @@ button. `APP_URL` must be the address people actually use, over HTTPS.
 3. Create an OAuth client of type **Web application** with the redirect URI above.
 4. In Aatmiq, add Google Drive (and the others) from the catalog and paste the client ID and secret.
 
-**Slack.** At api.slack.com/apps, create an app in your workspace, add the redirect URI under
-*OAuth & Permissions*, and turn on its MCP access (Slack's MCP server docs). Paste the client ID
-and secret.
-
 **GitHub.** Settings → Developer settings → OAuth Apps → New OAuth App. Use the redirect URI as
 the *Authorization callback URL*. Paste the client ID and a client secret. (For a shared bot
 account instead, use **GitHub (token)** with a fine-grained personal access token.)
-
-**Zoom.** Create an OAuth app in the Zoom App Marketplace (*General app*) with the redirect URI, then paste the client ID
-and secret.
 
 ## Google verification
 
@@ -68,7 +61,7 @@ shared Aatmiq app for Google to verify.
 - **OAuth servers:** the discovery Aatmiq runs when an admin adds the connector (protected-resource
   metadata, then authorization-server metadata), and whether a client can be obtained: a
   registration endpoint (or client metadata documents) for *automatic* entries, the expected sign-in
-  server (Google, Slack, GitHub…) for *admin* entries.
+  server (Google, GitHub) for *admin* entries.
 - **Token servers:** that they refuse requests without a token.
 
 It never registers clients or signs anyone in, so it creates nothing at the services. Run it with:
@@ -77,7 +70,8 @@ It never registers clients or signs anyone in, so it creates nothing at the serv
 cd apps/api && NODE_USE_ENV_PROXY=1 npx tsx ../../tests/connectors/check.mts
 ```
 
-The catalog was cut to 14 entries on 23 December 2026; the result below is for the earlier, larger catalog.
+The catalog was cut to 14 entries on 23 December 2026 and to 11 on 29 December 2026 (Figma, which refuses to register
+Aatmiq, Slack and Zoom); the result below is for the earlier, larger catalog.
 
 **Result on 2026-10-07: 44/44 passed.** GitLab was added later the same day and passes (signs in
 at gitlab.com, registers itself). On that rerun, Netlify's MCP host reset connections from our test

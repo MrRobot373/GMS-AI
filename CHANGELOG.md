@@ -9,6 +9,8 @@ without one.
 
 ## Unreleased
 
+- **Figma, Slack and Zoom removed** from the connector catalog (11 remain). Figma refuses to register Aatmiq. One that an
+  admin already added keeps working, and any can still be added as a custom server.
 - **Learning is hidden** unless the server sets `LEARNING_ENABLED=true`: no menu entry, admin switches or API. Nothing is
   deleted, and unfinished lessons go on when it is switched back on.
 - **Lessons are tried out, not only read.** Each new lesson can be read at once and is checked while you read: its Python is

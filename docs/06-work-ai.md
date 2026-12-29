@@ -20,7 +20,7 @@ beyond that package.
 | Code tasks | Tasks started from the Aatmiq panel in Aatmiq Code are in the task list too, marked **Code**. Their Files panel lists the Code workspace's files (read only here: change them in the editor). |
 | Approvals | Risky steps stop and wait. Approve or reject inline, from the Work AI home ("Waiting for you"), or from the notification. The sidebar shows a badge while anything waits. |
 | **Skills** | Reusable instructions ("how we write the weekly report"). The agent reads each skill's description and follows it when it fits. Personal skills are yours; organization skills are shared by admins; the **Library** has 59 built-in skills for software, data, documents and business work ([08-skills.md](08-skills.md)). |
-| **Connections** | Your own accounts in apps your admin added (Google Drive, Slack, Canva, GitHub…). Connect once; your tasks then act with your access. |
+| **Connections** | Your own accounts in apps your admin added (Google Drive, Canva, GitHub…). Connect once; your tasks then act with your access. |
 | **In a project** | **New task** on a project page: the task follows the project's instructions, gets a copy of its current sources in `project/` (with a README listing their Confirmed/Assumption/TBD labels), and uses only the connectors the project allows. Save a file or an answer back as a project source; **Share to project** lets the project's people read the task ([03-projects.md](03-projects.md#phase-c-done-work-ai-in-projects)). |
 
 Stopping a task ends its runtime immediately. Sending another message continues the task: the
@@ -108,12 +108,11 @@ run at all stops after 3 tries and says why.
 - **Tasks per person at once** (others queue) and **how long a finished task stays warm** for instant follow-ups.
 - **Connectors**: apps and MCP servers (streamable HTTP) the agent can use as tools. **Add
   connector** opens a catalog of official remote servers (Google Drive/Docs/Sheets/
-  Slides, Canva, Figma, Slack, GitHub, Zoom, Vercel, Netlify, Supabase and
-  ~30 more, in `packages/shared/src/connectors.ts`) or takes any custom server. Three ways to sign in:
+  Slides, Canva, GitHub, Vercel, Netlify, Cloudflare and Supabase, in `packages/shared/src/connectors.ts`) or takes any custom server. Three ways to sign in:
   - **Each person signs in** (OAuth 2.1, the MCP authorization spec). People connect their own
     account in **Work AI → Connections**, and tasks act with that person's access only. Where the
-    service supports dynamic client registration (Canva, Figma, Vercel, Netlify, Supabase…)
-    there is nothing to set up. Google, Slack, GitHub and Zoom need an OAuth app
+    service supports dynamic client registration (Canva, Vercel, Netlify, Supabase…)
+    there is nothing to set up. Google and GitHub need an OAuth app
     from the admin: the dialog shows the redirect URI (`<app>/api/connectors/oauth/callback`) and
     the steps. Tokens are stored encrypted per person, refreshed when they expire, and revoked on
     disconnect when the service supports it.
